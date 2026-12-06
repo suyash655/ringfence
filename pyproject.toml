@@ -1,0 +1,48 @@
+[project]
+name = "ringfence"
+version = "0.1.0"
+description = "Verified cholera ring-vaccination planning (hackathon build, synthetic data only)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-dotenv",
+    "httpx2>=2.17.0",
+    "ortools>=9.15.6755",
+    "numpy>=2.5.5",
+    "a2a-sdk[http-server]>=1.4.0",
+    "segno>=1.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "pre-commit",
+]
+
+[tool.uv]
+package = false   # app code lives in backend/, run with --app-dir; no wheel to build
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["spikes"]   # throwaway spike code is kept as it was run
+force-exclude = true          # honour the exclude even when pre-commit passes file names
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "E501"]   # assert is fine; line length is the formatter's job (long SQL strings stay whole)
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]   # the standard FastAPI dependency idiom
+
+[tool.ruff.lint.isort]
+known-first-party = ["ringfence"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/*" = ["S"]
