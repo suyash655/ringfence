@@ -1,0 +1,360 @@
+{
+ "summary": {
+  "mode": "mock",
+  "model": "MOCK-LLM (rule-based, not an LLM)",
+  "label": "MOCK-LLM rule-based baseline, not a language model",
+  "cases": 16,
+  "cases_passed": 16,
+  "field_accuracy": 1.0,
+  "caveat": "16 author-written cases; the MOCK rules were written alongside them, so a mock score is in-sample and says nothing about real messages. Not a field-validated accuracy.",
+  "seconds": 0.0,
+  "ran_at": "2026-12-03T11:26:27Z"
+ },
+ "results": [
+  {
+   "id": "en-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "under5",
+    "location_text": "Munhava",
+    "location_specificity": "area",
+    "summary": "Suspected cholera: watery_diarrhoea, vomiting",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "fever"
+    ],
+    "age_band": "15plus",
+    "location_text": "house number 12 Rua 3 de Fevereiro",
+    "location_specificity": "building",
+    "summary": "Suspected cholera: watery_diarrhoea, fever",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "15plus",
+    "location_text": "the Munhava market",
+    "location_specificity": "landmark",
+    "summary": "Suspected cholera: watery_diarrhoea, dehydration",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "the church on Rua da Munhava",
+    "location_specificity": "street",
+    "summary": "Suspected cholera: watery_diarrhoea, vomiting, death",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "the water tank",
+    "location_specificity": "landmark",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-06",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": "the school?",
+    "location_specificity": "landmark",
+    "summary": "Not a case report",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-07",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [
+     "fever"
+    ],
+    "age_band": "5to14",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Not a case report",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "en-08",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "under5",
+    "location_text": "Munhava",
+    "location_specificity": "area",
+    "summary": "Suspected cholera: watery_diarrhoea, vomiting",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "escola",
+    "location_specificity": "building",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "igreja",
+    "location_specificity": "landmark",
+    "summary": "Suspected cholera: watery_diarrhoea, death",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Not a case report",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": "mercado",
+    "location_specificity": "landmark",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "the market",
+    "location_specificity": "landmark",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Suspected cholera: watery_diarrhoea",
+    "confidence": 0.6
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Not a case report",
+    "confidence": 0.6
+   },
+   "errors": []
+  }
+ ]
+}
