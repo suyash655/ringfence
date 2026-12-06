@@ -1,0 +1,18 @@
+# docker compose up -d --build     then open http://127.0.0.1:8000
+# Secrets come from .env (never baked into the image). Data lives in the named volume.
+services:
+  ringfence:
+    build: .
+    image: ringfence:local
+    env_file: .env
+    environment:
+      RINGFENCE_DB_PATH: /data/ringfence.db
+      RINGFENCE_CORS_ORIGINS: http://127.0.0.1:8000,http://localhost:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ringfence-data:/data
+    restart: unless-stopped
+
+volumes:
+  ringfence-data:
