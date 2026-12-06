@@ -1,0 +1,143 @@
+/* RingFence motion layer. Adds movement on top of the existing design: no new colours, fonts or layout.
+   Everything that moves sits inside prefers-reduced-motion: no-preference, so people who turn motion
+   off in their OS get the same static pages as before. JS side: js/motion.js. */
+
+/* Elements that only exist for animation are hidden unless motion is allowed. */
+.ring-draw, .ring-ripple, .pin-ripple, .bld-flash, .scroll-meter, .busy-line, .tick { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-back: cubic-bezier(.34, 1.56, .64, 1); }
+
+  /* ---------- scroll reveals (landing, health) ---------- */
+  .motion .rv { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease-out), transform .8s var(--ease-out); transition-delay: var(--d, 0ms); }
+  .motion .rv.rv-left { transform: translateX(-28px); }
+  .motion .rv.rv-scale { transform: scale(.96); }
+  .motion .rv.in { opacity: 1; transform: none; }
+
+  /* hero headline: words rise in one after another */
+  .motion .split .w { display: inline-block; opacity: 0; transform: translateY(.55em) rotate(2deg); transition: opacity .6s var(--ease-out), transform .75s var(--ease-out); transition-delay: calc(var(--i) * 70ms + 120ms); }
+  .motion .split.in .w { opacity: 1; transform: none; }
+  .motion .split em .w { transition-duration: .6s, .9s; }
+  .motion .split.in em { animation: rf-underline-glow 1.4s 1.1s var(--ease-out) both; }
+
+  /* page-top progress line that follows the scroll (fixed, takes no layout space) */
+  .scroll-meter { display: block; position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--signal); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); z-index: 100; pointer-events: none; }
+
+  /* brand mark: outer ring draws itself, centre dot breathes */
+  .brand svg circle:first-child { stroke-dasharray: 60; stroke-dashoffset: 60; animation: rf-dash 1.2s .1s var(--ease-out) forwards; }
+  .brand svg circle:last-child { transform-box: fill-box; transform-origin: center; animation: rf-breathe 2.8s 1.2s ease-in-out infinite; }
+
+  /* links and buttons */
+  .nav a.l { background: linear-gradient(var(--signal), var(--signal)) 0 100% / 0 2px no-repeat; transition: background-size .35s var(--ease-out); padding-bottom: 2px; }
+  .nav a.l:hover { background-size: 100% 2px; }
+  .cta a.primary { display: inline-block; transition: background-color .2s, transform .25s var(--ease-out), box-shadow .25s; position: relative; overflow: hidden; }
+  .cta a.primary:hover { background: #C94B08; transform: translateY(-2px); box-shadow: 0 6px 0 -2px var(--ink); }
+  .cta a.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); animation: rf-shine 4.5s 2.2s ease-in-out infinite; }
+  .cta a.sec { transition: color .2s, text-underline-offset .25s; }
+  .cta a.sec:hover { color: var(--signal); text-underline-offset: 7px; }
+  button, .btn { transition: background-color .18s, color .18s, border-color .18s, transform .12s, box-shadow .2s; }
+  button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+  .tabs button { transition: color .2s, border-color .25s; }
+
+  /* six steps: a signal bar grows over the card on hover, the number nudges */
+  .grid6 > div { position: relative; transition: transform .35s var(--ease-out); }
+  .grid6 > div::before { content: ""; position: absolute; left: 0; right: 18px; top: -2px; height: 2px; background: var(--signal); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease-out); }
+  .grid6 > div:hover { transform: translateY(-4px); }
+  .grid6 > div:hover::before { transform: scaleX(1); }
+  .grid6 .n { display: inline-block; transition: transform .35s var(--ease-back); }
+  .grid6 > div:hover .n { transform: translateX(6px); }
+  .fact { transition: background-color .25s; }
+  .fact:hover { background: linear-gradient(90deg, rgba(228, 87, 11, .07), transparent 70%); }
+  table.ledger tbody tr { transition: background-color .2s; }
+  table.ledger tbody tr:hover { background: rgba(21, 23, 26, .035); }
+  .callout { transition: transform .3s var(--ease-out); }
+
+  /* ---------- map ---------- */
+  .lyr-buildings.first { animation: rf-fade 1.4s .1s var(--ease-out) both; }
+  .bld { transition: fill .6s, stroke .6s; }
+  /* a ring that has just appeared: the circle draws itself from the case outwards, then settles
+     into its state style. --age is set by map.js so a redraw (zoom, 6 s refresh) never restarts it. */
+  .ring-draw { display: inline; fill: none; stroke: var(--signal); stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+  .ring.fresh .ring-draw { animation: rf-ringdraw 1.8s var(--age, 0ms) var(--ease-out) both; }
+  .ring.fresh .ring-line, .ring.fresh .ring-leader, .ring.fresh .ring-label, .ring.fresh .ring-sub { animation: rf-ringsettle 1.8s var(--age, 0ms) both; }
+  .ring.fresh .ring-centre { transform-box: fill-box; transform-origin: center; animation: rf-pop .7s var(--age, 0ms) var(--ease-back) both; }
+  .ring.changed .ring-line { animation: rf-ringflash 1.6s var(--cage, 0ms) var(--ease-out) both; }
+  /* sonar ripple from the case to the ring edge: ongoing work is visibly "live" */
+  .ring-ripple { display: inline; fill: rgba(228, 87, 11, .10); stroke: var(--signal); stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; opacity: 0; animation: rf-ripple 3.2s var(--phase, 0ms) var(--ease-out) infinite; pointer-events: none; }
+  .ring-reopened .ring-ripple { animation-duration: 1.8s; }
+  .ring-watching .ring-ripple, .ring-closed .ring-ripple { fill: rgba(62, 92, 118, .07); stroke: var(--watch); animation-duration: 5.5s; }
+  .ring-covered .ring-ripple { fill: rgba(44, 122, 63, .07); stroke: var(--done); animation-duration: 5.5s; }
+  .ring-planned .ring-ripple { fill: rgba(21, 23, 26, .05); stroke: var(--ink); animation-duration: 4.2s; }
+  .pin.fresh { animation: rf-pindrop .75s var(--age, 0ms) var(--ease-back) both; }
+  .pin-ripple { display: inline; fill: none; stroke: var(--signal); stroke-width: 2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; opacity: 0; pointer-events: none; }
+  .pin.fresh .pin-ripple { animation: rf-pinripple 1.2s var(--age, 0ms) var(--ease-out) both; }
+  .pin-needs_pin .pin-ripple { animation: rf-pinripple 1.6s var(--phase, 0ms) var(--ease-out) infinite; }
+  /* buildings whose status just changed (e.g. turned DONE) glow once */
+  .bld-flash { display: inline; fill: rgba(255, 255, 255, .0); stroke: var(--ink); stroke-width: 2.2; vector-effect: non-scaling-stroke; animation: rf-bldflash 2.6s var(--ease-out) forwards; pointer-events: none; }
+
+  /* ---------- console ---------- */
+  .kpi { transition: background-color .9s; }
+  .kpi.bump { animation: rf-bump 1.3s var(--ease-out); }
+  .kpi.bump .v { animation: rf-numpop .6s var(--ease-back); }
+  .bar > span { transition: width 1.1s var(--ease-out); }
+  tr.flash td, .msg.flash { animation: rf-rowflash 1.8s var(--ease-out); }
+  .decision.enter { animation: rf-slidein .55s var(--ease-out) both; }
+  .decision.enter h2, .decision.enter .checks, .decision.enter .approve-row, .decision.enter .relaxed, .decision.enter ul { animation: rf-rise .6s var(--ease-out) both; }
+  .decision.enter h2 { animation-delay: .08s; } .decision.enter ul, .decision.enter .relaxed { animation-delay: .16s; }
+  .decision.enter .checks { animation-delay: .24s; } .decision.enter .approve-row { animation-delay: .32s; }
+  .decision #d-approve, .decision #d-dispatch { animation: rf-attn 2.2s 1s ease-out infinite; }
+  .relaxed { animation: rf-relaxed 2.4s .5s ease-in-out 2; }
+  .msg.new { animation: rf-msgin .7s var(--ease-out) both, rf-rowflash 2.2s .2s var(--ease-out); }
+  .log .row.new { animation: rf-msgin .6s var(--ease-out) both, rf-rowflash 2s .15s var(--ease-out); }
+  .toast { animation: rf-toastin .4s var(--ease-back) both; }
+  .toast.out { animation: rf-toastout .28s ease-in forwards; }
+  .drawer:not(.hidden) { animation: rf-drawer .4s var(--ease-out) both; }
+  .overlay:not(.hidden) { animation: rf-fade .25s both; }
+  .overlay:not(.hidden) .modal { animation: rf-modal .45s var(--ease-back) both; }
+  .cases-pin:not(.hidden) { animation: rf-rise .45s var(--ease-out) both; }
+  .topbar .live i { animation: rf-blink 1.8s ease-in-out infinite; }
+  .topbar .sim i { animation: rf-blink 3s ease-in-out infinite; }
+  /* planner / agent working: a sweep line under the top bar and a radar sweep over the map */
+  .busy-line { display: block; position: fixed; top: 48px; left: 0; right: 0; height: 3px; overflow: hidden; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .busy-line::before { content: ""; position: absolute; top: 0; bottom: 0; width: 32%; background: var(--signal); animation: rf-indet 1.3s ease-in-out infinite; }
+  body.busy .busy-line { opacity: 1; }
+  .map-wrap::after { content: ""; position: absolute; inset: -40%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .4s;
+    background: conic-gradient(from 0deg, transparent 0 300deg, rgba(228, 87, 11, .16) 345deg, rgba(228, 87, 11, .32) 360deg); }
+  body.busy .map-wrap::after { opacity: 1; animation: rf-spin 2.6s linear infinite; }
+
+  /* ---------- health ---------- */
+  .tick { display: block; height: 2px; background: var(--rule); margin-top: -2px; overflow: hidden; }
+  .tick span { display: block; height: 100%; background: var(--signal); transform-origin: 0 50%; animation: rf-tick 10s linear both; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; background: var(--done); margin-right: 6px; animation: rf-blink 1.8s ease-in-out infinite; }
+  td.changed { animation: rf-rowflash 1.6s var(--ease-out); }
+}
+
+@keyframes rf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rf-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes rf-dash { to { stroke-dashoffset: 0; } }
+@keyframes rf-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@keyframes rf-shine { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes rf-underline-glow { from { text-shadow: 0 0 0 rgba(228, 87, 11, 0); } 40% { text-shadow: 0 0 22px rgba(228, 87, 11, .45); } to { text-shadow: 0 0 0 rgba(228, 87, 11, 0); } }
+@keyframes rf-ringdraw { 0% { stroke-dashoffset: 100; opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes rf-ringsettle { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes rf-pop { 0% { transform: scale(0); } 60% { transform: scale(1.7); } 100% { transform: scale(1); } }
+@keyframes rf-ringflash { 0% { stroke-width: 7; opacity: .4; } 100% { stroke-width: 2.2; opacity: 1; } }
+@keyframes rf-ripple { 0% { transform: scale(.04); opacity: .9; } 70% { opacity: .35; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes rf-pindrop { 0% { transform: translateY(var(--drop, -30px)); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes rf-pinripple { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes rf-bldflash { 0% { fill: rgba(255, 255, 255, .75); stroke-opacity: 1; } 100% { fill: rgba(255, 255, 255, 0); stroke-opacity: 0; } }
+@keyframes rf-bump { 0% { background-color: #FBEDE3; } 100% { background-color: transparent; } }
+@keyframes rf-numpop { 0% { transform: translateY(6px); } 100% { transform: none; } }
+@keyframes rf-rowflash { 0% { background-color: #FBEDE3; } 100% { background-color: transparent; } }
+@keyframes rf-slidein { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+@keyframes rf-attn { 0% { box-shadow: 0 0 0 0 rgba(228, 87, 11, .55); } 70%, 100% { box-shadow: 0 0 0 12px rgba(228, 87, 11, 0); } }
+@keyframes rf-relaxed { 0%, 100% { background-color: #fff6f0; } 50% { background-color: #FCE0CC; } }
+@keyframes rf-msgin { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes rf-toastin { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes rf-toastout { to { opacity: 0; transform: translateX(30px); } }
+@keyframes rf-drawer { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rf-modal { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes rf-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes rf-indet { 0% { left: -32%; } 100% { left: 100%; } }
+@keyframes rf-spin { to { transform: rotate(360deg); } }
+@keyframes rf-tick { from { transform: scaleX(0); } to { transform: scaleX(1); } }

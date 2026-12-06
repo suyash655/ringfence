@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingFence · operations console (DEMO)</title>
+<link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css?v=20261206a">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/console.css?v=20261206a">
+<script src="js/motion.js"></script>
+</head>
+<body class="console">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="RingFence home">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="4" fill="#E4570B"/></svg>RingFence</a>
+  <button id="tb-district" class="sel" title="Search any place in the world, switch district, see the country profile">…</button>
+  <span class="pill" title="Simulated response day">Day <span id="tb-day">…</span></span>
+  <button id="btn-next" class="pill-btn" title="Follow-up agent: move to the next simulated day (reminders, reopened rings)">Next day ›</button>
+  <span class="sp"></span>
+  <div class="pop-wrap">
+    <button id="tb-sys" class="pill-btn" data-pop="sys-pop" aria-expanded="false" title="AI mode, channels, language and response settings"><span class="dot" id="tb-sys-dot"></span><span id="tb-sys-l">System</span> ▾</button>
+    <div id="sys-pop" class="pop hidden" role="dialog" aria-label="System status">
+      <div class="pop-row"><span class="k">AI</span><span id="tb-llm" class="tag">…</span></div>
+      <div class="pop-row"><span class="k">Channels</span><span id="tb-chan"></span></div>
+      <div class="pop-row"><span class="k">Language</span><select id="tb-lang" aria-label="Message language" title="Language of messages to teams, clinics and the officer's phone"></select></div>
+      <div class="pop-row"><span class="k">Response rules</span><span id="tb-sop">…</span></div>
+      <a class="pop-link" href="/health.html" target="_blank" rel="noopener">What is live and what is mocked →</a>
+    </div>
+  </div>
+  <a id="tb-report" class="ghost-btn" href="/api/reports/sitrep" target="_blank" rel="noopener" title="Printable daily activity report (Save as PDF) and de-identified case CSV">Daily report</a>
+  <button id="tb-phones" class="ghost-btn" title="Real phones: report a case or approve from Telegram">Phones ▾</button>
+  <button id="btn-kill" class="kill" title="Pause every agent, approval and dispatch">Kill switch</button>
+  <div class="pop-wrap">
+    <button id="btn-me" class="avatar" data-pop="me-pop" aria-expanded="false" aria-label="Officer menu">DO</button>
+    <div id="me-pop" class="pop right hidden" role="menu">
+      <div class="pop-row"><span class="k">Signed in as</span><span>District officer (DEMO)</span></div>
+      <button id="btn-logout" class="pop-item">Log out</button>
+    </div>
+  </div>
+</header>
+
+<div class="busy-line" aria-hidden="true"></div>
+<section class="steps" id="steps" aria-label="Response progress">
+  <div class="step kpi" id="st-1"><span class="n">1</span><div><div class="t">Reports</div><div class="v"><span id="k-cases">–</span> <small id="k-cases-s">cases</small></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi" id="st-2"><span class="n">2</span><div><div class="t">Pinned</div><div class="v"><span id="k-pin">–</span> <small id="k-pin-s"></small></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi" id="st-3"><span class="n">3</span><div><div class="t">Rings</div><div class="v"><span id="k-rings">–</span> <small id="k-rings-s">open</small></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi" id="st-4"><span class="n">4</span><div><div class="t">Plan</div><div class="v"><span id="k-plan">–</span> <small id="k-plan-s"></small></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi" id="st-5"><span class="n">5</span><div><div class="t">Approved</div><div class="v"><span id="k-appr">–</span> <small id="k-appr-s"></small></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi" id="st-6"><span class="n">6</span><div><div class="t">Teams out</div><div class="v"><span id="k-out">–</span> <small id="k-ttd">rings</small></div><div class="s" id="k-ttd-s"></div></div></div>
+  <span class="arrow" aria-hidden="true"></span>
+  <div class="step kpi reach" id="st-7"><span class="n">7</span><div><div class="t">Homes reached <span class="est">(est.)</span></div><div class="v"><span id="k-hh">–</span> <small id="k-hh-s"></small></div><div class="bar"><span id="k-hh-bar" style="width:0%"></span></div></div></div>
+  <span class="sp"></span>
+  <div class="side-nums">
+    <span class="kpi mini" title="Hygiene kits in store (DEMO stock)"><b id="k-kits">–</b> kits</span>
+    <span class="kpi mini" title="Doors locked or refused, to revisit"><b id="k-rev">–</b> to revisit</span>
+  </div>
+  <div class="pop-wrap">
+    <button id="warn-btn" class="warn-chip hidden" data-pop="warnings" aria-expanded="false">⚠ <span id="warn-n">0</span> warnings ▾</button>
+    <section id="warnings" class="warnings pop right open hidden" aria-live="polite" aria-label="Response warnings"></section>
+  </div>
+</section>
+
+<div id="pinbar" class="cases-pin hidden"></div>
+
+<section class="main">
+  <nav class="rail" aria-label="Tools">
+    <button class="on" data-goto="map" title="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="l">Map</span></button>
+    <button id="btn-scenario" title="Replay a real outbreak (real dates and counts, simulated homes) or run the synthetic demo week, through the real intake, rings, planner, approval and team replies"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg><span class="l">Scenarios</span></button>
+    <button id="btn-coord" title="Coordinator agent: ask in plain words; it picks audited tools and hands work to the other agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span class="l">Coordinator</span></button>
+    <button id="btn-clinics" title="Treatment points: where to send a sick person (OSM hospitals and clinics, checked by the officer)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg><span class="l">Clinics</span></button>
+    <a href="/api/reports/sitrep" target="_blank" rel="noopener" title="Printable daily report and de-identified CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg><span class="l">Reports</span></a>
+    <span class="sp"></span>
+    <a href="/health.html" target="_blank" rel="noopener" title="What is live and what is mocked, plus metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="l">Health</span></a>
+  </nav>
+
+  <div class="map-wrap" id="map-wrap">
+    <div class="map-tools float">
+      <button id="btn-report">+ Report</button>
+      <button id="btn-plan" class="primary">Plan (agent)</button>
+    </div>
+    <div class="map-zoom float"><button id="z-in" aria-label="Zoom in">+</button><button id="z-out" aria-label="Zoom out">−</button><button id="z-fit" title="Show the whole district" aria-label="Show the whole district">⤢</button></div>
+    <div class="map-foot float">
+      <span class="map-badge"><b>DEMO DATA</b> synthetic cases &amp; teams · real OSM buildings</span>
+      <div class="scalebar"><div id="sb"></div><div class="note">ring radius per SOP: <span id="sb-r">150</span> m</div></div>
+    </div>
+    <details class="legend float">
+      <summary><span><i style="background:var(--done)"></i>Protected</span><span><i style="background:var(--partial)"></i>Partly</span><span><i style="background:var(--signal)"></i>New sick</span><span class="more">More</span></summary>
+      <div class="legend-all">
+        <span><i style="background:#EEE9DD"></i>Not visited</span><span><i style="background:none"></i>Locked / refused</span>
+        <span><i style="background:#E4DED0;border-style:dashed"></i>On a team list</span><span><i style="background:var(--done)"></i>+ Treatment point</span>
+      </div>
+    </details>
+    <div class="credits" id="credits">© OpenStreetMap contributors (ODbL) · household counts are ESTIMATES from footprint area</div>
+    <div id="map" style="position:absolute;inset:0"></div>
+    <div id="map-state" class="state" style="position:absolute;top:70px;left:14px;z-index:3">Loading buildings…</div>
+  </div>
+
+  <aside class="side" id="side">
+    <div id="scen" class="scen hidden" aria-live="polite"></div>
+    <div id="decision" class="decision none"><div class="state">Loading plan…</div></div>
+    <nav class="ptabs" role="tablist" id="ptabs">
+      <button class="on" data-pane="inbox" role="tab">Inbox</button>
+      <button data-pane="rings" role="tab">Rings <b id="pt-rings"></b></button>
+      <button data-pane="teams" role="tab">Teams <b id="pt-teams"></b></button>
+      <button data-pane="activity" role="tab">Activity</button>
+    </nav>
+    <div class="pane" id="pane-inbox">
+      <form class="composer" id="composer">
+        <div class="who"><label for="persona">Send as</label><select id="persona" aria-label="Sender"></select><span class="tag">SIMULATED phone</span></div>
+        <div class="box"><textarea id="msgtext" maxlength="2000" rows="2" placeholder="e.g. Criança de 2 anos com diarreia aguda, mora perto do mercado"></textarea><button type="submit" class="primary">Send</button></div>
+        <div class="quick" id="quick"></div>
+        <div class="hint">This is how judges play every role: clinic, team leader, officer.</div>
+      </form>
+      <div class="msgs" id="msgs"><div class="state">Loading…</div></div>
+    </div>
+    <div class="pane hidden" id="pane-rings">
+      <div class="section"><h3 class="label">Cases and response by day</h3><div id="curve"><div class="state">Loading…</div></div></div>
+      <div class="section"><h3 class="label">Rings</h3><div id="rings"><div class="state">Loading…</div></div></div>
+    </div>
+    <div class="pane hidden" id="pane-teams">
+      <div class="section"><h3 class="label">Teams <span class="muted" style="text-transform:none;letter-spacing:0">· synthetic</span></h3><div id="teams"><div class="state">Loading…</div></div></div>
+    </div>
+    <div class="pane hidden" id="pane-activity">
+      <nav class="tabs" role="tablist">
+        <button class="on" data-tab="log">Agent log</button>
+        <button data-tab="runs">Runs</button>
+        <button data-tab="guard">Guardrails</button>
+        <button data-tab="ledger">Approvals</button>
+        <button data-tab="a2a">Partners · A2A</button>
+      </nav>
+      <div id="tab-log" class="log"><div class="state">Loading…</div></div>
+      <div id="tab-runs" class="log hidden"></div>
+      <div id="tab-guard" class="log hidden"></div>
+      <div id="tab-ledger" class="log hidden"></div>
+      <div id="tab-a2a" class="log hidden"></div>
+    </div>
+  </aside>
+</section>
+
+<nav class="bnav" aria-label="Sections">
+  <button class="on" data-goto="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+  <button data-goto="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Inbox</button>
+  <button data-goto="rings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Rings</button>
+  <button data-goto="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.5 1.5-4.5 4-4.5"/></svg>Teams</button>
+  <div class="pop-wrap">
+    <button data-pop="more-pop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+    <div id="more-pop" class="pop up right hidden" role="menu">
+      <button class="pop-item" data-click="btn-scenario">Scenarios</button>
+      <button class="pop-item" data-click="btn-coord">Ask coordinator</button>
+      <button class="pop-item" data-click="btn-clinics">Clinics</button>
+      <button class="pop-item" data-click="tb-phones">Phones</button>
+      <button class="pop-item" data-goto="activity">Activity</button>
+      <a class="pop-item" href="/api/reports/sitrep" target="_blank" rel="noopener">Daily report</a>
+      <a class="pop-item" href="/health.html" target="_blank" rel="noopener">Health</a>
+    </div>
+  </div>
+</nav>
+
+<div id="drawer" class="drawer hidden" role="dialog" aria-label="Run detail"></div>
+<div id="overlay" class="overlay hidden"></div>
+<script type="module" src="js/console.js?v=20261206a"></script>
+</body>
+</html>

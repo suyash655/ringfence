@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171A">
+<meta name="description" content="RingFence field app for health-worker team leaders: today's door list, record each visit, works without signal.">
+<title>RingFence · field app (demo build)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/app.css?v=20261205g">
+<link rel="stylesheet" href="../css/motion.css">
+<link rel="stylesheet" href="field.css">
+</head>
+<body class="field">
+<div class="app">
+  <header class="f-head">
+    <svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#F3F0E8" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="#E4570B"/></svg>
+    <h1 id="f-title">RingFence</h1>
+    <div class="lang" role="group" aria-label="Language"><button data-lang="pt">PT</button><button data-lang="fr" hidden>FR</button><button data-lang="es" hidden>ES</button><button data-lang="sw" hidden>SW</button><button data-lang="en">EN</button></div>
+  </header>
+  <div class="sync hidden" id="f-sync" role="status" aria-live="polite"></div>
+  <div class="demo-strip" id="f-demo">DEMO · synthetic team and plan · real OpenStreetMap buildings</div>
+  <main class="f-main" id="f-main"><div class="empty">Loading…</div></main>
+  <nav class="tabbar hidden" id="f-tabs" aria-label="Sections"></nav>
+</div>
+<script type="module" src="field.js"></script>
+</body>
+</html>
