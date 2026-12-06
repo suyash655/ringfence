@@ -1,0 +1,59 @@
+{
+  "id": "beira-2019",
+  "title": "Beira 2019 (after Cyclone Idai)",
+  "place": "Beira",
+  "country": "Mozambique",
+  "map_district": "munhava",
+  "summary": "Cyclone Idai hit Beira on 14 March 2019. Cholera was declared on 27 March with 5 confirmed cases, the first at the Munhava health centre. Cases rose to more than 400 a day at the peak. About 885,000 vaccine doses arrived on 2 April and a 6-day campaign reached about 803,000 people. Sofala province ended with 6,768 suspected cases and 8 deaths; Beira district had 4,745 cases and 4 deaths. Officials said Sofala met the end-of-outbreak criterion on 17 June: 82 days after the declaration.",
+  "honesty": "Dates and counts are REAL and sourced below. Patients' homes are NOT public, so replayed cases sit on random real buildings in Munhava (SIMULATED homes). The clinic message wording is made up. RingFence was not used in Beira; the replay shows what it would have planned, not what would have happened.",
+  "compiled": "2026-12-05",
+  "sources": {
+    "pbs29": {"short": "AP via PBS, 29 Mar 2019", "title": "Mozambique: cholera cases jump to 139 one day after outbreak", "url": "https://www.pbs.org/newshour/world/mozambique-cholera-cases-jump-to-139-one-day-after-outbreak", "published": "2019-03-29"},
+    "pbs30": {"short": "AP via PBS, 30 Mar 2019", "title": "Mozambique says cholera cases up to 271 in cyclone-hit city", "url": "https://www.pbs.org/newshour/world/mozambique-says-cholera-cases-up-to-271-in-cyclone-hit-city", "published": "2019-03-30"},
+    "msf28": {"short": "MSF, 28 Mar 2019", "title": "Mozambique declares cholera cases in Beira after Cyclone Idai", "url": "https://www.msf.org/mozambique-declares-cholera-cases-beira-cyclone-idai", "published": "2019-03-28"},
+    "ocha15": {"short": "OCHA Flash Update 15, 1 Apr 2019", "title": "OCHA Mozambique Cyclone Idai Flash Update No. 15 (mirror)", "url": "https://medbox.org/index.php/dl/5e148832db60a2044c2d5803", "published": "2019-04-01"},
+    "mapaction": {"short": "WHO/MapAction map, 2 Apr 2019", "title": "MA6009 Beira cholera cases by bairro, as at 2 April 2019 (data: WHO)", "url": "https://maps.mapaction.org/dataset/moz-idai-2019-ma6009-v1", "published": "2019-04-05"},
+    "who0204": {"short": "WHO, 2 Apr 2019", "title": "Nearly 900 000 doses of cholera vaccine arrive in Beira, Mozambique", "url": "https://www.who.int/news/item/02-04-2019-nearly-900-000-doses-of-cholera-vaccine-arrive-in-beira-to-support-humanitarian-response", "published": "2019-04-02"},
+    "who0304": {"short": "WHO, 3 Apr 2019", "title": "Cholera vaccination campaign begins in Mozambique", "url": "https://www.who.int/news/item/03-04-2019-cholera-vaccination-campaign-begins-in-mozambique", "published": "2019-04-03"},
+    "unicef19": {"short": "UNICEF SitRep 6, 19 Apr 2019", "title": "UNICEF Mozambique Cyclone Idai Situation Report 6", "url": "https://www.unicef.org/media/75251/file/Mozambique-SitRep-Cyclone-Idai-19-April-2019.pdf", "published": "2019-04-19"},
+    "whosr2": {"short": "WHO SitRep 2, 12 Apr 2019", "title": "WHO Tropical Cyclone Idai Mozambique Situation Report 2", "url": "https://www.afro.who.int/sites/default/files/2019-05/WHOSitRep2Mozambique12April2019.pdf", "published": "2019-04-12"},
+    "bulletin22": {"short": "MISAU/INS/WHO bulletin, week 22", "title": "Weekly epidemiological bulletin: response to Cyclone Idai, no. 9 (27 May-2 Jun 2019)", "url": "https://www.who.int/docs/default-source/documents/bulletin-idai-en.pdf", "published": "2019-06"},
+    "nsr3": {"short": "National SitRep 3, 24 May 2019", "title": "Mozambique National Situation Report 3", "url": "https://www.afro.who.int/sites/default/files/2019-05/NationalSitRep3Mozambique24May2019_ENG.PDF", "published": "2019-05-24"},
+    "nsr5": {"short": "National SitRep 5, 21 Jun 2019", "title": "Mozambique National Situation Report 5 (3-19 June 2019)", "url": "https://www.afro.who.int/sites/default/files/2019-08/SitRep%205_MOZ_3%20to%2019%20Jun%202019_ENG%20%5Bv.1.2%5D_1.pdf", "published": "2019-06-21"},
+    "finger2018": {"short": "Finger et al., PLOS Medicine 2018", "title": "The potential impact of case-area targeted interventions in response to cholera outbreaks: a modeling study", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5828347/", "published": "2018-02-27"},
+    "unicef12": {"short": "UNICEF mid-year SitRep 12, 2019", "title": "UNICEF Mozambique Cyclone Response mid-year Situation Report 12", "url": "https://www.unicef.org/media/75211/file/Mozambique-SitRep-Cyclone-Response-July-2019.pdf", "published": "2019-07"}
+  },
+  "timeline": [
+    {"date": "2019-03-14", "event": "Cyclone Idai makes landfall near Beira", "source": "bulletin22"},
+    {"date": "2019-03-21", "event": "Mozambique asks for cholera vaccine (approved within 24 h)", "source": "who0204"},
+    {"date": "2019-03-27", "event": "Cholera declared in Beira with 5 cases", "number": 5, "source": "pbs30"},
+    {"date": "2019-03-27", "event": "First confirmed case at the Munhava health centre", "source": "unicef12", "verify": true},
+    {"date": "2019-03-29", "event": "Cases reach 139", "number": 139, "source": "pbs29"},
+    {"date": "2019-03-30", "event": "Cases reach 271", "number": 271, "source": "pbs30"},
+    {"date": "2019-04-01", "event": "1,052 cases (Beira 959), 258 of them in the last 24 hours; first death", "number": 1052, "source": "ocha15"},
+    {"date": "2019-04-02", "event": "884,953 vaccine doses arrive in Beira; Munhava neighbourhood has 284 cases, the most in the city", "number": 884953, "source": "who0204"},
+    {"date": "2019-04-03", "event": "Vaccination campaign begins; almost 1,500 cases; 9 treatment centres with 500 beds", "number": 1500, "source": "who0304"},
+    {"date": "2019-04-08", "event": "Peak: more than 400 cases a day (date inferred from \"10 days earlier\" than 18 April)", "source": "unicef19", "verify": true},
+    {"date": "2019-04-09", "event": "First vaccination round ends: 803,125 people reached (98.6%)", "number": 803125, "source": "whosr2"},
+    {"date": "2019-05-19", "event": "Beira's last new cases (7 in week 20); Beira total 4,745 from 21 May on", "number": 4745, "source": "nsr3", "verify": true},
+    {"date": "2019-06-02", "event": "Sofala total: 6,768 suspected cases, 8 deaths (Beira 4,745 cases, 4 deaths)", "number": 6768, "source": "bulletin22"},
+    {"date": "2019-06-17", "event": "Sofala meets the end-of-outbreak criterion (no cases for 18 days)", "source": "nsr5"}
+  ],
+  "replay": {
+    "seed": 2019,
+    "min_gap_m": 120,
+    "place_words": "Munhava",
+    "vaccination_began": "2019-04-03",
+    "note": "The first 8 days, from the declaration to the start of mass vaccination: the window where a ring response matters most.",
+    "days": [
+      {"date": "2019-03-27", "real_new_cases": 5, "scope": "Beira", "source": "pbs30", "replayed": 2, "note": "outbreak declared"},
+      {"date": "2019-03-28", "real_new_cases": null, "replayed": 3, "note": "no count published for this day; MSF saw more than 100 suspected cases a day at 3 Beira health centres (MSF, 28 Mar)"},
+      {"date": "2019-03-29", "real_new_cases": 134, "scope": "Beira", "source": "pbs29", "derived": "139 cumulative minus 5", "replayed": 4},
+      {"date": "2019-03-30", "real_new_cases": 132, "scope": "Beira", "source": "pbs30", "derived": "271 cumulative minus 139", "replayed": 4},
+      {"date": "2019-03-31", "real_new_cases": null, "replayed": 4, "note": "no count found for this day; the total went from 271 (30 Mar) to 1,052 (1 Apr)"},
+      {"date": "2019-04-01", "real_new_cases": 258, "scope": "Sofala province, last 24 hours", "source": "ocha15", "replayed": 4, "note": "first death"},
+      {"date": "2019-04-02", "real_new_cases": 36, "scope": "Munhava neighbourhood (this map), last reporting day", "source": "mapaction", "replayed": 4, "note": "vaccine doses arrive; Munhava has 284 cases so far"},
+      {"date": "2019-04-03", "real_new_cases": null, "replayed": 4, "note": "vaccination campaign begins; almost 1,500 cases in total (WHO)"}
+    ]
+  }
+}

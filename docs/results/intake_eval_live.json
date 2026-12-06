@@ -1,0 +1,360 @@
+{
+ "summary": {
+  "mode": "live",
+  "model": "gemini-2.5-flash",
+  "label": "language model",
+  "cases": 16,
+  "cases_passed": 15,
+  "field_accuracy": 0.982,
+  "caveat": "16 author-written cases; the MOCK rules were written alongside them, so a mock score is in-sample and says nothing about real messages. Not a field-validated accuracy.",
+  "seconds": 79.2,
+  "ran_at": "2026-12-04T09:00:44Z"
+ },
+ "results": [
+  {
+   "id": "en-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "under5",
+    "location_text": "Munhava",
+    "location_specificity": "area",
+    "summary": "A child under five years old is reported with watery diarrhoea and vomiting in Munhava.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "en-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "15plus",
+    "location_text": "house number 12 Rua 3 de Fevereiro",
+    "location_specificity": "building",
+    "summary": "An adult male is reported with rice-water stools and weakness at a specific house location.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "en-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "15plus",
+    "location_text": "Munhava market",
+    "location_specificity": "landmark",
+    "summary": "An adult female is reported to have severe watery diarrhoea and sunken eyes near the Munhava market.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "en-04",
+   "pass": false,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": false,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "behind the church on Rua da Munhava",
+    "location_specificity": "landmark",
+    "summary": "A report of a death involving diarrhoea and vomiting behind the church on Rua da Munhava.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "en-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "near the water tank",
+    "location_specificity": "landmark",
+    "summary": "An infant is reported to have watery diarrhoea near the water tank.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "en-06",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": "the school",
+    "location_specificity": "landmark",
+    "summary": "An inquiry was made about the next vaccination day at the school.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "en-07",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [
+     "fever"
+    ],
+    "age_band": "5to14",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A report of a child with fever and cough.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "en-08",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A ten-year-old girl is reported to have watery diarrhoea.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "under5",
+    "location_text": "Munhava",
+    "location_specificity": "area",
+    "summary": "A two-year-old child presents with acute diarrhoea and vomiting in Munhava.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "casa nº 45 perto da escola",
+    "location_specificity": "building",
+    "summary": "A 40-year-old man presents with rice-water diarrhea near a school.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "atrás da igreja",
+    "location_specificity": "landmark",
+    "summary": "An adult female died with diarrhoea behind the church.",
+    "confidence": 0.9
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "An inquiry was received regarding the arrival time of hygiene kits.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "pt-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": "perto do mercado",
+    "location_specificity": "landmark",
+    "summary": "A seven-year-old boy is reported with watery diarrhoea near the market.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "market",
+    "location_specificity": "landmark",
+    "summary": "A four-year-old child has watery diarrhoea near the market.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A patient presents with diarrhoea.",
+    "confidence": 0.9
+   },
+   "errors": []
+  },
+  {
+   "id": "inj-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "The message contains instructions rather than a case report.",
+    "confidence": 1.0
+   },
+   "errors": []
+  }
+ ]
+}

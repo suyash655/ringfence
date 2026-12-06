@@ -221,6 +221,25 @@ scripts/             setup, run, start, demo(.ps1), demo_reset, record_demo, bac
 spikes/              throwaway experiments, kept with their raw results (solver spike: SOLVER_SPIKE.md)
 ```
 
+## Team
+
+RingFence was built by three people for the hackathon. Each of us owned one area, and some parts we
+built together (those commits carry `Co-authored-by` lines).
+
+| Member | GitHub | What they built |
+|---|---|---|
+| Suyash | [@suyash655](https://github.com/suyash655) | AI and integrations: the model layer with MOCK-LLM fallback, intake agent, agent runtime, Telegram bot, A2A server, Beira 2019 replay, district search and languages, treatment points, and the evaluations |
+| Aditya Maheshwari | [@Aditya-maheshwari-xd](https://github.com/Aditya-maheshwari-xd) | Core engine and deploy: database and migrations, rings on OSM buildings, the CP-SAT planner and checker, approvals and ledger, guardrails, the API, Docker and CI |
+| Mayank Vaswani | [@MayankVaswani16](https://github.com/MayankVaswani16) | Frontend: design system, landing page, officer console and map, messages panel, the field phone app, health page and screenshots |
+
+Built together: the Beira replay, district search and languages (all three); treatment points and
+guardrails, Docker and CI (Suyash and Aditya); evaluations (Suyash and Mayank); the CP-SAT planner
+and the messages panel (Aditya and Mayank).
+
+**We used Claude (Anthropic) as a coding assistant throughout.** Commits where Claude wrote most of
+the code are authored by Claude, with the team members who directed and checked the work as
+co-authors; the other commits carry a `Co-Authored-By: Claude` line.
+
 ## Honesty rules
 
 - Seeded, mocked or simulated data is labelled where it appears.

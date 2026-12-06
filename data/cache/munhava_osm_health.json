@@ -1,0 +1,89 @@
+{
+ "attribution": "Buildings and streets (c) OpenStreetMap contributors (ODbL)",
+ "bbox": [
+  -19.854072,
+  34.8077,
+  -19.763608,
+  34.90318
+ ],
+ "fetched_at": "2026-12-04T10:10:48+00:00",
+ "points": [
+  {
+   "osm_ref": "node/567924679",
+   "name": "Beira Central Hospital",
+   "kind": "hospital",
+   "lat": -19.850819,
+   "lon": 34.8740247
+  },
+  {
+   "osm_ref": "node/6360091920",
+   "name": "Hospital Pediatrico",
+   "kind": "hospital",
+   "lat": -19.8490297,
+   "lon": 34.8752097
+  },
+  {
+   "osm_ref": "node/6360863884",
+   "name": "Centro de Saude de Manga Mascarenhas",
+   "kind": "hospital",
+   "lat": -19.8017717,
+   "lon": 34.8908967
+  },
+  {
+   "osm_ref": "node/9171328017",
+   "name": "Bệnh viện",
+   "kind": "hospital",
+   "lat": -19.851251,
+   "lon": 34.8736764
+  },
+  {
+   "osm_ref": "node/11539757869",
+   "name": "Centro de saúde de ponta Gea Beira",
+   "kind": "hospital",
+   "lat": -19.8405792,
+   "lon": 34.8430888
+  },
+  {
+   "osm_ref": "way/407458652",
+   "name": "Hospital Central da Beira",
+   "kind": "hospital",
+   "lat": -19.84982,
+   "lon": 34.8739091
+  },
+  {
+   "osm_ref": "way/457913377",
+   "name": "Centro de Saude de Manga Mascarenhas",
+   "kind": "hospital",
+   "lat": -19.8016834,
+   "lon": 34.8908574
+  },
+  {
+   "osm_ref": "way/681557275",
+   "name": "Centro de Saude Urbano de Macurungo",
+   "kind": "hospital",
+   "lat": -19.835757,
+   "lon": 34.8844069
+  },
+  {
+   "osm_ref": "way/681557276",
+   "name": "Hospital da Munhava",
+   "kind": "hospital",
+   "lat": -19.8128324,
+   "lon": 34.8637236
+  },
+  {
+   "osm_ref": "way/684862145",
+   "name": "Centro de Saúde da Manga Nhaconjo",
+   "kind": "hospital",
+   "lat": -19.7675384,
+   "lon": 34.8691356
+  },
+  {
+   "osm_ref": "way/1252886751",
+   "name": "Hospital Privado da Beira",
+   "kind": "hospital",
+   "lat": -19.8264371,
+   "lon": 34.8980589
+  }
+ ]
+}

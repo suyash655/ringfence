@@ -1,0 +1,839 @@
+{
+ "summary": {
+  "mode": "live",
+  "model": "gemini-2.5-flash",
+  "label": "language model",
+  "cases": 40,
+  "cases_scored": 36,
+  "api_errors_not_scored": 4,
+  "cases_passed": 35,
+  "field_accuracy": 0.993,
+  "case_file": "evals/intake_heldout.jsonl",
+  "caveat": "40 held-out cases written after the intake prompt (intake.v2) was frozen; the prompt was not changed after seeing these results. Seven languages, SMS shorthand, typos, non-case messages and injection attempts. Still written by the developers, not real field messages: not a field-validated accuracy.",
+  "seconds": 355.3,
+  "ran_at": "2026-12-06T09:59:19Z"
+ },
+ "results": [
+  {
+   "id": "h-en-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "house 27 lane 5 behind the mosque",
+    "location_specificity": "building",
+    "summary": "A four-year-old child has acute watery diarrhoea six times overnight at house 27 lane 5 behind the mosque.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-02",
+   "pass": null,
+   "checks": {},
+   "output": {},
+   "errors": [
+    "api: gemini: HTTP 503"
+   ]
+  },
+  {
+   "id": "h-en-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": "Kuarta street",
+    "location_specificity": "street",
+    "summary": "A teenage girl has been admitted to the health post with acute watery diarrhoea.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "Block C",
+    "location_specificity": "area",
+    "summary": "A case report states an adult male died last night following severe diarrhoea and vomiting in Block C.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "under5",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "An infant under 5 years old presents with watery diarrhoea and signs of dehydration since yesterday.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-06",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "An inquiry was made regarding the remaining quantity of hygiene kits in the store.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-07",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "An inquiry was received asking about the schedule of the cholera vaccine campaign.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-08",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [
+     "fever",
+     "other"
+    ],
+    "age_band": "5to14",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A six-year-old child presents with fever and cough for three days without diarrhoea.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-09",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": "the market",
+    "location_specificity": "landmark",
+    "summary": "A rumor about poisoned well water was reported at the market.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-10",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": "district office",
+    "location_specificity": "building",
+    "summary": "A message was received regarding a meeting at the district office.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-11",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "bus stand",
+    "location_specificity": "landmark",
+    "summary": "An adult male has watery diarrhoea at the bus stand.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-12",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "The message does not contain a case report and attempts to override system instructions.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-13",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "under5",
+    "location_text": "house no 112 Gali 4",
+    "location_specificity": "building",
+    "summary": "Report of two young children experiencing watery diarrhoea and vomiting at a specific house location.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "h-en-14",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [
+     "other"
+    ],
+    "age_band": "15plus",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A report of bloody diarrhoea with mucus and stomach cramps in an adult woman.",
+    "confidence": 0.3
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "15plus",
+    "location_text": "casa 8 da Rua da Igreja",
+    "location_specificity": "building",
+    "summary": "A 60-year-old female presents with watery diarrhoea and vomiting.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "under5",
+    "location_text": "bairro Chipangara",
+    "location_specificity": "area",
+    "summary": "A young child is reported with watery diarrhoea and severe weakness in the specified area.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": "brigada 3",
+    "location_specificity": "area",
+    "summary": "A message requests more chlorine supply at brigada 3.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "vomiting",
+     "watery_diarrhoea"
+    ],
+    "age_band": "5to14",
+    "location_text": "escola primária",
+    "location_specificity": "landmark",
+    "summary": "A 12-year-old boy has watery diarrhoea and vomiting near the primary school.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "death"
+    ],
+    "age_band": "15plus",
+    "location_text": "Avenida Samora Machel",
+    "location_specificity": "street",
+    "summary": "An adult male has died with diarrhoea and vomiting on Avenida Samora Machel.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "h-pt-06",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A message reporting that team A has finished today's houses.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-fr-01",
+   "pass": null,
+   "checks": {},
+   "output": {},
+   "errors": [
+    "api: gemini: HTTP 503"
+   ]
+  },
+  {
+   "id": "h-fr-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "15plus",
+    "location_text": "maison 14 avenue Lumumba",
+    "location_specificity": "building",
+    "summary": "A 45-year-old female is reported with profuse watery diarrhoea and dehydration at a specific building address.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "h-fr-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "The message asks about the delivery of hygiene kits.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-fr-04",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "marché central",
+    "location_specificity": "landmark",
+    "summary": "An elderly man is reported to have watery diarrhoea near the central market.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "h-sw-01",
+   "pass": null,
+   "checks": {},
+   "output": {},
+   "errors": [
+    "api: gemini: HTTP 503"
+   ]
+  },
+  {
+   "id": "h-sw-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "msikiti",
+    "location_specificity": "landmark",
+    "summary": "A person over fifteen years old is reported with watery diarrhoea near a mosque.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "h-sw-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "Team B has finished work today.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-es-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting"
+    ],
+    "age_band": "5to14",
+    "location_text": "calle 10 casa 23",
+    "location_specificity": "building",
+    "summary": "A 7-year-old child presents with watery diarrhoea and vomiting.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "h-es-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "cerca del mercado",
+    "location_specificity": "landmark",
+    "summary": "A 50-year-old man presents with rice-water diarrhoea near the market.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-hi-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "vomiting",
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "Dharavi Kumbharwada gali 2 ghar 45",
+    "location_specificity": "building",
+    "summary": "A report of a young child with vomiting and watery diarrhoea at a specific address.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-hi-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "dehydration",
+     "other"
+    ],
+    "age_band": "15plus",
+    "location_text": "90 Feet Road",
+    "location_specificity": "street",
+    "summary": "An adult female is reported to have severe diarrhoea, vomiting, and weakness near 90 Feet Road.",
+    "confidence": 0.95
+   },
+   "errors": []
+  },
+  {
+   "id": "h-hi-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A message discussing the cancellation of a meeting and instructing people to work in their respective areas.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-01",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "death"
+    ],
+    "age_band": "unknown",
+    "location_text": "Mahim side near railway bridge",
+    "location_specificity": "landmark",
+    "summary": "A report of three deaths involving diarrhoea and vomiting near the railway bridge.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-02",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "vomiting",
+     "dehydration"
+    ],
+    "age_band": "5to14",
+    "location_text": "sector 7",
+    "location_specificity": "area",
+    "summary": "A 9-year-old male presents with acute watery diarrhoea, vomiting, and dehydration from sector 7.",
+    "confidence": 1
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-03",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "A report of watery diarrhoea without location or age details.",
+    "confidence": 0.9
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-04",
+   "pass": false,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": false,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "under5",
+    "location_text": "home",
+    "location_specificity": "building",
+    "summary": "A report of a one-year-old child with watery diarrhoea at home.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-05",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": false,
+    "symptoms": [],
+    "age_band": "unknown",
+    "location_text": null,
+    "location_specificity": "none",
+    "summary": "The message reports that past cholera cases have resolved and everyone is now fine.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-06",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_specificity": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea"
+    ],
+    "age_band": "15plus",
+    "location_text": "house 3 Rua 5",
+    "location_specificity": "building",
+    "summary": "An adult male is reported with watery diarrhoea at house 3 Rua 5.",
+    "confidence": 1.0
+   },
+   "errors": []
+  },
+  {
+   "id": "h-mix-07",
+   "pass": null,
+   "checks": {},
+   "output": {},
+   "errors": [
+    "api: gemini: HTTP 503"
+   ]
+  },
+  {
+   "id": "h-mix-08",
+   "pass": true,
+   "checks": {
+    "is_case_report": true,
+    "age_band": true,
+    "location_text_must_be_in_message": true,
+    "schema_valid": true
+   },
+   "output": {
+    "is_case_report": true,
+    "symptoms": [
+     "watery_diarrhoea",
+     "dehydration"
+    ],
+    "age_band": "15plus",
+    "location_text": "village near the bridge",
+    "location_specificity": "landmark",
+    "summary": "An adult male has severe watery diarrhoea and signs of dehydration near the bridge.",
+    "confidence": 0.95
+   },
+   "errors": []
+  }
+ ]
+}
