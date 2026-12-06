@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:900px;background:#F3F0E8;font-family:"Segoe UI",Inter,system-ui,sans-serif;color:#15171A;padding:36px 44px;position:relative}
+h1{font-size:34px;font-weight:800;letter-spacing:-.5px}
+h1 span{color:#E4570B}
+.sub{font-size:16px;color:#555;margin-top:4px}
+.lane{position:absolute;left:44px;right:44px;border:1.5px dashed #b9b2a3;border-radius:14px}
+.lane>.lt{position:absolute;top:-11px;left:16px;background:#F3F0E8;padding:0 8px;font:700 12px/22px Consolas,monospace;letter-spacing:1.5px;color:#777}
+.b{position:absolute;background:#fff;border:2px solid #15171A;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.3;box-shadow:3px 3px 0 #15171A}
+.b b{display:block;font-size:16px;margin-bottom:3px}
+.b small{color:#555;font-size:12.5px;display:block}
+.ai{border-color:#E4570B;box-shadow:3px 3px 0 #E4570B}
+.ai b::before{content:"AI AGENT · ";color:#E4570B;font:700 11px Consolas,monospace;letter-spacing:1px}
+.det b::before{content:"DETERMINISTIC · ";color:#2f6f4f;font:700 11px Consolas,monospace;letter-spacing:1px}
+.hum{background:#15171A;color:#F3F0E8}
+.hum small{color:#cfc9bd}
+.hum b::before{content:"HUMAN · ";color:#E4570B;font:700 11px Consolas,monospace;letter-spacing:1px}
+svg{position:absolute;left:0;top:0;pointer-events:none}
+.key{position:absolute;right:44px;top:40px;font-size:13px;text-align:right;line-height:1.7}
+.key i{display:inline-block;width:12px;height:12px;border:2px solid;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.foot{position:absolute;left:44px;bottom:26px;font-size:13px;color:#555}
+</style></head><body>
+<h1>Ring<span>Fence</span> architecture</h1>
+<div class="sub">One case report → a ring on real buildings → a proven plan → an officer-approved dispatch → field feedback</div>
+<div class="key"><i style="border-color:#E4570B"></i>AI agent (Gemini, or labelled MOCK-LLM)<br><i style="border-color:#2f6f4f"></i>Deterministic code: solver, checker, rules<br><i style="border-color:#15171A;background:#15171A"></i>Human decision</div>
+
+<div class="lane" style="top:128px;height:150px"><div class="lt">IN · MESSAGES FROM ANYWHERE</div></div>
+<div class="b" style="left:70px;top:156px;width:210px"><b>Clinics &amp; public</b><small>Telegram bot (real phones), simulated phone, WhatsApp sandbox</small></div>
+<div class="b" style="left:300px;top:156px;width:200px"><b>Partner agents</b><small>A2A protocol: report a case, ask ring status</small></div>
+<div class="b" style="left:520px;top:156px;width:200px"><b>Team phones</b><small>Offline field app &amp; replies: DONE 14, SICK 17 (5 languages)</small></div>
+<div class="b det" style="left:760px;top:156px;width:250px"><b>Guardrails</b><small>Rate limits, prompt-injection check, district scope, idempotency keys</small></div>
+<div class="b ai" style="left:1050px;top:156px;width:250px"><b>Intake</b><small>Free text → typed case. Never invents a location: vague place → asks for an exact pin</small></div>
+<div class="b ai" style="left:1330px;top:156px;width:200px"><b>Coordinator</b><small>Officer asks in plain words; picks from 6 audited tools, hands off to Intake &amp; Planner</small></div>
+
+<div class="lane" style="top:318px;height:300px"><div class="lt" style="left:250px">PLAN · PROVEN, NOT HOPED</div></div>
+<div class="b det" style="left:70px;top:350px;width:230px"><b>Ring</b><small>150 m around the case on real OpenStreetMap building footprints; homes estimated per building</small></div>
+<div class="b det" style="left:350px;top:350px;width:250px"><b>CP-SAT solver</b><small>Assigns doors to teams by day under kits, hours and day-2 targets — or <u>proves</u> it can't be done</small></div>
+<div class="b ai" style="left:350px;top:490px;width:250px"><b>Planner</b><small>If impossible: picks one repair from the solver's options, re-solves (max 3). Explains with checked numbers only</small></div>
+<div class="b det" style="left:650px;top:350px;width:240px"><b>Independent checker</b><small>Re-verifies every plan from scratch; a second opinion the solver can't skip</small></div>
+<div class="b det" style="left:650px;top:490px;width:240px"><b>Simulator</b><small>Runs the plan forward: coverage by day, kits left</small></div>
+<div class="b det" style="left:940px;top:350px;width:250px"><b>Fingerprint</b><small>SHA-256 of the plan + the facts it depends on; 6-character approval code is an HMAC of it</small></div>
+<div class="b hum" style="left:1240px;top:350px;width:290px;border-color:#15171A"><b>Officer approves</b><small>Types the code for this exact plan. Approve &amp; dispatch are never AI tools. Kill switch pauses everything</small></div>
+<div class="b det" style="left:1240px;top:490px;width:290px"><b>Dispatch</b><small>Re-checks the fingerprint (data changed → refused), then sends each team its list once, under a write lock</small></div>
+
+<div class="lane" style="top:658px;height:170px"><div class="lt" style="left:250px">FIELD LOOP · AND WHAT THE OFFICER SEES</div></div>
+<div class="b det" style="left:70px;top:690px;width:270px"><b>Delivery &amp; retry queue</b><small>Telegram to linked phones; failures retried 30 s → 15 min, then an URGENT warning</small></div>
+<div class="b det" style="left:380px;top:690px;width:270px"><b>Field updates</b><small>Doors done / locked / refused; a new sick person reopens the ring</small></div>
+<div class="b ai" style="left:690px;top:690px;width:270px"><b>Follow-up</b><small>Next day: reminders, ring states, re-plan if needed, number-checked summary</small></div>
+<div class="b" style="left:1000px;top:690px;width:250px"><b>Console &amp; reports</b><small>Map, warnings, daily report, de-identified CSV, case curve</small></div>
+<div class="b det" style="left:1290px;top:690px;width:240px"><b>Audit</b><small>Hash-chained ledger; every agent step, tool call &amp; limit logged</small></div>
+
+<svg width="1600" height="900"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E4570B"/></marker></defs>
+<g stroke="#E4570B" stroke-width="2.5" fill="none" marker-end="url(#a)">
+<path d="M720 200 L756 200"/>
+<path d="M1010 200 L1046 200"/>
+<path d="M1175 252 L1175 300 L185 300 L185 346"/>
+<path d="M300 395 L346 395"/>
+<path d="M475 450 L475 486"/>
+<path d="M600 395 L646 395"/>
+<path d="M890 395 L936 395"/>
+<path d="M770 452 L770 486"/>
+<path d="M1190 395 L1236 395"/>
+<path d="M1385 452 L1385 486"/>
+<path d="M1385 592 L1385 640 L205 640 L205 686"/>
+<path d="M340 740 L376 740"/>
+<path d="M650 740 L686 740"/>
+<path d="M960 740 L996 740"/>
+<path d="M515 778 L515 850 L30 850 L30 395 L66 395" stroke-dasharray="7 5"/>
+</g></svg>
+<div class="foot">One FastAPI process · SQLite (WAL) · Docker · OR-Tools CP-SAT · Gemini (optional) · A2A · Telegram · 151 tests, 19/19 red-team attacks defended &nbsp;·&nbsp; dashed line: field feedback re-plans the ring</div>
+</body></html>

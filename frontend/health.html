@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingFence - system status</title>
+<link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js"></script>
+<style>
+  .wrap { max-width: 880px; margin: 0 auto; padding: calc(var(--u) * 10) calc(var(--u) * 6); }
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: calc(var(--u) * 3); }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: 44px; letter-spacing: .02em; margin: 0; }
+  h1 span { color: var(--signal); }
+  table { width: 100%; border-collapse: collapse; margin-top: calc(var(--u) * 6); }
+  th, td { text-align: left; padding: calc(var(--u) * 3) 0; border-bottom: var(--hair); vertical-align: top; }
+  th { width: 34%; }
+  td { font-family: var(--font-data); font-size: 15px; }
+  .ok { color: var(--done); } .warn { color: var(--partial); } .bad { color: var(--signal); }
+  footer { margin-top: calc(var(--u) * 8); padding-top: calc(var(--u) * 3); border-top: var(--hair); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="h-title">RINGFENCE <span>/</span> HEALTH &amp; METRICS</h1>
+    <span class="label"><i class="live-dot" aria-hidden="true"></i><a href="/console.html">console</a> · refreshes every 10 s</span>
+  </header>
+  <div class="tick" id="tick" aria-hidden="true"><span></span></div>
+  <table>
+    <tbody id="rows"><tr><th class="label">API</th><td>checking…</td></tr></tbody>
+  </table>
+  <h2 class="label" style="margin-top:40px">Operations (since this server started, plus audit tables)</h2>
+  <table><tbody id="mrows"><tr><th class="label">Metrics</th><td>loading…</td></tr></tbody></table>
+  <footer>
+    <span class="label">Data: SYNTHETIC · demo only · no real patients</span>
+    <span class="label num" id="ver"></span>
+  </footer>
+</div>
+<script>
+  const rows = document.getElementById("rows");
+  const row = (k, v, cls) => `<tr><th class="label">${k}</th><td class="${cls || ""}">${v}</td></tr>`;
+  fetch("/health").then(r => r.json()).then(h => {
+    let html = row("API", "OK", "ok") + row("Mode", h.mode.toUpperCase()) + row("Data", h.data);
+    for (const [name, state] of Object.entries(h.integrations))
+      html += row(name.replaceAll("_", " "), state.toUpperCase(), state === "configured" ? "ok" : "warn");
+    html += row("Server time (UTC)", h.time_utc);
+    rows.innerHTML = html;
+    stagger(rows);
+    document.getElementById("ver").textContent = "v" + h.version;
+  }).catch(() => { rows.innerHTML = row("API", "NOT REACHABLE - run scripts/run", "bad"); });
+
+  RF.splitWords(document.getElementById("h-title"));
+  RF.reveal();
+  // first render: rows rise in one by one; later refreshes only flash the cells whose value changed
+  function stagger(tbody) { if (RF.reduced) return; [...tbody.rows].forEach((r, i) => { r.classList.add("rv"); r.style.setProperty("--d", `${i * 60}ms`); requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add("in"))); }); }
+  let lastM = null;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const mrows = document.getElementById("mrows");
+  async function metrics() {
+    // Ask first (always 200), so a signed-out visit does not log a failed call in the console.
+    const sess = await fetch("/api/session", { credentials: "same-origin" }).then((x) => x.json()).catch(() => null);
+    const r = sess?.signed_in ? await fetch("/api/metrics/system", { credentials: "same-origin" }).catch(() => null)
+      : sess ? { status: 401 } : null;
+    if (!r) { mrows.innerHTML = row("Metrics", "API not reachable", "bad"); return; }
+    if (r.status === 401) { mrows.innerHTML = row("Metrics", 'Log in on the <a href="/console.html">console</a> to see these', "warn"); return; }
+    const m = await r.json();
+    const q = m.requests;
+    let h = row("Requests (in-process window)", `${q.api_requests} · p50 ${q.latency_ms_p50 ?? "–"} ms · p95 ${q.latency_ms_p95 ?? "–"} ms`);
+    h += row("Error rate", `${q.error_rate_pct ?? 0}% (5xx ${q.api_5xx}, 4xx ${q.api_4xx})`, q.api_5xx ? "bad" : "ok");
+    const s = m.solver_seconds_last_50;
+    h += row("Planner solve time (last plans)", s.n ? `median ${s.median} s · max ${s.max} s · n=${s.n}` : "no plans yet");
+    h += row("Agent runs", m.agent_runs.map(a => `${esc(a.agent)} ${esc(a.status)}: ${a.n}${a.avg_s != null ? ` (avg ${a.avg_s} s)` : ""}`).join("<br>") || "none");
+    h += row("Model calls today", `${m.llm_calls_today} (cap per day in .env)`);
+    h += row("Guardrails", m.guardrails_by_rule.map(g => `${esc(g.rule)} ${esc(g.action)}: ${g.n}`).join("<br>") || "none triggered");
+    h += row("Inbound events", m.events_by_status.map(e => `${esc(e.status)}: ${e.n}`).join(" · ") || "none");
+    h += row("Approval ledger", m.ledger.ok ? `chain intact · ${m.ledger.rows} rows` : "CHAIN BROKEN", m.ledger.ok ? "ok" : "bad");
+    h += row("Unhandled app errors", m.app_errors, m.app_errors ? "warn" : "ok");
+    const before = lastM;
+    mrows.innerHTML = h;
+    lastM = [...mrows.rows].map((r) => r.cells[1].textContent);
+    if (!before) stagger(mrows);
+    else [...mrows.rows].forEach((r, i) => { if (before[i] !== lastM[i]) r.cells[1].classList.add("changed"); });
+    const tk = document.querySelector("#tick span"); tk.replaceWith(tk.cloneNode()); // restart the 10 s refresh bar
+  }
+  metrics(); setInterval(metrics, 10000);
+</script>
+</body>
+</html>
