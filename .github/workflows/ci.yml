@@ -1,0 +1,49 @@
+# CI: every push and pull request is linted and tested on a clean machine.
+# No secrets are used: the tests run in mock mode with synthetic data.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check backend scripts
+          uv run ruff format --check backend scripts
+      - name: Tests
+        env:
+          RINGFENCE_TELEGRAM_POLL: "0"
+          RINGFENCE_OUTBOX: "0"
+        run: uv run pytest -q
+
+  docker:
+    # Builds the real Linux image and checks the app starts and answers /health, the same way the
+    # Hugging Face Space will run it. (It was never built on Linux before this job existed.)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t ringfence:ci .
+      - name: Start and wait for /health
+        run: |
+          docker run -d --name rf -p 8000:8000 -e RINGFENCE_TELEGRAM_POLL=0 ringfence:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/health > /tmp/health.json; then cat /tmp/health.json; exit 0; fi
+            sleep 2
+          done
+          docker logs rf
+          exit 1
+      - name: Console page is served
+        run: curl -fsS http://127.0.0.1:8000/console.html | grep -q "RingFence"
