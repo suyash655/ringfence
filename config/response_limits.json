@@ -1,0 +1,18 @@
+{
+  "_about": "Response warning limits. Edit this file; the console reads it again on every refresh, no restart needed. These numbers are RingFence DEMO DEFAULTS, not official thresholds. Check them against GTFCC guidance on case-area targeted interventions (CATI) and your national cholera SOP before real use (verify).",
+  "death_reported": {
+    "enabled": true,
+    "action": "Tell the district surveillance focal point today and follow your national SOP for cholera deaths (check against GTFCC guidance: verify)."
+  },
+  "ring_overload": {
+    "enabled": true,
+    "window_days": 3,
+    "max_new_cases": 10,
+    "max_open_rings": 10,
+    "action": "Ring response is meant for scattered early cases. Ask the district whether a wider-area response is needed (check against GTFCC CATI guidance: verify)."
+  },
+  "kits_short": {
+    "enabled": true,
+    "action": "Order hygiene kits now or lower kits per home in the SOP."
+  }
+}
