@@ -1,0 +1,188 @@
+{
+  "generated": "2026-12-03T13:20:53Z",
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.9",
+    "cpus": 8
+  },
+  "caveats": [
+    "Measured on one developer laptop, not a cloud server.",
+    "Cases and teams are SYNTHETIC; buildings are real OSM footprints of Munhava.",
+    "Kit stock set to 100000 in part 1 so the timing measures the solver, not a shortage.",
+    "Part 1a adds SYNTHETIC surge teams (3 per ring, 25 homes/day each) at the ring centres.",
+    "LLM = MOCK-LLM (rule-based); live model latency is not included."
+  ],
+  "solver_scaling": {
+    "teams_grow_with_rings": [
+      {
+        "rings": 1,
+        "teams": 7,
+        "targets": 294,
+        "households_est": 310,
+        "cpsat_status": "OPTIMAL",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 0.6
+      },
+      {
+        "rings": 2,
+        "teams": 10,
+        "targets": 637,
+        "households_est": 692,
+        "cpsat_status": "OPTIMAL",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 2.08
+      },
+      {
+        "rings": 4,
+        "teams": 16,
+        "targets": 982,
+        "households_est": 1201,
+        "cpsat_status": "OPTIMAL",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 8.81
+      },
+      {
+        "rings": 8,
+        "teams": 28,
+        "targets": 1607,
+        "households_est": 2105,
+        "cpsat_status": "FEASIBLE",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 22.09
+      },
+      {
+        "rings": 12,
+        "teams": 40,
+        "targets": 1894,
+        "households_est": 2671,
+        "cpsat_status": "FEASIBLE",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 24.92
+      }
+    ],
+    "teams_fixed_at_4": [
+      {
+        "rings": 1,
+        "teams": 4,
+        "targets": 294,
+        "households_est": 310,
+        "cpsat_status": "OPTIMAL",
+        "checker_ok": true,
+        "repair_options": null,
+        "solve_wall_s": 0.6
+      },
+      {
+        "rings": 2,
+        "teams": 4,
+        "targets": 637,
+        "households_est": 692,
+        "cpsat_status": "INFEASIBLE",
+        "checker_ok": null,
+        "repair_options": 2,
+        "solve_wall_s": 0.24
+      },
+      {
+        "rings": 4,
+        "teams": 4,
+        "targets": 982,
+        "households_est": 1201,
+        "cpsat_status": "INFEASIBLE",
+        "checker_ok": null,
+        "repair_options": 2,
+        "solve_wall_s": 0.46
+      },
+      {
+        "rings": 8,
+        "teams": 4,
+        "targets": 1607,
+        "households_est": 2105,
+        "cpsat_status": "INFEASIBLE",
+        "checker_ok": null,
+        "repair_options": 2,
+        "solve_wall_s": 0.56
+      },
+      {
+        "rings": 12,
+        "teams": 4,
+        "targets": 1894,
+        "households_est": 2671,
+        "cpsat_status": "INFEASIBLE",
+        "checker_ok": null,
+        "repair_options": 2,
+        "solve_wall_s": 0.67
+      }
+    ]
+  },
+  "api_load": {
+    "server": "uvicorn, 1 worker, SQLite WAL, throwaway DB",
+    "planner_agent_run_status": 201,
+    "reads": {
+      "what": "the 8 calls one console makes every 6 s, from many consoles at once",
+      "concurrency": 16,
+      "requests": 800,
+      "wall_s": 3.75,
+      "throughput_rps": 213.2,
+      "client_p50_ms": 72.0,
+      "client_p95_ms": 93.3,
+      "client_max_ms": 152.8,
+      "status_codes": {
+        "200": 800
+      },
+      "paths": [
+        "/api/metrics/dashboard",
+        "/api/rings",
+        "/api/cases?limit=200",
+        "/api/teams",
+        "/api/plans?limit=1",
+        "/api/runs?limit=40",
+        "/api/ledger?limit=30",
+        "/api/messages?limit=60"
+      ]
+    },
+    "map_layer": {
+      "buildings": 3949,
+      "gzip_bytes": 153794,
+      "ms_each": [
+        139.4,
+        177.8,
+        161.9,
+        182.9,
+        186.7
+      ]
+    },
+    "case_report_burst": {
+      "messages": 60,
+      "sender": "one clinic phone (limit 20 per 10 min)",
+      "wall_s": 1.86,
+      "outcomes": {
+        "case_created": 20,
+        "blocked": 40
+      }
+    },
+    "server_side_metrics": {
+      "api_requests": 868,
+      "api_5xx": 0,
+      "api_4xx": 0,
+      "error_rate_pct": 0.0,
+      "latency_ms_p50": 53.0,
+      "latency_ms_p95": 70.0,
+      "window": 868
+    },
+    "guardrails_by_rule": [
+      {
+        "rule": "rate_limit",
+        "action": "rate_limited",
+        "n": 40
+      }
+    ],
+    "ledger": {
+      "ok": true,
+      "rows": 1
+    }
+  }
+}
