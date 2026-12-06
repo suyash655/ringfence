@@ -1,0 +1,24 @@
+/* RingFence design tokens - see docs/design/DESIGN.md. One accent (signal); square corners; hairlines, not cards. */
+:root {
+  --paper: #F3F0E8;
+  --ink: #15171A;
+  --ink-2: #5E584C;
+  --rule: #CEC7B6;
+  --signal: #E4570B;
+  --done: #2C7A3F;
+  --partial: #D29A00;
+  --watch: #3E5C76;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", Consolas, monospace;
+
+  --radius: 2px;
+  --hair: 1px solid var(--rule);
+  --u: 4px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+.label { font-family: var(--font-data); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
