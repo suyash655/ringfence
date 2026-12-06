@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingFence · verified cholera ring response planning (demo build)</title>
+<link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+<meta name="description" content="RingFence turns one cholera case report into a checked plan for the homes around it. A district officer approves it before anyone moves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css?v=20261205t">
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js"></script>
+<style>
+  .nav { display: flex; align-items: center; gap: 32px; padding: 16px 48px; border-bottom: 1px solid var(--ink); }
+  .nav .brand { font: 600 26px var(--font-display); letter-spacing: .05em; display: flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; }
+  .nav a.l { color: var(--ink); text-decoration: none; font-size: 16px; }
+  .nav .sp { flex: 1; }
+  .hero { display: grid; grid-template-columns: minmax(420px, 600px) 1fr; border-bottom: 1px solid var(--ink); min-height: 860px; }
+  .hero-l { padding: 56px 48px 40px; border-right: 1px solid var(--ink); }
+  .hero h1 { font: 600 76px/0.98 var(--font-display); margin: 18px 0 24px; letter-spacing: -.005em; }
+  .hero h1 em { font-style: normal; color: var(--signal); }
+  .lede { font-size: 19px; line-height: 1.6; color: #2A2C30; max-width: 500px; }
+  .cta { display: flex; gap: 22px; align-items: center; margin: 30px 0 38px; }
+  .cta a.primary { background: var(--signal); color: #fff; font-weight: 600; padding: 14px 22px; text-decoration: none; font-size: 16px; }
+  .cta a.sec { color: var(--ink); font-weight: 500; font-size: 16px; text-underline-offset: 4px; }
+  .facts { border-top: 1px solid var(--ink); }
+  .fact { display: grid; grid-template-columns: 170px 1fr; gap: 20px; padding: 20px 0; border-bottom: var(--hair); }
+  .fact .v { font: 600 34px var(--font-display); }
+  .fact p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.5; }
+  .fact a { font: 400 11.5px var(--font-data); color: var(--ink-2); }
+  .hero-r { position: relative; }
+  .callouts { position: absolute; z-index: 3; top: 24px; left: 24px; right: 24px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; pointer-events: none; }
+  .callout { position: relative; background: var(--paper); border: 1px solid var(--ink); padding: 8px 12px; font: 400 12.5px/1.5 var(--font-data); }
+  .callout b { font: 600 15px var(--font-display); display: block; }
+  .steps6 { padding: 56px 48px; border-bottom: 1px solid var(--ink); }
+  .steps6 h2, .who h2 { font: 600 40px/1.1 var(--font-display); margin: 10px 0 26px; }
+  .grid6 { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 2px solid var(--ink); }
+  .grid6 > div { padding: 18px 18px 22px 0; margin-right: 18px; border-right: var(--hair); }
+  .grid6 > div:last-child { border-right: 0; }
+  .grid6 .n { font: 600 46px var(--font-display); color: var(--signal); }
+  .grid6 h3 { font: 600 21px var(--font-display); margin: 4px 0 6px; }
+  .grid6 p { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); margin: 0 0 10px; }
+  .who { display: grid; grid-template-columns: 420px 1fr; gap: 40px; padding: 56px 48px; border-bottom: 1px solid var(--ink); }
+  .foot { display: flex; justify-content: space-between; padding: 18px 48px 30px; font: 400 11.5px var(--font-data); color: var(--ink-2); gap: 20px; flex-wrap: wrap; }
+  @media (max-width: 1000px) { .hero, .who { grid-template-columns: 1fr; } .hero-r { min-height: 520px; } .grid6 { grid-template-columns: 1fr 1fr; } .hero h1 { font-size: 56px; } .nav { flex-wrap: wrap; padding: 14px 20px; } .hero-l, .steps6, .who { padding-left: 20px; padding-right: 20px; } }
+  @media (max-width: 600px) { .hero h1 { font-size: 46px; } .nav { gap: 10px 18px; } .nav .sp { display: none; } .fact { grid-template-columns: 1fr; gap: 6px; } .grid6 { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr; } .who table { font-size: 13px; } .callouts { left: 12px; right: 12px; top: 12px; } }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#15171A" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="#E4570B"/></svg>RINGFENCE</a>
+  <span class="sp"></span>
+  <a class="l" href="#how">How a ring works</a>
+  <a class="l" href="#evidence">Evidence</a>
+  <a class="l" href="/health.html">System status</a>
+  <a class="l" href="/docs">API</a>
+  <span class="sp"></span>
+  <span class="label">Demo build · Zyrelyx 2026</span>
+</nav>
+
+<section class="hero">
+  <div class="hero-l">
+    <div class="label rv">Cholera response · case-area targeted intervention</div>
+    <h1 id="hero-h1">Every cholera case starts a <em>ring</em> of doors to reach.</h1>
+    <p class="lede rv" style="--d:650ms">When someone falls sick, the homes within about 100 m are at highest risk for the next week. Responding within a day instead of after more than a week cut cases by three quarters in Haiti, yet field teams still lose days to missing addresses and overloaded teams. RingFence turns one case report into a checked plan within minutes: which doors, which team, which supplies. A district officer approves it before anyone moves.</p>
+    <div class="cta rv" style="--d:800ms"><a class="primary" href="/console.html">Open operations console →</a><a class="sec" href="#how">See how a plan gets checked</a></div>
+    <div class="facts" id="evidence" data-stagger="140">
+      <div class="fact"><div class="v">76%</div><div><p>fewer cases when the response reached the area within 1 day instead of after more than 7 days, across 238 cholera outbreaks in Haiti. Speed is the point.</p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7041943/" rel="noopener">Michel et al., eLife 2019</a></div></div>
+      <div class="fact"><div class="v" data-count="200">100 m · 7 days</div><div><p>where and when the risk concentrates around a case household, in a review of 20 years of targeted cholera responses. RingFence's default ring is 150 m; set yours from your national SOP.</p>
+        <a href="https://researchonline.lshtm.ac.uk/id/eprint/4657541" rel="noopener">Ratnayake et al., Lancet Infect Dis 2021</a></div></div>
+      <div class="fact"><div class="v">8 of 18</div><div><p>published ring responses started late. Field teams reported missing or incomplete addresses, kit stockouts and too many homes per team. Late declaration and funding cause many delays, and software can't fix those. Once a case is known, RingFence cuts the planning to minutes.</p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/" rel="noopener">Dunoyer, Ratnayake et al., PLOS NTD 2025</a></div></div>
+      <div class="fact"><div class="v" data-count="200">7,870</div><div><p>cholera deaths reported in 2025 from 47 countries, the most since 1999. The emergency vaccine stockpile fell below its 5-million-dose minimum that year, so targeting the homes around each case still matters.</p>
+        <a href="https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-38" rel="noopener">WHO Weekly Epidemiological Record 101(38)</a> · <a href="https://www.who.int/publications/m/item/multi-country-outbreak-of-cholera--external-situation-report--26--22-may-2025" rel="noopener">WHO sitrep 26</a></div></div>
+      <div class="fact"><div class="v">5 → 1,052</div><div><p>cholera cases in Beira, Mozambique, in the 5 days after the outbreak was declared on 27 March 2019. Munhava, the neighbourhood on this map, had the most cases by 2 April. Replay those days in the console (Scenarios).</p>
+        <a href="https://www.pbs.org/newshour/world/mozambique-says-cholera-cases-up-to-271-in-cyclone-hit-city" rel="noopener">AP, 30 Mar 2019</a> · <a href="https://medbox.org/index.php/dl/5e148832db60a2044c2d5803" rel="noopener">OCHA Flash Update 15</a> · <a href="https://maps.mapaction.org/dataset/moz-idai-2019-ma6009-v1" rel="noopener">WHO/MapAction map</a></div></div>
+    </div>
+  </div>
+  <div class="hero-r" id="hero-map">
+    <div class="callouts" id="hero-callouts"><div class="callout rv rv-scale" style="--d:300ms"><b>REAL BUILDINGS</b><span id="hero-count">loading OpenStreetMap footprints…</span><br>Munhava, Beira, Mozambique</div>
+    <div class="callout rv rv-scale" style="--d:1500ms"><b>ONE RING = 150 m</b>every footprint inside is a door<br>to visit, counted once</div></div>
+    <span class="tag dark" style="position:absolute;right:16px;bottom:16px;z-index:3">DEMO · rings are illustrative, buildings are real</span>
+    <div class="scalebar" style="bottom:40px"><div id="hero-sb"></div></div>
+    <div class="sat-credit" id="hero-credit">© OpenStreetMap contributors (ODbL)</div>
+    <div id="hero-svg" style="position:absolute;inset:0"></div>
+  </div>
+</section>
+
+<section class="steps6" id="how">
+  <div class="label rv">One ring, start to finish</div>
+  <h2 class="rv" style="--d:80ms">Six steps. AI reads, code checks, a person decides.</h2>
+  <div class="grid6" data-stagger="110">
+    <div><div class="n">01</div><h3>Report arrives</h3><p>A clinic message in English or Portuguese. The AI extracts symptoms and place words. It cannot invent a location.</p><span class="tag dark">AI · intake</span></div>
+    <div><div class="n">02</div><h3>Ring drawn</h3><p>Real building footprints inside the SOP radius. Overlapping rings are counted once; households are estimated from roof area.</p><span class="tag">Code · geometry</span></div>
+    <div><div class="n">03</div><h3>Plan made</h3><p>A solver splits teams and kits across every open ring. If the rules can't be met, an agent picks one of the solver's own fixes.</p><span class="tag">Solver + AI repair</span></div>
+    <div><div class="n">04</div><h3>Plan tested</h3><p>An independent checker re-verifies every rule. A simulator (labelled, uncalibrated) compares it with the SOP default.</p><span class="tag">Code · verifier</span></div>
+    <div><div class="n">05</div><h3>Officer approves</h3><p>A 6-character code bound to this exact plan. Change one house and the code stops working. Every decision is in a tamper-evident ledger.</p><span class="tag sig">Human · approval</span></div>
+    <div><div class="n">06</div><h3>Teams go, map updates</h3><p>Teams reply DONE, LOCKED, REFUSED or SICK with building numbers. A new sick person reopens the ring.</p><span class="tag dark">AI · follow-up</span></div>
+  </div>
+</section>
+
+<section class="who">
+  <div class="rv rv-left"><div class="label">What is real in this build</div><h2>Honest about every part.</h2>
+    <p class="muted" style="font-size:16px;line-height:1.55">Buildings are real OpenStreetMap data. Cases, teams, stock and phone numbers are synthetic. The AI runs on Google Gemini (gemini-2.5-flash: 35 of 36 scored on 40 new intake cases written after the prompt was frozen) when a key is set; without one, a clearly labelled rule-based stand-in (MOCK-LLM) runs instead. WhatsApp was tried and refused by the Twilio trial, so it is not listed.</p></div>
+  <table class="ledger rv" style="--d:150ms">
+    <thead><tr><th>Who</th><th>What they do in RingFence</th><th>Channel in this build</th></tr></thead>
+    <tbody data-stagger="120">
+      <tr><td class="id">Health worker team</td><td>Gets the day's door list. Reports DONE / LOCKED / REFUSED / SICK by building number.</td><td class="mono">Phone app (/field/, works offline) · simulated SMS in judge mode · USSD designed, not built</td></tr>
+      <tr><td class="id">Clinic</td><td>Sends a suspected case in one message, then confirms the exact home.</td><td class="mono">Simulated phone (judge inbox) · Telegram report QR (bot connected; full round trip not yet recorded)</td></tr>
+      <tr><td class="id">District officer</td><td>Sees every ring, approves plans with a code, gets the end-of-day summary.</td><td class="mono">Web console · Telegram approvals (bot connected; approval from a real phone not yet recorded)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="foot">
+  <span>Map data © OpenStreetMap contributors (ODbL) · household counts are estimates from footprint area</span>
+  <span>Every number on this page has a source link or is labelled DEMO.</span>
+</footer>
+
+<script type="module">
+  import { SAT_CREDIT, SurveyMap, basemapToggle, scaleBar } from "./js/map.js";
+  RF.splitWords(document.getElementById("hero-h1"));
+  RF.reveal();
+  RF.scrollMeter();
+  fetch("/api/public/area").then((r) => r.json()).then((d) => {
+    const m = new SurveyMap(document.getElementById("hero-svg"), d.bbox, { label: "Building footprints in Munhava, Beira" });
+    m.setBuildings(d.buildings.map((c) => ({ coords: c, cls: "b-out" })));
+    // illustrative rings only (DEMO): real rings live in the console
+    const rings = [
+      { lat: -19.8088, lon: 34.8554, radius_m: 150, state: "in_progress", label: "R1 · 150 m", sub: "illustrative" },
+      { lat: -19.8064, lon: 34.8577, radius_m: 150, state: "watching", label: "R2 · WATCHING", sub: "illustrative" },
+    ];
+    m.fitTo(...m.project(34.8566, -19.8078), 260);
+    // the rings draw themselves once the map is on screen: R1 first, R2 a moment later
+    RF.onSeen(document.getElementById("hero-map"), () => {
+      setTimeout(() => m.setRings(rings.slice(0, 1)), RF.reduced ? 0 : 700);
+      setTimeout(() => m.setRings(rings), RF.reduced ? 0 : 1500);
+    }, 0.3);
+    m.onview = (mpp) => scaleBar(document.getElementById("hero-sb"), mpp);
+    scaleBar(document.getElementById("hero-sb"), m.metresPerPixel());
+    document.getElementById("hero-count").textContent = `${d.buildings.length.toLocaleString()} OpenStreetMap footprints`;
+    const credit = document.getElementById("hero-credit");
+    basemapToggle(document.getElementById("hero-map"), m, (k) => (credit.textContent = "© OpenStreetMap contributors (ODbL)" + (k === "satellite" ? " · " + SAT_CREDIT : "")));
+  }).catch(() => { document.getElementById("hero-count").textContent = "map unavailable (is the API running?)"; });
+</script>
+</body>
+</html>
