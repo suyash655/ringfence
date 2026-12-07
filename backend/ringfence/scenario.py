@@ -271,8 +271,8 @@ def _plan_approve_dispatch(conn, user: dict) -> dict | None:
 
 def _visits(conn, user: dict, plan: dict, *, sick: bool) -> None:
     did = user["district_id"]
-    first = True
-    for a in [a for a in plan["plan"]["assignments"] if a["day"] == 0]:
+    sick_sent = False  # one SICK reply, from the first team that has a spare door (not just the first team:
+    for a in [a for a in plan["plan"]["assignments"] if a["day"] == 0]:  # its list depends on the solver)
         team = one(conn, "SELECT id, name, leader_id FROM teams WHERE id=?", (a["team_id"],))
         t = a["targets"]
         if not t:
@@ -281,9 +281,9 @@ def _visits(conn, user: dict, plan: dict, *, sick: bool) -> None:
         parts = ["DONE " + " ".join(map(str, done))]
         if rest:
             parts.append("LOCKED " + str(rest[0]))
-        if sick and first and len(rest) > 1:
+        if sick and not sick_sent and len(rest) > 1:
             parts.append("SICK " + str(rest[1]))
-        first = False
+            sick_sent = True
         inbound.receive(conn, did, channel="judge", sender_id=team["leader_id"], text=", ".join(parts))
         _say(f"{team['name']} replies: {', '.join(parts)[:70]} (SCRIPTED counts)")
         _tick()
