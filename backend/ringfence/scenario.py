@@ -269,10 +269,11 @@ def _plan_approve_dispatch(conn, user: dict) -> dict | None:
     return services.plan_view(conn, p["id"])
 
 
-def _visits(conn, user: dict, plan: dict, *, sick: bool) -> None:
+def _visits(conn, user: dict, plan: dict, *, sick: bool) -> bool:
+    """Scripted team replies for day 0 of the plan. Returns True if a SICK reply was sent."""
     did = user["district_id"]
-    first = True
-    for a in [a for a in plan["plan"]["assignments"] if a["day"] == 0]:
+    sick_sent = False  # one SICK reply, from the first team that has a spare door (not just the first team:
+    for a in [a for a in plan["plan"]["assignments"] if a["day"] == 0]:  # its list depends on the solver)
         team = one(conn, "SELECT id, name, leader_id FROM teams WHERE id=?", (a["team_id"],))
         t = a["targets"]
         if not t:
@@ -281,9 +282,9 @@ def _visits(conn, user: dict, plan: dict, *, sick: bool) -> None:
         parts = ["DONE " + " ".join(map(str, done))]
         if rest:
             parts.append("LOCKED " + str(rest[0]))
-        if sick and first and len(rest) > 1:
+        if sick and not sick_sent and len(rest) > 1:
             parts.append("SICK " + str(rest[1]))
-        first = False
+            sick_sent = True
         inbound.receive(conn, did, channel="judge", sender_id=team["leader_id"], text=", ".join(parts))
         _say(f"{team['name']} replies: {', '.join(parts)[:70]} (SCRIPTED counts)")
         _tick()
@@ -293,6 +294,7 @@ def _visits(conn, user: dict, plan: dict, *, sick: bool) -> None:
             ring = geo.build_ring(conn, c["id"])
             _say(f"new sick person found by a team: {c['label']} gets ring {ring['label']}")
             _tick()
+    return sick_sent
 
 
 def run(user: dict, incident: dict | None = None) -> None:
@@ -309,6 +311,7 @@ def run(user: dict, incident: dict | None = None) -> None:
         from ringfence.agents import run_next_day
 
         days = _replay_days(conn, incident, did, centre) if incident else DAYS
+        sick_due = not incident  # the scripted week has one team find a sick person, from day 2 on
         for i, reports in enumerate(days):
             STATE["day"] = i + 1
             if incident:
@@ -336,8 +339,8 @@ def run(user: dict, incident: dict | None = None) -> None:
             for r in reports:
                 _report(conn, user, r, centre)
             plan = _plan_approve_dispatch(conn, user)
-            if plan:
-                _visits(conn, user, plan, sick=(i == 1 and not incident))
+            if plan and _visits(conn, user, plan, sick=(sick_due and i >= 1)):
+                sick_due = False  # sent; if day 2 had no plan to dispatch, the next day with visits sends it
         _say(
             "replay finished · see the replay summary"
             if incident

@@ -15,7 +15,8 @@ def test_scenario_runs_a_week_through_the_real_paths(client, conn, monkeypatch):
     assert q("SELECT count(*) FROM cases") >= 13
     assert q("SELECT count(*) FROM cases WHERE duplicate_of IS NOT NULL AND status='closed'") == 1
     assert q("SELECT count(*) FROM cases WHERE death_reported=1") == 1
-    assert q("SELECT count(*) FROM cases WHERE description LIKE 'SICK reported%'") >= 1
+    plan_log = [line for line in s["log"] if "planner" in str(line) or "SICK" in str(line)]
+    assert q("SELECT count(*) FROM cases WHERE description LIKE 'SICK reported%'") >= 1, plan_log
     assert q("SELECT count(*) FROM ledger WHERE kind='approved' AND channel='judge'") >= 5
     assert q("SELECT CAST(value AS INTEGER) FROM ops_settings WHERE key='clock_day'") == 6
     curve = client.get("/api/metrics/curve").json()
