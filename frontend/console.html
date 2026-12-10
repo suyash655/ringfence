@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/app.css?v=20261206a">
+<link rel="stylesheet" href="css/app.css?v=20261210t">
 <link rel="stylesheet" href="css/motion.css">
-<link rel="stylesheet" href="css/console.css?v=20261206a">
+<link rel="stylesheet" href="css/console.css?v=20261210t">
 <script src="js/motion.js"></script>
 </head>
 <body class="console">
@@ -21,6 +21,8 @@
   <span class="pill" title="Simulated response day">Day <span id="tb-day">…</span></span>
   <button id="btn-next" class="pill-btn" title="Follow-up agent: move to the next simulated day (reminders, reopened rings)">Next day ›</button>
   <span class="sp"></span>
+  <span id="tb-ai" class="pill ai-chip" title="Which AI answers the agents">AI: …</span>
+  <a id="tb-shape" class="pill shape-chip" href="/ops.html" title="Response shape: ring, cluster or grid. Open the operations room for the three lights and the plan comparison">Shape: …</a>
   <div class="pop-wrap">
     <button id="tb-sys" class="pill-btn" data-pop="sys-pop" aria-expanded="false" title="AI mode, channels, language and response settings"><span class="dot" id="tb-sys-dot"></span><span id="tb-sys-l">System</span> ▾</button>
     <div id="sys-pop" class="pop hidden" role="dialog" aria-label="System status">
@@ -29,8 +31,10 @@
       <div class="pop-row"><span class="k">Language</span><select id="tb-lang" aria-label="Message language" title="Language of messages to teams, clinics and the officer's phone"></select></div>
       <div class="pop-row"><span class="k">Response rules</span><span id="tb-sop">…</span></div>
       <a class="pop-link" href="/health.html" target="_blank" rel="noopener">What is live and what is mocked →</a>
+      <button id="btn-reset" class="pop-item hidden" title="Put the shared demo back to its starting state (DEMO mode only)">Reset demo…</button>
     </div>
   </div>
+  <a class="ghost-btn" href="/ops.html" title="Wall-screen view: 3D map of the district and the key numbers">Ops room</a>
   <a id="tb-report" class="ghost-btn" href="/api/reports/sitrep" target="_blank" rel="noopener" title="Printable daily activity report (Save as PDF) and de-identified case CSV">Daily report</a>
   <button id="tb-phones" class="ghost-btn" title="Real phones: report a case or approve from Telegram">Phones ▾</button>
   <button id="btn-kill" class="kill" title="Pause every agent, approval and dispatch">Kill switch</button>
@@ -78,6 +82,7 @@
     <button id="btn-coord" title="Coordinator agent: ask in plain words; it picks audited tools and hands work to the other agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span class="l">Coordinator</span></button>
     <button id="btn-clinics" title="Treatment points: where to send a sick person (OSM hospitals and clinics, checked by the officer)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg><span class="l">Clinics</span></button>
     <a href="/api/reports/sitrep" target="_blank" rel="noopener" title="Printable daily report and de-identified CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg><span class="l">Reports</span></a>
+    <a href="/api/export/dhis2?download=true" title="Download cases and home visits as a DHIS2 Tracker-style events file (export format only, placeholder UIDs, not sent to any server)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span class="l">DHIS2</span></a>
     <span class="sp"></span>
     <a href="/health.html" target="_blank" rel="noopener" title="What is live and what is mocked, plus metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="l">Health</span></a>
   </nav>
@@ -85,6 +90,7 @@
   <div class="map-wrap" id="map-wrap">
     <div class="map-tools float">
       <button id="btn-report">+ Report</button>
+      <button id="btn-import" title="Import many cases at once from a CSV line list (each row gets the same checks as a typed case)">Import line list</button>
       <button id="btn-plan" class="primary">Plan (agent)</button>
     </div>
     <div class="map-zoom float"><button id="z-in" aria-label="Zoom in">+</button><button id="z-out" aria-label="Zoom out">−</button><button id="z-fit" title="Show the whole district" aria-label="Show the whole district">⤢</button></div>
@@ -116,6 +122,7 @@
     <div class="pane" id="pane-inbox">
       <form class="composer" id="composer">
         <div class="who"><label for="persona">Send as</label><select id="persona" aria-label="Sender"></select><span class="tag">SIMULATED phone</span></div>
+        <p class="synth-note">Synthetic demo. Do not type real names or health data.</p>
         <div class="box"><textarea id="msgtext" maxlength="2000" rows="2" placeholder="e.g. Criança de 2 anos com diarreia aguda, mora perto do mercado"></textarea><button type="submit" class="primary">Send</button></div>
         <div class="quick" id="quick"></div>
         <div class="hint">This is how judges play every role: clinic, team leader, officer.</div>
@@ -167,6 +174,6 @@
 
 <div id="drawer" class="drawer hidden" role="dialog" aria-label="Run detail"></div>
 <div id="overlay" class="overlay hidden"></div>
-<script type="module" src="js/console.js?v=20261206a"></script>
+<script type="module" src="js/console.js?v=20261210t"></script>
 </body>
 </html>
