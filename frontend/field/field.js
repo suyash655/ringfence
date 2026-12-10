@@ -32,7 +32,7 @@ const T = {
     sync: { off: (n) => `No signal · ${n} visit${n === 1 ? "" : "s"} saved on phone`, wait: (n) => `${n} report${n === 1 ? "" : "s"} waiting to send`, sending: "Sending…", ok: (t) => `All reports sent · ${t}`, offNone: "No signal · showing the last saved list" },
     savedPhone: "Saved on phone. It will send when there is signal.", sent: (n) => `${n} building${n === 1 ? "" : "s"} updated`, notListed: (l) => `Not in your list: ${l}`,
     signin: "Sign in", codeHelp: "Type the 8-character team code from your district officer.", codeBad: "That code is not valid. Ask your officer for a new one.",
-    caseWhat: "What did you see?", casePh: "e.g. child, 3 years, watery diarrhoea since this morning", caseWhere: "Where?",
+    caseWhat: "What did you see?", casePh: "e.g. child, 3 years, watery diarrhoea since this morning", caseWhere: "Where?", synth: "Synthetic demo. Do not type real names or health data.",
     onList: "A building on my list", myGps: "My phone location", placeWords: "Describe the place", place: "e.g. behind the blue kiosk on Rua 12",
     gpsGet: "Get my location", gpsGot: (a) => `Location found (±${a} m)`, gpsBad: (a) => `Location too rough (±${a} m): the officer will place the pin`, gpsNo: "Location not available on this phone/page",
     sendCase: "Send case report", caseSent: (l, s) => `Case ${l} sent · ${s === "located" ? "the officer will draw the ring" : "the officer will place the pin"}`,
@@ -66,7 +66,7 @@ const T = {
     sync: { off: (n) => `Sem rede · ${n} visita${n === 1 ? "" : "s"} guardada${n === 1 ? "" : "s"} no telefone`, wait: (n) => `${n} registo${n === 1 ? "" : "s"} por enviar`, sending: "A enviar…", ok: (t) => `Tudo enviado · ${t}`, offNone: "Sem rede · a mostrar a última lista guardada" },
     savedPhone: "Guardado no telefone. Será enviado quando houver rede.", sent: (n) => `${n} edifício${n === 1 ? "" : "s"} atualizado${n === 1 ? "" : "s"}`, notListed: (l) => `Fora da sua lista: ${l}`,
     signin: "Entrar", codeHelp: "Escreva o código da equipa (8 letras) dado pelo oficial distrital.", codeBad: "Esse código não é válido. Peça um novo ao oficial.",
-    caseWhat: "O que viu?", casePh: "ex.: criança, 3 anos, diarreia aquosa desde esta manhã", caseWhere: "Onde?",
+    caseWhat: "O que viu?", casePh: "ex.: criança, 3 anos, diarreia aquosa desde esta manhã", caseWhere: "Onde?", synth: "Demonstração sintética. Não escreva nomes reais nem dados de saúde.",
     onList: "Um edifício da minha lista", myGps: "Localização do telefone", placeWords: "Descrever o lugar", place: "ex.: atrás da banca azul na Rua 12",
     gpsGet: "Obter a minha localização", gpsGot: (a) => `Localização encontrada (±${a} m)`, gpsBad: (a) => `Localização pouco precisa (±${a} m): o oficial vai marcar o ponto`, gpsNo: "Localização indisponível neste telefone/página",
     sendCase: "Enviar caso", caseSent: (l, s) => `Caso ${l} enviado · ${s === "located" ? "o oficial vai desenhar o anel" : "o oficial vai marcar o ponto"}`,
@@ -101,7 +101,7 @@ const T = {
     sync: { off: (n) => `Pas de réseau · ${n} visite${n === 1 ? "" : "s"} gardée${n === 1 ? "" : "s"} sur le téléphone`, wait: (n) => `${n} compte${n === 1 ? "" : "s"} rendu${n === 1 ? "" : "s"} à envoyer`, sending: "Envoi…", ok: (t) => `Tout est envoyé · ${t}`, offNone: "Pas de réseau · dernière liste enregistrée" },
     savedPhone: "Gardé sur le téléphone. Envoi dès qu'il y a du réseau.", sent: (n) => `${n} bâtiment${n === 1 ? "" : "s"} mis à jour`, notListed: (l) => `Hors de votre liste : ${l}`,
     signin: "Se connecter", codeHelp: "Tapez le code d'équipe (8 caractères) donné par le responsable du district.", codeBad: "Ce code n'est pas valide. Demandez-en un nouveau au responsable.",
-    caseWhat: "Qu'avez-vous vu ?", casePh: "ex. : enfant, 3 ans, diarrhée aqueuse depuis ce matin", caseWhere: "Où ?",
+    caseWhat: "Qu'avez-vous vu ?", casePh: "ex. : enfant, 3 ans, diarrhée aqueuse depuis ce matin", caseWhere: "Où ?", synth: "Démo synthétique. N'écrivez pas de vrais noms ni de données de santé.",
     onList: "Un bâtiment de ma liste", myGps: "La position du téléphone", placeWords: "Décrire le lieu", place: "ex. : derrière le kiosque bleu, rue 12",
     gpsGet: "Obtenir ma position", gpsGot: (a) => `Position trouvée (±${a} m)`, gpsBad: (a) => `Position trop imprécise (±${a} m) : le responsable placera le point`, gpsNo: "Position indisponible sur ce téléphone/cette page",
     sendCase: "Envoyer le cas", caseSent: (l, s) => `Cas ${l} envoyé · ${s === "located" ? "le responsable va tracer l'anneau" : "le responsable va placer le point"}`,
@@ -135,7 +135,7 @@ const T = {
     sync: { off: (n) => `Sin señal · ${n} visita${n === 1 ? "" : "s"} guardada${n === 1 ? "" : "s"} en el teléfono`, wait: (n) => `${n} registro${n === 1 ? "" : "s"} por enviar`, sending: "Enviando…", ok: (t) => `Todo enviado · ${t}`, offNone: "Sin señal · última lista guardada" },
     savedPhone: "Guardado en el teléfono. Se enviará cuando haya señal.", sent: (n) => `${n} edificio${n === 1 ? "" : "s"} actualizado${n === 1 ? "" : "s"}`, notListed: (l) => `Fuera de su lista: ${l}`,
     signin: "Entrar", codeHelp: "Escriba el código del equipo (8 caracteres) que le dio el responsable del distrito.", codeBad: "Ese código no es válido. Pida uno nuevo al responsable.",
-    caseWhat: "¿Qué vio?", casePh: "p. ej.: niño, 3 años, diarrea acuosa desde esta mañana", caseWhere: "¿Dónde?",
+    caseWhat: "¿Qué vio?", casePh: "p. ej.: niño, 3 años, diarrea acuosa desde esta mañana", caseWhere: "¿Dónde?", synth: "Demo sintética. No escriba nombres reales ni datos de salud.",
     onList: "Un edificio de mi lista", myGps: "La ubicación del teléfono", placeWords: "Describir el lugar", place: "p. ej.: detrás del quiosco azul, calle 12",
     gpsGet: "Obtener mi ubicación", gpsGot: (a) => `Ubicación encontrada (±${a} m)`, gpsBad: (a) => `Ubicación poco precisa (±${a} m): el responsable marcará el punto`, gpsNo: "Ubicación no disponible en este teléfono/página",
     sendCase: "Enviar caso", caseSent: (l, s) => `Caso ${l} enviado · ${s === "located" ? "el responsable trazará el anillo" : "el responsable marcará el punto"}`,
@@ -169,7 +169,7 @@ const T = {
     sync: { off: (n) => `Hakuna mtandao · ziara ${n} zimehifadhiwa kwenye simu`, wait: (n) => `Ripoti ${n} zinasubiri kutumwa`, sending: "Inatuma…", ok: (t) => `Ripoti zote zimetumwa · ${t}`, offNone: "Hakuna mtandao · orodha ya mwisho iliyohifadhiwa" },
     savedPhone: "Imehifadhiwa kwenye simu. Itatumwa mtandao ukipatikana.", sent: (n) => `Majengo ${n} yamesasishwa`, notListed: (l) => `Hayako kwenye orodha yako: ${l}`,
     signin: "Ingia", codeHelp: "Andika namba ya timu (herufi 8) uliyopewa na afisa wa wilaya.", codeBad: "Namba hiyo si sahihi. Omba mpya kwa afisa.",
-    caseWhat: "Uliona nini?", casePh: "mf.: mtoto, miaka 3, kuhara maji tangu asubuhi", caseWhere: "Wapi?",
+    caseWhat: "Uliona nini?", casePh: "mf.: mtoto, miaka 3, kuhara maji tangu asubuhi", caseWhere: "Wapi?", synth: "Onyesho la majaribio. Usiandike majina halisi wala taarifa za afya.",
     onList: "Jengo kwenye orodha yangu", myGps: "Mahali pa simu yangu", placeWords: "Eleza mahali", place: "mf.: nyuma ya kibanda cha bluu, mtaa wa 12",
     gpsGet: "Pata mahali nilipo", gpsGot: (a) => `Mahali pamepatikana (±${a} m)`, gpsBad: (a) => `Mahali si sahihi vya kutosha (±${a} m): afisa ataweka alama`, gpsNo: "Mahali hapapatikani kwenye simu/ukurasa huu",
     sendCase: "Tuma kesi", caseSent: (l, s) => `Kesi ${l} imetumwa · ${s === "located" ? "afisa ataweka mzunguko" : "afisa ataweka alama"}`,
@@ -535,7 +535,7 @@ function renderCase() {
   const mode = S.caseMode;
   const opts = allTargets().map((t) => `<option value="${t.building}">${esc(L.building(t.building))} · ${esc(t.ring)}</option>`).join("");
   const gpsLine = S.gps ? (S.gps.acc <= 50 ? L.gpsGot(S.gps.acc) : L.gpsBad(S.gps.acc)) : "";
-  $("f-main").innerHTML = `<div class="screen"><div class="lbl">${esc(L.caseWhat)}</div>
+  $("f-main").innerHTML = `<div class="screen"><p class="note synth-note">${esc(L.synth)}</p><div class="lbl">${esc(L.caseWhat)}</div>
     <textarea id="c-desc" maxlength="500" placeholder="${esc(L.casePh)}">${esc(S.caseDraft || "")}</textarea>
     <div class="lbl">${esc(L.caseWhere)}</div>
     <div class="seg"><button data-m="list" class="${mode === "list" ? "on" : ""}">${I.home}${esc(L.onList)}</button><button data-m="gps" class="${mode === "gps" ? "on" : ""}">${I.pin}${esc(L.myGps)}</button></div>
@@ -562,7 +562,7 @@ function renderCase() {
 function renderHelp() {
   $("f-title").textContent = L.help;
   const bag = LS.get("bag", 0);
-  $("f-main").innerHTML = `<div class="screen">
+  $("f-main").innerHTML = `<div class="screen"><p class="note synth-note">${esc(L.synth)}</p>
     <textarea id="h-note" maxlength="300" placeholder="${esc(L.helpPh)}"></textarea>
     <button class="btn-x primary" id="h-send">${I.help}${esc(L.askHelp)}</button>
     <div class="lbl">${esc(L.officerSays)}</div>

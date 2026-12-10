@@ -286,3 +286,6 @@ pre.data { background: #ECE6D9; padding: 8px; font: 400 11.5px var(--font-data);
 @media (max-width: 900px) {
   .warnings .warn .line { white-space: normal; }
 }
+
+/* "Synthetic demo" line above every box where someone types free text */
+.synth-note { margin: 0 0 6px; padding: 2px 8px; border-left: 3px solid var(--partial); font-size: 12px; color: var(--ink-2); }
