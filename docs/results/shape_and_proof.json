@@ -1,0 +1,209 @@
+{
+  "generated_at": "2026-12-10T07:07:24+00:00",
+  "cpu_count": 8,
+  "note": "SYNTHETIC cases on real OpenStreetMap buildings; state = the demo database at run time.",
+  "districts": {
+    "dharavi-8a2c": {
+      "open_rings": 9,
+      "teams": 4,
+      "kits": 54,
+      "proof": {
+        "status": "impossible",
+        "conflict_rings": [
+          "R6"
+        ],
+        "conflict_rules": [
+          "floor"
+        ],
+        "best_floor_pct": 11,
+        "per_ring_best": [
+          {
+            "ring": "R1",
+            "households": 145,
+            "needed_by_deadline": 44,
+            "reachable_by_deadline": 37
+          },
+          {
+            "ring": "R2",
+            "households": 137,
+            "needed_by_deadline": 42,
+            "reachable_by_deadline": 40
+          },
+          {
+            "ring": "R3",
+            "households": 145,
+            "needed_by_deadline": 44,
+            "reachable_by_deadline": 17
+          },
+          {
+            "ring": "R4",
+            "households": 323,
+            "needed_by_deadline": 97,
+            "reachable_by_deadline": 36
+          },
+          {
+            "ring": "R5",
+            "households": 86,
+            "needed_by_deadline": 26,
+            "reachable_by_deadline": 13
+          },
+          {
+            "ring": "R6",
+            "households": 363,
+            "needed_by_deadline": 109,
+            "reachable_by_deadline": 40
+          },
+          {
+            "ring": "R7",
+            "households": 262,
+            "needed_by_deadline": 79,
+            "reachable_by_deadline": 29
+          },
+          {
+            "ring": "R8",
+            "households": 308,
+            "needed_by_deadline": 93,
+            "reachable_by_deadline": 34
+          },
+          {
+            "ring": "R9",
+            "households": 30,
+            "needed_by_deadline": 9,
+            "reachable_by_deadline": 9
+          }
+        ]
+      },
+      "lights": {
+        "density": {
+          "red": false,
+          "value": 908,
+          "threshold": 2500
+        },
+        "caseload": {
+          "red": false,
+          "value": 5,
+          "threshold": 8
+        },
+        "capacity": {
+          "red": true,
+          "value": 171,
+          "threshold": 1
+        }
+      },
+      "recommended": "cluster",
+      "supply": {
+        "homes_teams_can_visit": 220,
+        "homes_with_full_package": 54,
+        "homes_without_kits": 166
+      },
+      "shapes": {
+        "ring": {
+          "zones": 9,
+          "households_in_zones": 1593,
+          "households_by_day2": 54,
+          "households_planned": 54,
+          "kits_used": 54,
+          "solver_status": "OPTIMAL",
+          "checker_ok": true,
+          "seconds": 0.77
+        },
+        "cluster": {
+          "zones": 8,
+          "households_in_zones": 1593,
+          "households_by_day2": 54,
+          "households_planned": 54,
+          "kits_used": 54,
+          "solver_status": "OPTIMAL",
+          "checker_ok": true,
+          "seconds": 0.74
+        },
+        "grid": {
+          "zones": 4,
+          "households_in_zones": 520,
+          "households_by_day2": 50,
+          "households_planned": 50,
+          "kits_used": 54,
+          "solver_status": "OPTIMAL",
+          "checker_ok": true,
+          "seconds": 0.19
+        }
+      }
+    },
+    "munhava": {
+      "open_rings": 9,
+      "teams": 3,
+      "kits": 260,
+      "proof": {
+        "status": "impossible",
+        "conflict_rings": [
+          "R1",
+          "R2",
+          "R4",
+          "R5",
+          "R6",
+          "R9"
+        ],
+        "conflict_rules": [
+          "index_day1"
+        ],
+        "best_floor_pct": null,
+        "per_ring_best": null
+      },
+      "lights": {
+        "density": {
+          "red": true,
+          "value": 3256,
+          "threshold": 2500
+        },
+        "caseload": {
+          "red": false,
+          "value": 5,
+          "threshold": 8
+        },
+        "capacity": {
+          "red": true,
+          "value": 516,
+          "threshold": 1
+        }
+      },
+      "recommended": "cluster",
+      "supply": {
+        "homes_teams_can_visit": 158,
+        "homes_with_full_package": 158,
+        "homes_without_kits": 0
+      },
+      "shapes": {
+        "ring": {
+          "zones": 9,
+          "households_in_zones": 2101,
+          "households_by_day2": 107,
+          "households_planned": 159,
+          "kits_used": 166,
+          "solver_status": "FEASIBLE",
+          "checker_ok": true,
+          "seconds": 3.34
+        },
+        "cluster": {
+          "zones": 7,
+          "households_in_zones": 2101,
+          "households_by_day2": 110,
+          "households_planned": 161,
+          "kits_used": 166,
+          "solver_status": "FEASIBLE",
+          "checker_ok": true,
+          "seconds": 3.45
+        },
+        "grid": {
+          "zones": 4,
+          "households_in_zones": 1026,
+          "households_by_day2": 116,
+          "households_planned": 166,
+          "kits_used": 171,
+          "solver_status": "FEASIBLE",
+          "checker_ok": true,
+          "seconds": 3.38
+        }
+      }
+    }
+  }
+}
