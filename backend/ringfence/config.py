@@ -45,6 +45,41 @@ class Settings:
         }
 
 
+def usable_cpus() -> float:
+    """CPUs this process may really use. In a container, os.cpu_count() reports the HOST's cores, so
+    a 0.1-CPU free tier would still look like 8+ cores; the cgroup quota (v2 cpu.max, v1 cfs files)
+    is the real limit. Falls back to os.cpu_count() where there is no quota (Windows, laptops)."""
+    count = float(os.cpu_count() or 1)
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            return min(count, int(quota) / int(period))
+    except (OSError, ValueError):
+        pass
+    try:
+        q = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_quota_us").read_text())
+        p = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_period_us").read_text())
+        if q > 0 and p > 0:
+            return min(count, q / p)
+    except (OSError, ValueError):
+        pass
+    return count
+
+
+def solver_workers() -> int:
+    """CP-SAT worker threads. RINGFENCE_SOLVER_WORKERS wins; otherwise min(8, usable CPUs, at least 1),
+    so a small host (e.g. a 0.1-CPU free tier) is not asked to run 8 search threads."""
+    default = max(1, min(8, int(usable_cpus())))
+    raw = os.getenv("RINGFENCE_SOLVER_WORKERS", "").strip()
+    if not raw:
+        return default
+    try:
+        n = int(raw)
+    except ValueError:
+        return default
+    return max(1, min(n, 64))
+
+
 def load_settings() -> Settings:
     mode = os.getenv("RINGFENCE_MODE", "demo").strip().lower()
     if mode not in VALID_MODES:
