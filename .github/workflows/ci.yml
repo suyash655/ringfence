@@ -25,7 +25,12 @@ jobs:
         env:
           RINGFENCE_TELEGRAM_POLL: "0"
           RINGFENCE_OUTBOX: "0"
-        run: uv run pytest -q
+        # Failing test names are also printed as annotations, which anyone can read on the run page.
+        run: |
+          uv run pytest -q -rfE 2>&1 | tee pytest.out || {
+            grep -E "^(FAILED|ERROR) " pytest.out | cut -c1-900 | sed 's/^/::error title=pytest::/'
+            exit 1
+          }
 
   docker:
     # Builds the real Linux image and checks the app starts and answers /health, the same way the
