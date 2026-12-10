@@ -126,3 +126,87 @@ def system_metrics(request: Request, db=Depends(get_db), user=Depends(current_us
         "ledger": {"ok": ok, "rows": n},
         "app_errors": db.execute("SELECT count(*) FROM app_errors").fetchone()[0],
     }  # fmt: skip
+
+
+# ---- run trace (what the console's Runs tab expands) --------------------------------------------
+
+
+def run_badge(llm_mode: str, model: str | None, fell_back: bool) -> dict:
+    """One plain label per run, so nobody mistakes the rule-based stand-in for a language model."""
+    if fell_back:
+        return {"kind": "fallback", "text": "FELL BACK TO MOCK",
+                "detail": f"the live model ({model}) failed; the rule-based MOCK-LLM read this input"}  # fmt: skip
+    if llm_mode == "live":
+        return {
+            "kind": "live",
+            "text": f"LIVE MODEL: {model}",
+            "detail": "answers came from the language model",
+        }
+    if llm_mode == "replay":
+        return {
+            "kind": "replay",
+            "text": f"REPLAY: {model}",
+            "detail": "recorded model answers, played back offline",
+        }
+    if llm_mode == "mock":
+        return {"kind": "mock", "text": "MOCK (no model key)",
+                "detail": "rule-based stand-in (keywords and templates), not a language model"}  # fmt: skip
+    return {"kind": "none", "text": "NO MODEL", "detail": "this agent made no model call"}
+
+
+@router.get("/agents/runs")
+def runs_with_badges(limit: int = 40, db=Depends(get_db), user=Depends(current_user)):
+    """The newest runs with the same badge the trace shows (live, mock, fell back, replay)."""
+    if not 1 <= limit <= 200:
+        raise api_error(422, "bad_pagination", "limit must be 1-200")
+    items = rows(db, "SELECT r.id, r.agent, r.trigger, r.status, r.llm_mode, r.model, r.steps, r.tokens_in, r.tokens_out,"
+                     " r.error, r.started_at, r.ended_at, EXISTS(SELECT 1 FROM guardrail_events g WHERE g.run_id=r.id"
+                     " AND g.rule='model_fallback') AS fell_back FROM agent_runs r WHERE r.district_id=?"
+                     " ORDER BY r.started_at DESC LIMIT ?", (user["district_id"], limit))  # fmt: skip
+    for it in items:
+        it["fell_back"] = bool(it["fell_back"])
+        it["badge"] = run_badge(it["llm_mode"], it["model"], it["fell_back"])
+    return {"items": items}
+
+
+@router.get("/agents/runs/{run_id}/trace")
+def run_trace(run_id: str, db=Depends(get_db), user=Depends(current_user)):
+    """Every recorded step of one run, in order, with its tool call and guardrail events."""
+    from ringfence.db import one
+
+    r = one(db, "SELECT id, agent, trigger, status, llm_mode, model, prompt_version, steps, tokens_in, tokens_out,"
+                " error, started_at, ended_at FROM agent_runs WHERE id=? AND district_id=?", (run_id, user["district_id"]))  # fmt: skip
+    if r is None:
+        raise api_error(404, "not_found", "run not found")
+    calls: dict[int, dict] = {}
+    for t in rows(
+        db,
+        "SELECT step_idx, tool, args_json, ok, error, ms FROM tool_calls WHERE run_id=? ORDER BY id",
+        (run_id,),
+    ):
+        args = json.loads(t["args_json"] or "{}")
+        short = ", ".join(f"{k}={v}" for k, v in args.items()) if isinstance(args, dict) else str(args)
+        calls[t["step_idx"]] = {"tool": t["tool"], "args_short": short if len(short) <= 120 else short[:117] + "...",
+                                "ok": bool(t["ok"]), "error": t["error"], "ms": t["ms"]}  # fmt: skip
+    guards = rows(
+        db,
+        "SELECT rule, action, detail, created_at FROM guardrail_events WHERE run_id=? ORDER BY id",
+        (run_id,),
+    )
+    steps = [
+        {
+            "idx": s["idx"],
+            "kind": s["kind"],
+            "summary": s["summary"],
+            "at": s["created_at"],
+            "tool": calls.get(s["idx"]),
+        }
+        for s in rows(
+            db,
+            "SELECT idx, kind, summary, created_at FROM agent_steps WHERE run_id=? ORDER BY idx",
+            (run_id,),
+        )
+    ]
+    fell_back = any(g["rule"] == "model_fallback" for g in guards)
+    return {**r, "badge": run_badge(r["llm_mode"], r["model"], fell_back), "fell_back": fell_back,
+            "steps_detail": steps, "guardrails": guards}  # fmt: skip
