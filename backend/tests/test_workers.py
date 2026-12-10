@@ -5,12 +5,12 @@ import os
 from fastapi.testclient import TestClient
 
 from ringfence import planner
-from ringfence.config import solver_workers
+from ringfence.config import solver_workers, usable_cpus
 
 
 def test_default_is_min_8_cpu(monkeypatch):
     monkeypatch.delenv("RINGFENCE_SOLVER_WORKERS", raising=False)
-    assert solver_workers() == min(8, os.cpu_count() or 1)
+    assert solver_workers() == max(1, min(8, int(usable_cpus())))
 
 
 def test_env_override_and_bad_values(monkeypatch):
@@ -21,7 +21,7 @@ def test_env_override_and_bad_values(monkeypatch):
     monkeypatch.setenv("RINGFENCE_SOLVER_WORKERS", "0")
     assert solver_workers() == 1  # never zero threads
     monkeypatch.setenv("RINGFENCE_SOLVER_WORKERS", "lots")
-    assert solver_workers() == min(8, os.cpu_count() or 1)
+    assert solver_workers() == max(1, min(8, int(usable_cpus())))
 
 
 def test_planner_uses_the_setting(monkeypatch):
