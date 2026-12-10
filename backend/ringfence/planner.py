@@ -18,6 +18,7 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
+from ringfence.config import solver_workers
 from ringfence.geo import great_circle_m
 
 WEIGHT_SCALE = 1000
@@ -175,11 +176,15 @@ def plan_sop_split(snap: dict) -> dict:
 # ---- the solver ---------------------------------------------------------------------------------
 
 
-def plan_cpsat(snap: dict, time_limit_s: float = 5.0, workers: int = 8, hint: dict | None = None) -> dict:
+def plan_cpsat(
+    snap: dict, time_limit_s: float = 5.0, workers: int | None = None, hint: dict | None = None
+) -> dict:
     """Two-stage solve. Stage 1 (CP-SAT): which home on which day, which team in which ring,
     with every rule. Stage 2 (small exact CP-SAT per ring-day): split those homes between the
     teams working that ring. If indivisible buildings would break a rule in stage 2, stage 1 is
     re-solved once with a little capacity slack. The checker verifies the final team-level plan."""
+    if workers is None:
+        workers = solver_workers()
     t0 = time.perf_counter()
     plan = None
     for slack in (0, 3):
@@ -317,7 +322,7 @@ def _stage2(snap: dict, ring_day: dict, team_ring_day: dict) -> tuple[dict, list
         m.Maximize(sum(coef(tmap[i], d, sop) * z[i, k] for i in tids for k in ks))
         s = cp_model.CpSolver()
         s.parameters.max_time_in_seconds = 2.0
-        s.parameters.num_workers = 4
+        s.parameters.num_workers = min(4, solver_workers())
         if s.StatusName(s.Solve(m)) not in ("OPTIMAL", "FEASIBLE"):
             dropped += tids
             continue
@@ -450,7 +455,7 @@ def prove(snap: dict, time_limit_s: float = 4.0) -> dict:
         m.Maximize(p)
         s = cp_model.CpSolver()
         s.parameters.max_time_in_seconds = time_limit_s
-        s.parameters.num_workers = 8
+        s.parameters.num_workers = solver_workers()
         s.parameters.random_seed = 0
         status = s.StatusName(s.Solve(m))
         if status in ("OPTIMAL", "FEASIBLE"):
