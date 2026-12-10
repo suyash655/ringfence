@@ -1,7 +1,7 @@
 # RingFence: measured results
 
 Every number on this page was produced by a script in this repo on one developer laptop
-(Windows 11, Python 3.13, 8 logical CPUs), on 2026-12-03. Nothing is estimated or projected.
+(Windows 11, Python 3.13, 8 logical CPUs). Sections 1–7 date from 3–6 Dec 2026; section 8 from 10 Dec 2026. Nothing is estimated or projected.
 Each section says how to re-run it and what the number does **not** show.
 
 **Data honesty:** buildings are **real** OpenStreetMap footprints of Munhava, Beira (4,010 after
@@ -14,7 +14,7 @@ removing slivers). Cases, teams, phones and kit stock are **synthetic**. Section
 
 | What | Result | Re-run |
 |---|---|---|
-| Automated tests (API, planner, checker, approvals, agents, guardrails, clients, deploy guard, backups, Telegram, reports, warnings, scenario) | **158 passed** (2026-12-06, after the solver proof, model fallback and API split; 139 on 2026-12-05, 76 on 2026-12-03) | `uv run pytest` |
+| Automated tests (API, planner, checker, approvals, agents, guardrails, clients, deploy guard, backups, Telegram, reports, warnings, scenario) | **222 passed** (2026-12-10, after version 2: response shape, supply check, line-list import, DHIS2 export, redaction, agent trace, demo reset; 158 on 2026-12-06; 139 on 2026-12-05, 76 on 2026-12-03) | `uv run pytest` |
 | End-to-end check in real Edge: full officer flow, phone app sign-in, 4 pages at 375/768/1280 px, browser console | **18/18 steps, 0 console errors or warnings** (2026-12-05, MOCK-LLM) | `python scripts/e2e_check.py` (TESTING.md) |
 | Lint | clean | `uv run ruff check backend scripts` |
 
@@ -55,7 +55,7 @@ infeasibility in 0.2–0.7 s** (0.7–1.7 s in the earlier run) and offers 2 rep
 instead of silently producing a plan that breaks the rules.
 
 **Problem found while recording the demo video, fixed:** on a real 3-ring case (728 buildings), the
-10 s limit stopped CP-SAT 18% short of optimal. The simulator then (correctly) vetoed that plan as
+10 s limit stopped CP-SAT 18% short of optimal. The simulator then (correctly) vetoed that plan (it only warns since 10 Dec 2026) as
 worse than the SOP split, so no plan reached the officer. With 13.6 s the same case solves to proven
 optimal: score 94,732 vs 77,278, and 8.32 simulated expected cases vs 8.43 for the SOP split, so no veto.
 The default limit is now 20 s.
@@ -160,9 +160,69 @@ database built from the real buildings. The attacks covered:
 Caveat: the attacks are author-written. Passing shows these specific defences work, **not** that
 the system is secure.
 
+## 8. Version 2: response shape, proof subset, supply, solver workers (10 Dec 2026)
+
+**a) Does the proof name a useful subset of rings?** `uv run python scripts/prove_demo.py` runs `prove()` on a copy of
+the demo database (`docs/results/shape_and_proof.json`). Cases are SYNTHETIC; buildings are real.
+
+| District | Open rings | Rings the proof names | Rule that clashes |
+|---|---|---|---|
+| Munhava | 9 | 6: R1, R2, R4, R5, R6, R9 | index_day1 |
+| Dharavi | 9 | 1: R6 | floor (best reachable floor 11%, proven) |
+
+In both districts the proof names a subset, not every ring. The core is "sufficient, not minimal" (CP-SAT's own
+wording), so a smaller clashing set may exist.
+
+**b) Ring, cluster or grid with the same teams and kits.** Same run. No hard coverage rule, so shapes are compared on
+what they reach; every plan re-verified by the independent checker.
+
+| District | Shape | Zones | Homes by day 2 | Homes planned / in zones | Kits | Solver | Checker ok |
+|---|---|---|---|---|---|---|---|
+| Munhava | ring | 9 | 107 | 159 / 2101 | 166 | FEASIBLE | yes |
+| Munhava | cluster | 7 | 110 | 161 / 2101 | 166 | FEASIBLE | yes |
+| Munhava | grid | 4 | 116 | 166 / 1026 | 171 | FEASIBLE | yes |
+| Dharavi | ring | 9 | 54 | 54 / 1593 | 54 | OPTIMAL | yes |
+| Dharavi | cluster | 8 | 54 | 54 / 1593 | 54 | OPTIMAL | yes |
+| Dharavi | grid | 4 | 50 | 50 / 520 | 54 | OPTIMAL | yes |
+
+Honest reading: the three shapes reach similar numbers of homes, because teams, not geometry, are the limit. In
+Munhava the solver stops at its time limit (FEASIBLE, not OPTIMAL), so these numbers move by a few homes from run to
+run and the order of the shapes can change; only the saved run above is quoted. Grid cells hold about half as many
+homes in total, all near recent cases. The value of the ladder is the decision it supports (the review's three
+conditions, measured, with a checked plan for each shape), not a bigger number.
+
+Lights in the demo state: Munhava density 3256 buildings/km² (red), caseload 5
+(threshold 8, not red), capacity red → recommended **cluster** (two groups of nearby cases).
+Dharavi density 908 (OpenStreetMap is incomplete there, so this light reads low) → **cluster**.
+Grid mode is reached in the tests (`test_strategy.py`), not in today's demo state, which has 5 recent cases.
+
+**c) Supply truth.** Munhava: teams can reach 158 homes in the horizon and all have a kit
+(stock 260). Dharavi: teams can reach 220, but only 54 get a full kit
+(166 homes without kits), which the console shows before teams leave.
+
+**d) Solver workers.** `RINGFENCE_SOLVER_WORKERS` (default: usable CPUs from the container quota, between 1 and 8, so a 0.1-CPU host gets 1) now sets CP-SAT's workers; `/health` shows
+it. `uv run python scripts/time_solver.py` (`docs/results/solver_timing.json`), on an 8-CPU laptop, 3 runs each, 20 s limit,
+3 rings, 4 teams, 796 targets, other tests running at the same time:
+
+| Scenario | Workers | Median s | Status | Checker |
+|---|---|---|---|---|
+| default rules (30% by day 2) | 1 | 2.09 | infeasible, proven | n/a |
+| default rules | 8 | 2.47 | infeasible, proven | n/a |
+| after the solver's own repair (14%) | 1 | 7.91 | OPTIMAL | ok |
+| after the solver's own repair (14%) | 2 | 8.24 | OPTIMAL | ok |
+| after the solver's own repair (14%) | 8 | 1.96 | OPTIMAL | ok |
+
+With one worker the demo still reaches a proven optimum inside the 20 s limit. **Not yet measured on the live Render
+server (0.1 CPU).** Run `scripts/time_solver.py --url https://ringfence.onrender.com` and add the row here; if the time
+limit is hit, the app falls back to the greedy plan when it meets every rule and says so.
+
 ## What has NOT been measured
 
-- Live-LLM accuracy beyond the 16-case intake eval (§6); live latency and cost of the other agents; the red team against a live model (§7 ran on MOCK-LLM).
+- Solver timing on the live Render server (0.1 CPU); see §8d for how to run it.
+- The field app and Telegram round trip on a real phone.
+- The intake eval since name redaction was added (10 Dec): the 35/36 live score (§6) was measured before it. The mock
+  extraction is unchanged on all 56 eval cases (`backend/tests/test_privacy.py`), but no live re-run yet.
+- Live-LLM accuracy beyond the intake eval (§6); live latency and cost of the other agents; the red team against a live model (§7 ran on MOCK-LLM).
 - Real WhatsApp or SMS delivery: the channels are simulated unless Twilio keys are set, and then
   they send only to one allow-listed number.
 - Any health outcome. The simulator is uncalibrated, and no real patients or teams were involved.
