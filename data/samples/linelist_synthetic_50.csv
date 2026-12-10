@@ -1,0 +1,52 @@
+# SYNTHETIC line list for the RingFence demo district (Munhava, Beira). Not real patients. See README.md in this folder.
+reported_date,location_text,lat,lon,age,sex,notes
+2026-11-01,,-19.813000,34.851000,2,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-02,,-19.813000,34.853200,34,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-03,,-19.813000,34.855400,7,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-04,,-19.813000,34.857600,61,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-05,,-19.813000,34.859800,19,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-06,,-19.811200,34.851000,45,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-07,,-19.811200,34.853200,3,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-08,,-19.811200,34.855400,28,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-09,,-19.811200,34.857600,11,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-10,,-19.811200,34.859800,52,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-11,,-19.809400,34.851000,0.5,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-12,,-19.809400,34.853200,38,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-13,,-19.809400,34.855400,16,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-14,,-19.809400,34.857600,72,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-15,,-19.809400,34.859800,9,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-16,,-19.807600,34.851000,24,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-17,,-19.807600,34.853200,4,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-18,,-19.807600,34.855400,41,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-19,,-19.807600,34.857600,30,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-20,,-19.807600,34.859800,13,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-21,,-19.805800,34.851000,57,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-22,,-19.805800,34.853200,1,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-23,,-19.805800,34.855400,26,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-24,,-19.805800,34.857600,66,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-25,,-19.805800,34.859800,8,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-26,,-19.804000,34.851000,35,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-27,,-19.804000,34.853200,48,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-28,,-19.804000,34.855400,6,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-01,,-19.804000,34.857600,22,M,SYNTHETIC test row: acute watery diarrhoea
+2026-11-02,,-19.804000,34.859800,70,F,SYNTHETIC test row: acute watery diarrhoea
+2026-11-10,Escola Primaria Amilcal Cabral,,,5,M,SYNTHETIC test row: vomiting and watery stool
+2026-11-11,"Mercado de Munhava, banca 12",,,33,F,SYNTHETIC test row: vomiting and watery stool
+2026-11-12,Igreja Catolica de Munhava,,,12,M,SYNTHETIC test row: vomiting and watery stool
+2026-11-13,Posto de Saude de Munhava,,,47,F,SYNTHETIC test row: vomiting and watery stool
+2026-11-14,"Rua 1 de Maio, casa 24",,,2,M,SYNTHETIC test row: vomiting and watery stool
+2026-11-15,Fontanario da Rua 7,,,29,F,SYNTHETIC test row: vomiting and watery stool
+2026-11-16,Campo de futebol da Munhava,,,8,M,SYNTHETIC test row: vomiting and watery stool
+2026-11-17,Mesquita da Rua 3,,,55,F,SYNTHETIC test row: vomiting and watery stool
+2026-11-18,Paragem de chapa da Munhava,,,18,M,SYNTHETIC test row: vomiting and watery stool
+2026-11-19,Escola Secundaria da Munhava,,,40,F,SYNTHETIC test row: vomiting and watery stool
+2026-11-20,Munhava,,,31,F,SYNTHETIC test row: vague address
+2026-11-20,near the market,,,6,F,SYNTHETIC test row: vague address
+2026-11-20,behind the church,,,44,F,SYNTHETIC test row: vague address
+2026-11-20,,,,23,F,SYNTHETIC test row: vague address
+2026-11-20,,,,3,F,SYNTHETIC test row: vague address
+2026-11-21,,-19.812950,34.851040,3,M,SYNTHETIC test row: same child reported again by a second clinic
+2026-11-21,,-19.811170,34.853200,,,"SYNTHETIC test row: re-report, age not recorded"
+2026-11-22,"Mercado de Munhava, banca 12",,,30,M,SYNTHETIC test row: same stall as an earlier report
+2026-11-23,,-19.830000,34.855000,27,F,SYNTHETIC test row: south of the district
+2026-11-23,,-19.795000,34.870000,50,M,SYNTHETIC test row: north-east of the district
