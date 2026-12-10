@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -10,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from ringfence import approvals, checker, geo, planner, sim
 from ringfence.db import dumps, get_setting, new_id, now, one, rows
 from ringfence.geo import sop as load_sop
+
+log = logging.getLogger("ringfence")  # the app's structured JSON log (ringfence.web)
 
 
 def snapshot(conn: sqlite3.Connection, district_id: str, rules: dict | None = None) -> dict:
@@ -98,6 +101,12 @@ def evaluate(snap: dict, solved: dict) -> dict:
     }
 
 
+SIM_WARNING_TEXT = (
+    "The outbreak simulator scored this plan worse than the standard split. The simulator is a rough "
+    "model, not calibrated; check the plan before approving."
+)
+
+
 def save_plan(
     conn: sqlite3.Connection, snap: dict, solved: dict, evaluation: dict | None, run_id: str | None
 ) -> dict:
@@ -105,8 +114,12 @@ def save_plan(
     plan["rules"] = dict(snap["rules"])
     plan.setdefault("repairs", [])
     status = "draft" if solved["feasible"] else "infeasible"
+    plan.pop("sim_warning", None)
     if solved["feasible"] and evaluation and evaluation["veto"]["vetoed"]:
-        status = "rejected"
+        # A WARNING, not a veto: the simulator is an uncalibrated toy model, so it must not stop a
+        # plan that meets every rule. The plan stays an approvable draft and carries the warning
+        # (inside plan_json, so it is part of the fingerprint the officer approves).
+        plan["sim_warning"] = {**evaluation["veto"], "message": SIM_WARNING_TEXT}
     digest = approvals.digest_of(conn, plan) if solved["feasible"] else "0" * 64
     checks = {
         "checker": solved["checks"].get("cpsat"),
@@ -151,6 +164,16 @@ def save_plan(
             dumps(checks),
         ),
     )
+    if plan.get("sim_warning"):
+        w = plan["sim_warning"]
+        log.warning(
+            "simulator warning on plan %s: %s",
+            pid,
+            SIM_WARNING_TEXT,
+            extra={"extra_fields": {"event": "sim_warning", "plan_id": pid, "district_id": snap["district_id"],
+                                    "run_id": run_id, "chosen": w.get("chosen"), "reference": w.get("reference"),
+                                    "difference": w.get("difference"), "threshold": w.get("threshold")}},
+        )  # fmt: skip
     return plan_view(conn, pid)
 
 
