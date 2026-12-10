@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ringfence import __version__, a2a_server, agents, channels, reports, scenario, telegram_bot, treatment  # noqa: F401 (agents registers inbound handlers)
 from ringfence.api import router
-from ringfence.config import REPO_ROOT, load_settings, public_deploy_problems
+from ringfence.config import REPO_ROOT, load_settings, public_deploy_problems, solver_workers, usable_cpus
 from ringfence.db import connect, migrate
 from ringfence.districts import router as districts_router
 from ringfence.field import router as field_router
@@ -130,6 +130,9 @@ def health() -> dict:
         "data": "SYNTHETIC - demo data only, no real patients",
         "integrations": settings.integrations(),
         "channels": channels.capabilities(),
+        "solver_workers": solver_workers(),
+        "cpu_count": os.cpu_count(),
+        "usable_cpus": round(usable_cpus(), 2),
         "time_utc": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
