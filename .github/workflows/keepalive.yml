@@ -1,0 +1,35 @@
+# Keep the hosted demo awake during a judging window, so a judge does not wait for a cold start.
+#
+# BEFORE ENABLING: check the host's free-tier hours. On Render's free plan, an instance that never
+# sleeps uses about 730 instance hours a month, and the free allowance is shared by all free services
+# on the account; going over it can suspend them until the next month (verify the current limits on
+# Render's pricing page). Only run this during the judging window, then disable
+# the workflow (Actions > keepalive > Disable workflow) or remove the cron below.
+#
+# Set the repository variable RINGFENCE_URL (Settings > Secrets and variables > Actions > Variables),
+# e.g. https://your-app.onrender.com, with no trailing slash. Without it every run is skipped.
+# GitHub may delay scheduled runs by several minutes under load, and pauses schedules in repositories
+# with no activity for 60 days.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # every 10 minutes (UTC)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ vars.RINGFENCE_URL != '' }}
+    steps:
+      - name: GET /health
+        env:
+          URL: ${{ vars.RINGFENCE_URL }}
+        run: |
+          # a cold start can take up to a minute, so allow 90 s before calling it a failure
+          curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
+            "${URL%/}/health" -o health.json
+          echo "health: $(head -c 300 health.json)"
