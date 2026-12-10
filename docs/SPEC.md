@@ -1,5 +1,7 @@
 # RingFence: SPEC (Layer 0)
 
+> **Historical spec from 1–3 Dec 2026.** The build differs: buildings come from OpenStreetMap (not Overture), the real-phone channel is Telegram (not WhatsApp), the demo scenario is "First cases in Munhava", and version 2 adds the Ring / Cluster / Grid choice and the supply check (`docs/IDEA.md`). For what is built and measured, read `README.md`, `docs/ARCHITECTURE.md` and `docs/RESULTS.md`.
+
 Status: draft for product-owner review · 3 Dec 2026
 Legend: **verify** = not yet confirmed by running it or by reading official docs
 
@@ -15,7 +17,7 @@ Legend: **verify** = not yet confirmed by running it or by reading official docs
    - Clinic staff, who report cases.
 5. **Scale of the problem:** 275,284 cholera/AWD cases in 28 countries to 30 Aug 2026 ([WHO WER 101(39)](https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39)).
 
-## 2. The one demo scenario: "Surge day in Munhava, Beira"
+## 2. The one demo scenario: "Surge day in Munhava, Beira" (renamed "First cases in Munhava" in the build)
 
 Everything is built around this story. Cases, people and teams are **synthetic (DEMO)**. Streets and buildings are **real open data**.
 
