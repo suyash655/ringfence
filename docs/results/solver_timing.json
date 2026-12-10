@@ -1,0 +1,280 @@
+{
+  "what": "Wall time of services.snapshot + services.solve (what POST /api/plans runs before simulate/save) on the demo scenario, time limit 20.0 s, at several CP-SAT worker counts.",
+  "machine": {
+    "cpu_count": 8,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.9"
+  },
+  "default_workers": 8,
+  "note": "MEASURED on this machine (a laptop), throwaway database, MOCK-LLM (no model call in this path). Real OSM buildings, DEMO teams and DEMO cases. Not a cloud benchmark: a 0.1-CPU host will be slower; measure it with --url. 'infeasible' means the solver proved the rules cannot all be met and returned repair options; wall time then includes that proof.",
+  "scenarios": {
+    "demo_default_rules": {
+      "rules": {
+        "index_day1": true,
+        "floor_pct_by_day2": 0.3
+      },
+      "rings": 3,
+      "teams": 4,
+      "targets": 796
+    },
+    "demo_after_lower_floor_repair": {
+      "rules": {
+        "index_day1": true,
+        "floor_pct_by_day2": 0.14
+      },
+      "rings": 3,
+      "teams": 4,
+      "targets": 796
+    }
+  },
+  "summary": [
+    {
+      "scenario": "demo_default_rules",
+      "workers": 1,
+      "runs": 3,
+      "wall_s_median": 2.09,
+      "wall_s_min": 1.87,
+      "wall_s_max": 2.48,
+      "statuses": [
+        "infeasible (INFEASIBLE)"
+      ],
+      "checker_ok": [
+        "None"
+      ]
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 2,
+      "runs": 3,
+      "wall_s_median": 2.66,
+      "wall_s_min": 2.17,
+      "wall_s_max": 2.8,
+      "statuses": [
+        "infeasible (INFEASIBLE)"
+      ],
+      "checker_ok": [
+        "None"
+      ]
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 8,
+      "runs": 3,
+      "wall_s_median": 2.47,
+      "wall_s_min": 1.83,
+      "wall_s_max": 3.0,
+      "statuses": [
+        "infeasible (INFEASIBLE)"
+      ],
+      "checker_ok": [
+        "None"
+      ]
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 1,
+      "runs": 3,
+      "wall_s_median": 7.91,
+      "wall_s_min": 7.15,
+      "wall_s_max": 7.98,
+      "statuses": [
+        "OPTIMAL"
+      ],
+      "checker_ok": [
+        "True"
+      ]
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 2,
+      "runs": 3,
+      "wall_s_median": 8.24,
+      "wall_s_min": 7.37,
+      "wall_s_max": 8.3,
+      "statuses": [
+        "OPTIMAL"
+      ],
+      "checker_ok": [
+        "True"
+      ]
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 8,
+      "runs": 3,
+      "wall_s_median": 1.96,
+      "wall_s_min": 1.79,
+      "wall_s_max": 3.48,
+      "statuses": [
+        "OPTIMAL"
+      ],
+      "checker_ok": [
+        "True"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "demo_default_rules",
+      "workers": 1,
+      "run": 1,
+      "wall_s": 2.09,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 1,
+      "run": 2,
+      "wall_s": 1.87,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 1,
+      "run": 3,
+      "wall_s": 2.48,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 2,
+      "run": 1,
+      "wall_s": 2.8,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 2,
+      "run": 2,
+      "wall_s": 2.66,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 2,
+      "run": 3,
+      "wall_s": 2.17,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 8,
+      "run": 1,
+      "wall_s": 3.0,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 8,
+      "run": 2,
+      "wall_s": 2.47,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_default_rules",
+      "workers": 8,
+      "run": 3,
+      "wall_s": 1.83,
+      "status": "infeasible (INFEASIBLE)",
+      "checker_ok": null,
+      "repair_options": 3
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 1,
+      "run": 1,
+      "wall_s": 7.91,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 1,
+      "run": 2,
+      "wall_s": 7.15,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 1,
+      "run": 3,
+      "wall_s": 7.98,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 2,
+      "run": 1,
+      "wall_s": 8.24,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 2,
+      "run": 2,
+      "wall_s": 8.3,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 2,
+      "run": 3,
+      "wall_s": 7.37,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 8,
+      "run": 1,
+      "wall_s": 1.79,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 8,
+      "run": 2,
+      "wall_s": 3.48,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    },
+    {
+      "scenario": "demo_after_lower_floor_repair",
+      "workers": 8,
+      "run": 3,
+      "wall_s": 1.96,
+      "status": "OPTIMAL",
+      "checker_ok": true,
+      "repair_options": null
+    }
+  ]
+}
