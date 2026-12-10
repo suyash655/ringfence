@@ -15,6 +15,7 @@ import re
 
 from ringfence.agents.schema import to_gemini
 from ringfence.clients import gemini
+from ringfence.privacy import redact
 
 MOCK_MODEL = "MOCK-LLM (rule-based, not an LLM)"
 
@@ -35,10 +36,19 @@ def model_label() -> str:
 def complete_json(task: str, system: str, user: str, schema: dict, payload: dict) -> tuple[dict, dict]:
     """Returns (output, usage). `payload` is the structured input the mock reads; the real model
     reads `user` (the same payload rendered into the prompt)."""
+    # Every model call passes here: names and phone numbers are removed from the prompt text first
+    # (privacy.redact). The rule-based mock reads `payload` and never leaves this process.
+    user, n_redacted = redact(user)
     m = mode()
     if m == "mock":
-        return MOCKS[task](payload), {"tokens_in": 0, "tokens_out": 0, "model": MOCK_MODEL}
-    return gemini.generate_json(system, user, to_gemini(schema), mode=m)
+        return MOCKS[task](payload), {
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "model": MOCK_MODEL,
+            "redactions": n_redacted,
+        }
+    out, usage = gemini.generate_json(system, user, to_gemini(schema), mode=m)
+    return out, {**usage, "redactions": n_redacted}
 
 
 # ---- MOCK-LLM rule sets ---------------------------------------------------------------------------
