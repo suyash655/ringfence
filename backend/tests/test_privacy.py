@@ -156,3 +156,26 @@ def test_names_inside_place_names_are_kept():
 
     assert redact("Mama Lucy Kibaki Hospital")[1] == 0
     assert redact("near Dona Ana school")[1] == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "case reported on 20261208 in Munhava",
+        "OSM 123456789 is the house",
+        "building #4455667 near the market",
+        "node: 98765432101 by the well",
+        "ref 1234567890123456789 for the batch",
+    ],
+)
+def test_ids_and_compact_dates_are_not_phones(text):
+    assert redact(text) == (text, 0)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["my number 841234567", "case 3, call 841234567", "ring +258 84 123 4567 now", "id is 84-123-4567"],
+)
+def test_phones_still_removed_next_to_the_new_exceptions(text):
+    out, n = redact(text)
+    assert "[PHONE]" in out and n == 1

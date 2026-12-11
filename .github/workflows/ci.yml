@@ -27,6 +27,7 @@ jobs:
           RINGFENCE_OUTBOX: "0"
         # Failing test names are also printed as annotations, which anyone can read on the run page.
         run: |
+          set -o pipefail  # without it the step takes tee's exit code and failing tests would pass
           uv run pytest -q -rfE 2>&1 | tee pytest.out || {
             grep -E "^(FAILED|ERROR) " pytest.out | cut -c1-900 | sed 's/^/::error title=pytest::/'
             exit 1
