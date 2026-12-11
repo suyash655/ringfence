@@ -116,6 +116,7 @@ def list_plans(status: str | None = None, pg=Depends(page), db=Depends(get_db), 
 class PlanRequest(BaseModel):
     time_limit_s: float = Field(default=20.0, ge=0.5, le=60)
     floor_pct_by_day2: float | None = Field(default=None, ge=0, le=1)
+    shape: Literal["ring", "cluster"] = "ring"
 
 
 @router.post("/plans", status_code=201)
@@ -123,7 +124,7 @@ def create_plan(body: PlanRequest, db=Depends(get_db), user=Depends(current_user
     """Deterministic planning (no LLM): solve, check, simulate, save. The agent version with
     the Repair loop is POST /api/agents/planner."""
     rules = {"floor_pct_by_day2": body.floor_pct_by_day2} if body.floor_pct_by_day2 is not None else None
-    snap = services.snapshot(db, user["district_id"], rules)
+    snap = services.snapshot(db, user["district_id"], rules, shape=body.shape)
     if not snap["targets"]:
         raise api_error(
             409, "nothing_to_plan", "no open targets: add a located case and build its ring first"
