@@ -279,7 +279,8 @@ function teamsTable(teams, plan) {
   if (plan && ["dispatched", "approved", "draft"].includes(plan.status)) {
     for (const a of plan.plan.assignments) if (a.day === 1) today[a.team_id] = { ring: a.ring_id, n: a.targets.length };
   }
-  const ringLabel = (id) => (S.rings || []).find((r) => r.id === id)?.label || "–";
+  const zones = plan?.plan?.zones || {};
+  const ringLabel = (id) => zones[id] ? `cluster ${zones[id].label}` : (S.rings || []).find((r) => r.id === id)?.label || "–";
   $("teams").innerHTML = `<table class="ledger"><thead><tr><th>Team</th><th>Day-1 ring</th><th class="n">Doors day 1</th><th class="n">Homes/day</th><th>Status</th><th>Phone app</th></tr></thead><tbody>` +
     teams.map((t) => `<tr><td class="id">${esc(t.name)}</td><td>${esc(today[t.id] ? ringLabel(today[t.id].ring) : "–")}</td><td class="n">${today[t.id]?.n ?? "–"}</td>
       <td class="n">${t.homes_per_day}</td><td><button data-team="${esc(t.id)}" data-active="${t.active}">${t.active ? "Active" : "Off duty"}</button></td>
@@ -438,7 +439,7 @@ function decision(plan) {
 
 function openPlan(plan) {
   const p = plan.plan;
-  const rl = (id) => (S.rings || []).find((r) => r.id === id)?.label || id;
+  const rl = (id) => p.zones?.[id] ? `cluster ${p.zones[id].label}` : (S.rings || []).find((r) => r.id === id)?.label || id;
   const tn = (id) => (S.teams || []).find((t) => t.id === id)?.name || id;
   const rows = p.assignments.map((a) => `<tr><td class="n">${a.day}</td><td>${esc(tn(a.team_id))}</td><td>${esc(rl(a.ring_id))}</td><td class="n">${a.targets.length}</td><td class="mono" style="font-size:11px">${a.targets.slice(0, 18).join(" ")}${a.targets.length > 18 ? " …" : ""}</td></tr>`).join("");
   const base = plan.checks?.baselines || {};

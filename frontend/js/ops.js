@@ -225,6 +225,21 @@ $("b-compare").addEventListener("click", async () => {
   finally { b.disabled = false; b.textContent = "Plan all three"; }
 });
 
+$("b-cluster-plan").addEventListener("click", async () => {
+  const b = $("b-cluster-plan"), msg = $("cluster-plan-msg");
+  b.disabled = true; b.textContent = "Planning…"; msg.textContent = "";
+  try {
+    const r = await post("/api/agents/planner", { time_limit_s: 20, shape: "cluster" });
+    const manual = (r.manual_options || []).map((o) => o.text || o.id).join("; ");
+    msg.innerHTML = r.action === "plan_ready"
+      ? `Cluster plan ready. <a href="/console.html">Approve and send it in the console</a>.`
+      : r.action === "escalated"
+        ? `No cluster plan meets the rules: ${esc(r.reason)}.${manual ? ` The officer's options: ${esc(manual)}.` : ""} <a href="/console.html">Details in the console</a>.`
+        : esc(r.error || r.action || r.status);
+  } catch (e) { msg.textContent = e.message; }
+  finally { b.disabled = false; b.textContent = "Make cluster plan"; }
+});
+
 // ---- 3D map ------------------------------------------------------------------------------------
 
 let deckgl = null, layersBase = [], rings = [], teams = [], orbit = !REDUCED;
