@@ -79,6 +79,10 @@ _TITLE = re.compile(
 )
 _PHONE = re.compile(r"(?<![\w.])\+?\d[\d \-]{5,}\d(?!\w|\.\d)")
 _DATE = re.compile(r"^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}-\d{1,2}-\d{2,4}$")
+# A compact date (20261208) and a number labelled as an ID ("OSM 123456789", "building #4455667") are
+# not phone numbers. Only a bare digit run is let through this way: "+" or spaces/dashes still mean phone.
+_COMPACT_DATE = re.compile(r"^(19|20)\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$")
+_ID_BEFORE = re.compile(r"(?i)\b(?:osm|id|node|way|relation|building|bldg|case|ref|no\.?)\s*[#:=]?\s*$|#\s*$")
 
 
 def _leading_name_len(name: str) -> int:
@@ -104,8 +108,11 @@ def redact(text: str) -> tuple[str, int]:
     def phone(m: re.Match) -> str:
         nonlocal n
         s = m.group(0)
-        if sum(c.isdigit() for c in s) < 7 or _DATE.match(s):
-            return s
+        digits = sum(c.isdigit() for c in s)
+        if digits < 7 or digits > 15 or _DATE.match(s) or _COMPACT_DATE.match(s):
+            return s  # too short or too long for a phone number (E.164 is at most 15 digits), or a date
+        if s.isdigit() and _ID_BEFORE.search(m.string[max(0, m.start() - 20) : m.start()]):
+            return s  # a labelled ID such as an OSM building id
         n += 1
         return PHONE
 
