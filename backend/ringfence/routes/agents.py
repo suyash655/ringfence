@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -26,6 +27,7 @@ class IntakeIn(BaseModel):
 
 class AgentPlanIn(BaseModel):
     time_limit_s: float = Field(default=20.0, ge=0.5, le=60)
+    shape: Literal["ring", "cluster"] = "ring"
 
 
 @router.get("/guardrails/summary")
@@ -80,7 +82,9 @@ def agent_intake(body: IntakeIn, db=Depends(get_db), user=Depends(current_user))
 def agent_planner(body: AgentPlanIn, db=Depends(get_db), user=Depends(current_user)):
     from ringfence.agents import run_planner
 
-    return run_planner(db, user["district_id"], trigger="web", time_limit_s=body.time_limit_s)
+    return run_planner(
+        db, user["district_id"], trigger="web", time_limit_s=body.time_limit_s, shape=body.shape
+    )
 
 
 @router.post("/agents/coordinator", status_code=201)
