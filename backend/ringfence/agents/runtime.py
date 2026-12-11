@@ -182,6 +182,9 @@ class Run:
             )
             self.llm_calls += 1
             out, usage = llm.complete_json(task, system, u, schema, payload)
+            if usage.get("redactions"):
+                self.step("observe", f"privacy: {usage['redactions']} name/phone redaction(s) before model:{task}",
+                          {"redactions": usage["redactions"]})  # fmt: skip
             self.tokens_in += usage.get("tokens_in", 0)
             self.tokens_out += usage.get("tokens_out", 0)
             self.conn.execute(

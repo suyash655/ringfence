@@ -110,8 +110,11 @@ measured live token costs.
 ### Phones and privacy?
 Phone numbers are stored only as salted hashes. E-mails and phone numbers in messages are redacted
 before storage, including messages blocked for size or rate (fixed 2026-12-05; before that, the first
-200 characters of a blocked message were stored unredacted). Names written in a message are **not**
-removed. What is kept about a household, and for how long, is listed in `docs/LIMITATIONS.md`.
+200 characters of a blocked message were stored unredacted). Before any text goes to a language model, names introduced by common phrases ("my name is…", "Dona…",
+"je m'appelle…") and phone numbers are replaced with [NAME] and [PHONE] (`backend/ringfence/privacy.py`).
+This is pattern-based, so it can miss names, and the stored message text still keeps names. The free Gemini
+tier is for synthetic demo data only; a real deployment needs a paid tier with no training on data, or a
+self-hosted model. What is kept about a household, and for how long, is listed in `docs/LIMITATIONS.md`.
 WhatsApp was refused by the Twilio trial, so no real WhatsApp message is sent in this build. With `RINGFENCE_PUBLIC_DEPLOY=1`, a shared deployment refuses to start with demo secrets.
 
 ### Why would an officer trust the plan?
@@ -131,19 +134,42 @@ including a real offline reload in headless Edge; not yet on a real phone). Plai
 this build, and USSD is design-only. → `docs/FIELD_APP.md`
 
 ### Who would use it, and is late response really a software problem?
-District surveillance officers who run case-area targeted interventions (CATI). Partly, no.
+District surveillance officers who run case-area targeted interventions (CATI). Only partly.
 A 2025 review of 18 CATI responses (Dunoyer, Ratnayake et al., *PLOS NTD*) found late activation
-in 8 of 18. Some of it was funding (1–2 months in Mozambique, Somalia and DRC), and software can't
-fix that. It also found **missing or incomplete addresses, kit stockouts and overloaded teams**,
-which are planning problems. RingFence works on those: a ring on real buildings even with a vague
-address, kits and hours as hard limits, and a fair split between teams. Speed matters: responding
-within 1 day instead of after more than 7 gave 76% fewer cases across 238 Haiti outbreaks (Michel et al., *eLife*
-2019). Sources are in the README, "Why this matters".
+in 8 of 18, caused by declarations, funding and contracts (1–2 months in Mozambique, Somalia and DRC),
+setup and lab rules. **Software cannot fix those, and RingFence does not claim to.** The same review
+found three problems that are planning work: homes hard to find from incomplete addresses (6 of 18),
+overwhelmed response capacity at high caseloads (6 of 18), and rings that could not be measured in
+metres. RingFence works on those. Speed still matters: responding within 1 day instead of after more
+than 7 was linked to 76% fewer cases across 238 Haiti outbreaks (Michel et al., *eLife* 2019,
+observational). Sources are in the README, "Why this matters".
+
+### The review says to use a grid, not rings, in dense urban surges. Why rings?
+We agree with the review, and RingFence follows it. The review gives three conditions: dense area,
+high caseload and overwhelmed capacity. RingFence measures all three as lights in the console and
+the operations room. Scattered cases get rings. Cases close together are planned as one cluster.
+When all three lights are red, RingFence recommends the grid approach and plans grid cells with the
+same solver and the same independent checker, so the officer sees the three shapes side by side
+before choosing. The thresholds are RingFence defaults, not official rules. → `docs/IDEA.md`,
+`backend/ringfence/strategy.py`
+
+### In Nigeria, teams reached 94% of homes but only 44% got full supplies. What does RingFence change?
+It cannot create kits. What it changes is **when** the shortage is seen. Every plan counts kits door
+by door, so a home is only planned with its kit. The supply check shows "homes teams can visit" next
+to "homes with a full kit", and writes the resupply request (kits short for the day-2 target and for
+all open homes) before teams leave, not at the door.
+
+### Reveal already does footprint microplanning in Mozambique. Why not a Reveal module?
+That is a good path, and RingFence is built for it. Reveal, Go.Data, Mergin and Kobo do maps, forms
+and field tasks. We did not find, in their public documentation, a solver that splits team-days and
+kits, a proof when the rules cannot be met, a choice between ring, cluster and grid, or approval bound
+to the exact plan. "Not found" is not proof that they are missing. The planner, proof and checker sit
+behind the A2A and inbound seams, so they could be called by another platform. Comparison table:
+`docs/IDEA.md`.
 
 ### What would you do next?
 1. Run the intake eval against a real model, with messages written by people other than us.
 2. Interview district officers to test our assumptions: what they do today and their SOP numbers.
 3. Connect one real SMS gateway in a sandbox.
 4. Add idempotency keys to the officer's state-changing requests (the field app already has them), and try the field app on real phones over HTTPS.
-5. Import a district's Excel line list (today cases come in one message at a time).
-6. Pilot on historical de-identified line lists, with partners, and have a clinician review the SICK advice text.
+5. Pilot on historical de-identified line lists, with partners, and have a clinician review the SICK advice text.

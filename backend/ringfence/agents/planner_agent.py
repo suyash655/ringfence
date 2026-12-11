@@ -114,7 +114,11 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
 
         evaluation = run.tool("evaluate", {"runs": "sim"}, lambda: services.evaluate(snap, solved))
         if evaluation["veto"]["vetoed"]:
-            run.step("observe", "Simulator VETO: plan worse than the SOP split", evaluation["veto"])
+            run.step(
+                "observe",
+                "Simulator WARNING (not a veto): plan scored worse than the SOP split; the officer still decides",
+                evaluation["veto"],
+            )
         cp["repairs"] = repairs
         if proof and repairs:
             cp["proof"] = proof

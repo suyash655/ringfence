@@ -301,3 +301,31 @@ body.console .proof-row.clash .mono:first-child { color: var(--signal, #E4570B);
    fixed height and no-wrap here, or long steps spill sideways out of the dialog. */
 body.console ol.steps { height: auto; display: block; white-space: normal; padding: 0 0 0 4px; background: none; border: 0; overflow: visible; }
 body.console ol.steps li { white-space: normal; overflow-wrap: anywhere; }
+
+/* AI chip in the top bar, and the Runs tab: badges per run, expandable step trace */
+body.console .ai-chip { color: #1F5E3B; background: #E3EFE7; font-family: var(--font-data); font-size: 11.5px; }
+body.console .ai-chip.mock { color: #7A5A00; background: #F6EDD3; }
+@media (max-width: 900px) { body.console .topbar .ai-chip { display: none; } }
+body.console .shape-chip { font-family: var(--font-data); font-size: 11.5px; text-transform: uppercase; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--ink); text-decoration: none; }
+body.console .shape-chip.grid { background: var(--ink); color: var(--paper); }
+@media (max-width: 900px) { body.console .topbar .shape-chip { display: none; } }
+body.console .run-badge { white-space: nowrap; }
+body.console .run-help { font-size: 12.5px; margin: 0 0 6px; }
+body.console .ledger.runs tr[aria-expanded="true"] td { background: #F4F2EC; }
+body.console .trace-row > td { background: var(--card); padding: 8px 10px 12px; }
+body.console .trace p { margin: 0 0 6px; }
+body.console .trace-model, body.console .trace-args { font-size: 11.5px; word-break: break-word; }
+body.console .trace-detail { font-size: 12.5px; }
+body.console .trace-guard { margin: 4px 0 8px; padding-left: 18px; font-size: 12.5px; }
+body.console .trace-guard li { margin: 3px 0; }
+body.console .ledger.runs { table-layout: fixed; width: 100%; }
+body.console .ledger.runs th:nth-child(1) { width: 64px; }
+body.console .ledger.runs th:nth-child(3) { width: 84px; }
+body.console .ledger.runs th:nth-child(4) { width: 48px; }
+body.console .ledger.runs .run-badge { margin-top: 3px; }
+body.console .trace { overflow-wrap: anywhere; }
+body.console .trace-steps { list-style: none; padding: 0; margin: 8px 0; }
+body.console .trace-steps li { display: grid; grid-template-columns: 22px 70px 1fr; gap: 6px; padding: 5px 0; border-bottom: var(--hair); font: 400 12px/1.45 var(--font-data); }
+body.console .trace-steps .k-guardrail, body.console .trace-steps .k-error { color: var(--signal); font-weight: 600; }
+body.console .trace-steps .k-decide { font-weight: 600; }

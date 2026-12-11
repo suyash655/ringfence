@@ -120,7 +120,7 @@ content**. It does four things:
 
 ## Not verified / limits
 
-- **No real Gemini run.** The coordinator was only run on the MOCK-LLM keyword policy. The Gemini path uses the same JSON client as the other agents, which has not been run live either (no key).
+- **Only the intake agent has run on a real model.** Intake ran live on Gemini on 4 and 6 Dec 2026 (`docs/RESULTS.md`). The coordinator, planner and follow-up agents have only run on the labelled MOCK-LLM policy; they use the same JSON client, so the call path is the one intake exercised, but their prompts have no live results yet.
 - **A2A interop was tested with the official Python SDK only.** It was not tried with other A2A clients, such as a JS or Go SDK, Google ADK agents or the A2A Inspector.
 - **Not built:**
   - streaming (SSE);

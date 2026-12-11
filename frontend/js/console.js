@@ -51,6 +51,7 @@ async function act(label, fn) {
 }
 
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+const SYNTH = "Synthetic demo. Do not type real names or health data.";
 const state = (node, text, err = false) => (node.innerHTML = `<div class="state${err ? " err" : ""}">${esc(text)}</div>`);
 
 // ---------- login ---------------------------------------------------------------------------------
@@ -346,7 +347,7 @@ function decision(plan) {
   const checks = `<div class="checks">
       <span>${["OPTIMAL", "FEASIBLE"].includes(plan.solver_status) ? "✓" : "✗"} solver ${esc(plan.solver_status)}</span>
       <span class="${c.checker?.ok ? "" : "bad"}">${c.checker?.ok ? "✓" : "✗"} independent checker</span>
-      <span class="${c.veto?.vetoed ? "bad" : ""}">${c.veto ? (c.veto.vetoed ? "✗" : "✓") : "–"} simulator (SIMULATED)</span>
+      <span class="${c.veto?.vetoed ? "bad" : ""}">${c.veto ? (c.veto.vetoed ? "⚠" : "✓") : "–"} simulator (SIMULATED${c.veto?.vetoed ? ", warning only" : ""})</span>
       <span>✓ kits ${p.kits_used ?? "–"} / ${c.kits_available ?? "–"}</span></div>`;
   const head = `<div class="label">${plan.status === "draft" ? "Decision needed" : esc(plan.status)} · plan <span class="mono">${esc(plan.digest.slice(0, 8))}</span></div>`;
   if (plan.status === "infeasible") {
@@ -410,7 +411,9 @@ function decision(plan) {
     const { best, legend } = proofParts(pr, day, target);
     why = `<details class="proof-why" open><summary><b>Why the rule changed:</b> the solver proved the original rules impossible: ${line}.</summary>${best}${legend}</details>`;
   }
-  box.innerHTML = head + `<h2>${esc(title)}</h2>` + bullets + why + relaxed + checks + actions;
+  const sw = p.sim_warning;
+  const simWarn = sw ? `<div class="relaxed sim-warning" role="alert"><b class="signal">SIMULATOR WARNING (not a veto):</b> ${esc(sw.message)}<br><span class="muted">Toy model: about ${esc(sw.chosen)} cases with this plan vs ${esc(sw.reference)} with the standard split (difference ${esc(sw.difference)}, warning threshold ${esc(sw.threshold)}).</span></div>` : "";
+  box.innerHTML = head + `<h2>${esc(title)}</h2>` + bullets + why + relaxed + simWarn + checks + actions;
   RF.replay(box, "enter");
   if ($("d-find-code")) $("d-find-code").onclick = (e) => {
     e.preventDefault();
@@ -479,10 +482,42 @@ function agentLog(runs, ledger) {
   $("tab-log").querySelectorAll("[data-run]").forEach((n) => (n.onclick = () => openRun(n.dataset.run)));
 }
 
-function runHistory(runs) {
-  $("tab-runs").innerHTML = `<table class="ledger"><thead><tr><th>Started</th><th>Agent</th><th>Status</th><th>Model</th><th class="n">Steps</th><th class="n">Tokens</th></tr></thead><tbody>` +
-    runs.map((r) => `<tr data-run="${esc(r.id)}" style="cursor:pointer"><td class="mono">${hhmm(r.started_at)}</td><td>${esc(r.agent)}</td><td>${esc(r.status)}</td><td class="mono" style="font-size:11px">${esc(r.model)}</td><td class="n">${r.steps}</td><td class="n">${r.tokens_in + r.tokens_out}</td></tr>`).join("") + `</tbody></table>`;
-  $("tab-runs").querySelectorAll("[data-run]").forEach((n) => (n.onclick = () => openRun(n.dataset.run)));
+const BADGE_CLASS = { live: "done", fallback: "sig", mock: "warn", replay: "warn", none: "" };
+const badgeTag = (b) => `<span class="tag run-badge ${BADGE_CLASS[b.kind] || ""}" title="${esc(b.detail)}">${esc(b.text)}</span>`;
+
+async function runHistory() {
+  // the Runs tab loads its own list, so each row carries the live / mock / fell-back badge
+  const runs = (await api("/api/agents/runs?limit=40")).items;
+  if (!runs.length) return state($("tab-runs"), "No agent runs yet.");
+  $("tab-runs").innerHTML = `<p class="muted run-help">Click a run to see every step it took, in order.</p><table class="ledger runs"><thead><tr><th>Started</th><th>Agent · model</th><th>Status</th><th class="n">Steps</th></tr></thead><tbody>` +
+    runs.map((r) => `<tr data-run="${esc(r.id)}" tabindex="0" aria-expanded="false" style="cursor:pointer" title="${r.tokens_in + r.tokens_out} tokens"><td class="mono">${hhmm(r.started_at)}</td><td>${esc(r.agent)}<br>${badgeTag(r.badge)}</td><td>${esc(r.status)}</td><td class="n">${r.steps}</td></tr>`).join("") + `</tbody></table>`;
+  $("tab-runs").querySelectorAll("tr[data-run]").forEach((n) => {
+    const toggle = () => toggleTrace(n);
+    n.onclick = toggle;
+    n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  });
+}
+
+async function toggleTrace(tr) {
+  const next = tr.nextElementSibling;
+  if (next?.classList.contains("trace-row")) { next.remove(); tr.setAttribute("aria-expanded", "false"); return; }
+  const row = document.createElement("tr");
+  row.className = "trace-row";
+  row.innerHTML = `<td colspan="4"><div class="state">Loading steps…</div></td>`;
+  tr.after(row);
+  tr.setAttribute("aria-expanded", "true");
+  try {
+    const t = await api(`/api/agents/runs/${encodeURIComponent(tr.dataset.run)}/trace`);
+    row.firstElementChild.innerHTML = `<div class="trace">
+      <p>${badgeTag(t.badge)} <span class="mono trace-model">${esc(t.model || "–")} · prompt ${esc(t.prompt_version || "–")} · ${esc(t.trigger)}</span></p>
+      <p class="muted trace-detail">${esc(t.badge.detail)}${t.error ? ` · <span class="signal">${esc(t.error)}</span>` : ""}</p>
+      <ol class="trace-steps">${t.steps_detail.map((s) => `<li><span class="muted">${s.idx}</span><span class="k-${esc(s.kind)}">${esc(s.kind)}</span><span>${s.tool
+        ? `<b>${esc(s.tool.tool)}</b> <span class="mono trace-args">${esc(s.tool.args_short)}</span> <span class="muted">${s.tool.ok ? "ok" : "ERROR"} · ${s.tool.ms} ms${s.tool.error ? " · " + esc(s.tool.error) : ""}</span>`
+        : esc(s.summary)}</span></li>`).join("")}</ol>
+      ${t.guardrails.length ? `<p class="label">Guardrail events</p><ul class="trace-guard">${t.guardrails.map((g) => `<li><span class="tag ${g.action === "blocked" || g.action === "rate_limited" ? "sig" : "warn"}">${esc(g.action)}</span> ${esc(g.rule)}: ${esc(g.detail)}</li>`).join("")}</ul>` : ""}
+      <button type="button" class="trace-open">Open full run with tool results</button></div>`;
+    row.querySelector(".trace-open").onclick = () => openRun(tr.dataset.run);
+  } catch (e) { row.firstElementChild.innerHTML = `<div class="state err">Could not load steps: ${esc(e.message)}</div>`; }
 }
 
 async function guardTab() {
@@ -624,7 +659,8 @@ async function refresh() {
     const key = plan ? `${plan.id}:${plan.status}` : "none";
     if (key !== S.decisionKey) { S.decisionKey = key; decision(plan); } // keep a half-typed code
     agentLog(runs.items, ledger.items);
-    runHistory(runs.items);
+    // refresh the Runs table only while it is open and no run is expanded (an open trace stays put)
+    if (!$("tab-runs").classList.contains("hidden") && !$("tab-runs").querySelector(".trace-row")) runHistory().catch(() => {});
     inbox(msgs.items);
   } catch (e) {
     if (e.message !== "login needed") toast("Refresh failed: " + e.message);
@@ -638,6 +674,7 @@ function tabs() {
     try {
       if (b.dataset.tab === "a2a") await a2aTab();
       if (b.dataset.tab === "guard") await guardTab();
+      if (b.dataset.tab === "runs") await runHistory();
       if (b.dataset.tab === "ledger") await ledgerTab();
     } catch (e) { state($("tab-" + b.dataset.tab), "Could not load: " + e.message, true); }
   }));
@@ -647,6 +684,7 @@ function modalReport() {
   const o = $("overlay");
   o.innerHTML = `<form class="modal" id="rep"><h2>Paste a case report</h2>
     <p class="muted">For a report that came by phone call or paper. The intake agent extracts the facts; it never invents a location. Third-party text gets the same guardrails as a message.</p>
+    <p class="synth-note">${SYNTH}</p>
     <textarea id="rep-text" maxlength="2000" required placeholder="Homem de 40 anos com fezes líquidas, casa nº 45 perto da escola"></textarea>
     <div class="row"><button type="button" id="rep-cancel">Cancel</button><button class="primary" type="submit">Extract case</button></div></form>`;
   o.classList.remove("hidden");
@@ -663,6 +701,51 @@ function modalReport() {
   };
 }
 
+// ---------- line-list import (CSV) ------------------------------------------------------------------
+// Rows go through the same rule checks as a typed case (district bounds, geocoder gate, duplicate
+// check). No model reads the file. Report text is escaped: it echoes outside data.
+function modalImport() {
+  const o = $("overlay");
+  o.innerHTML = `<form class="modal wide" id="imp"><h2>Import line list</h2>
+    <p class="muted">A CSV with columns <code>reported_date, location_text, lat, lon, age, sex, notes</code> (other columns ignored, at most 500 rows).
+    Rows with coordinates outside the district are rejected; vague places need a pin; probable duplicates are flagged. No rings are built.</p>
+    <p class="synth-note">${SYNTH} Sample: data/samples/linelist_synthetic_50.csv (SYNTHETIC).</p>
+    <input type="file" id="imp-file" accept=".csv,text/csv" required aria-label="CSV line list">
+    <div id="imp-out"></div>
+    <div class="row"><button type="button" id="imp-cancel">Close</button><button class="primary" type="submit">Import</button></div></form>`;
+  o.classList.remove("hidden");
+  $("imp-cancel").onclick = () => o.classList.add("hidden");
+  $("imp").onsubmit = (e) => {
+    e.preventDefault();
+    const f = $("imp-file").files[0];
+    if (!f) return toast("Choose a .csv file first");
+    if (!/\.csv$/i.test(f.name)) return toast("Only .csv files can be imported");
+    if (f.size > 512 * 1024) return toast("The file is larger than 512 KB; split it");
+    act("Importing line list", async () => {
+      const r = await api("/api/cases/import", { method: "POST", body: { csv: await f.text() } });
+      const t = r.totals;
+      const show = r.report.filter((x) => x.status !== "created");
+      $("imp-out").innerHTML = `<p><b>${r.rows}</b> rows: <b>${t.created}</b> located, <b>${t.needs_pin}</b> need a pin,
+        <b>${t.duplicate}</b> possible duplicates, <b>${t.rejected}</b> rejected.</p>` + (show.length ? `
+        <table class="ledger"><thead><tr><th>Row</th><th>Result</th><th>Case</th><th>Reason</th></tr></thead><tbody>` +
+        show.map((x) => `<tr><td class="n">${esc(String(x.row))}</td><td><span class="tag ${x.status === "rejected" ? "sig" : "warn"}">${esc(x.status.replace("_", " "))}</span></td>
+          <td>${esc(x.label || "–")}</td><td>${esc(x.reason || "")}</td></tr>`).join("") + "</tbody></table>" : "");
+      toast(`Line list: ${t.created} located, ${t.needs_pin} need a pin, ${t.duplicate} duplicates, ${t.rejected} rejected`, true);
+    });
+  };
+}
+
+// ---------- reset demo ------------------------------------------------------------------------------
+async function resetDemo() {
+  closePops();
+  const ok = window.confirm("Reset the demo? Every case, ring, plan, message and agent run is replaced by the starting DEMO state (2 staged cases). Everyone using this demo sees the reset. A backup of the old database is kept when the server can write one.");
+  if (!ok) return;
+  await act("Resetting the demo", async () => {
+    const r = await api("/api/demo/reset", { method: "POST" });
+    toast(`Demo reset · ${r.staged.length} staged cases`, true);
+  });
+}
+
 // ---------- coordinator agent ----------------------------------------------------------------------
 const COORD_EXAMPLES = [
   "Clinic phoned: boy 7 with watery diarrhoea and vomiting since last night, near the market. Make a plan for the teams.",
@@ -675,6 +758,7 @@ function modalCoordinator() {
   const o = $("overlay");
   o.innerHTML = `<form class="modal wide" id="co"><h2>Ask the coordinator</h2>
     <p class="muted">Say what you need in plain words. The coordinator agent chooses one audited tool at a time and hands work to the Intake and Planner agents. It cannot approve or dispatch: that stays with you.</p>
+    <p class="synth-note">${SYNTH}</p>
     <textarea id="co-text" maxlength="2000" required placeholder="e.g. A nurse called about two new cases… make a plan for today"></textarea>
     <div class="quick">${COORD_EXAMPLES.map((x, i) => `<button type="button" data-ex="${i}">${esc(x.length > 60 ? x.slice(0, 58) + "…" : x)}</button>`).join("")}</div>
     <div class="row"><button type="button" id="co-cancel">Close</button><button class="primary" type="submit" id="co-go">Run coordinator</button></div>
@@ -838,6 +922,11 @@ async function boot() {
     const family = String(ag.model || "AI").split(/[-\s·]/)[0]; // e.g. "gemini-2.5-flash" -> "Gemini"
     $("tb-sys-l").textContent = ag.llm_mode === "mock" ? "Mock AI" : `${family.charAt(0).toUpperCase()}${family.slice(1)} · ${ag.llm_mode}`;
     $("tb-sys-dot").className = "dot " + (ag.llm_mode === "mock" ? "mock" : "live");
+    $("tb-ai").textContent = ag.llm_mode === "mock" ? "AI: mock mode (no key)" : `AI: ${ag.llm_mode} (${ag.model})`;
+    $("tb-ai").classList.toggle("mock", ag.llm_mode === "mock");
+    $("tb-ai").title = ag.llm_mode === "mock" ? "No GEMINI_API_KEY: agents use a labelled rule-based stand-in, NOT a language model" : `Agents call ${ag.model}`;
+    $("btn-reset").classList.toggle("hidden", health.mode !== "demo");
+    $("btn-reset").onclick = resetDemo;
     // compact: one coloured square per channel; the name and status are in the tooltip and on /health.html
     $("tb-chan").innerHTML = `<span class="k">Channels</span>` + Object.entries(health.channels).map(([k, v]) =>
       `<span class="chan ${v.status.startsWith("LIVE") ? "live" : v.status === "SIMULATED" ? "sim" : "off"}" title="${esc(k)}: ${esc(v.status)}" aria-label="${esc(k)}: ${esc(v.status)}"><i></i></span>`).join("");
@@ -848,6 +937,7 @@ async function boot() {
     tabs();
     layout();
     $("btn-report").onclick = modalReport;
+    $("btn-import").onclick = modalImport;
     $("btn-coord").onclick = modalCoordinator;
     $("btn-plan").onclick = runPlanner;
     $("btn-next").onclick = () => act("Follow-up agent: next day", async () => {
@@ -1217,3 +1307,18 @@ async function policyPanel() {
 }
 
 boot();
+
+// Response shape chip (ring / cluster / grid, from the three lights). Details: /ops.html
+async function refreshShape() {
+  try {
+    const r = await fetch("/api/strategy", { credentials: "same-origin" });
+    if (!r.ok) return;
+    const a = await r.json();
+    const chip = document.getElementById("tb-shape");
+    chip.textContent = `Shape: ${a.mode} · ${a.red_lights}/3 red`;
+    chip.classList.toggle("grid", a.mode === "grid");
+    chip.title = `${a.reason} Supply: ${a.supply?.homes_without_kits ?? 0} reachable homes have no kit. Open the operations room for details.`;
+  } catch { /* chip is optional */ }
+}
+refreshShape();
+setInterval(refreshShape, 15000);

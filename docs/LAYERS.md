@@ -133,7 +133,7 @@
   - Per-service throttle and response validation.
   - Errors use a single type, `ExternalAPIError`.
 - `clients/gemini.py`: `generateContent` with JSON output and a response schema. The key goes in the `x-goog-api-key` header, never in the URL. Token usage is returned. The model comes from `GEMINI_MODEL`.
-  - **The live path is UNVERIFIED (no key in this build): verify it.**
+  - **Verified live on 4 and 6 Dec 2026** through the intake agent (`docs/RESULTS.md`). The other agents use the same client but have no live results yet.
 - `clients/osm.py`: Nominatim search (throttled to 1 request/s) and Overpass buildings (tiled, with a mirror fallback).
 - `clients/twilio.py`: WhatsApp. It refuses any number except the allow-listed `TWILIO_OFFICER_TO`.
 - `.env.example`: now lists every variable the code reads.
@@ -196,7 +196,7 @@
   | Intake (Portuguese, area-only location) | `needs_pin`, sender asked for the exact home. 0.02 s |
 - **Intake eval, MOCK-LLM: 16/16.** This is **in-sample**: I wrote the cases and the mock rules together, so it says nothing about real messages. A Gemini run needs a key: `RINGFENCE_LLM=live uv run python scripts/eval_intake.py`.
 
-**Problem found and fixed:** the planner offered "extend the deadline" when the shortage was **kits**. More days cannot create kits. Found by the agent test on the synthetic grid. Repair options now follow the rule actually in force (day 2 or day 3), and a later deadline is only offered for a capacity shortage. A regression test was added.
+**Problem found and fixed:** the planner offered "extend the deadline" when the shortage was **kits**. More days cannot create kits. Found by the agent test on the synthetic grid. Repair options now follow the rule actually in force (day 2 or day 3), and a later deadline is only offered for a capacity shortage. A regression test was added. Since 10 Dec 2026 the simulator result is a **warning** shown to the officer, not a veto.
 
 **Not verified:** any real language model (no Gemini key). The live path is written to the documented REST API; verify it.
 
@@ -378,7 +378,7 @@ The SICK → reopen fix was re-checked over HTTP on real buildings.
 
 **Two real bugs found by recording it, both fixed:**
 1. **Planner vs checker capacity mismatch.** Equirectangular vs haversine travel distance rounded differently at a boundary (14 vs 13 households). The checker caught it and rejected the plan. Both now use great-circle distance; a regression test covers 20,000 random positions and fails on the old code.
-2. **The 8–10 s solver limit was too short for a real 3-ring case.** CP-SAT stopped 18% from optimal, and the simulator vetoed the plan, so nothing reached the officer. With 13.6 s it is proven optimal and not vetoed. The default is now 20 s (console, agents, API; API max 60).
+2. **The 8–10 s solver limit was too short for a real 3-ring case.** CP-SAT stopped 18% from optimal, and the simulator vetoed the plan, so nothing reached the officer (since 10 Dec the simulator only warns; it no longer blocks a plan). With 13.6 s it is proven optimal and not vetoed. The default is now 20 s (console, agents, API; API max 60).
 
 **Re-measured** with the new limit: `docs/RESULTS.md` §3–4 (both runs kept; variance between them is large).
 - `pytest`: **76 passed**.
