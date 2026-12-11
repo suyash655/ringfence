@@ -33,7 +33,7 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 
 **What to look at first (2 minutes)**
 - **Not an LLM wrapper.** The model reads messy messages into typed cases and explains checked numbers. A CP-SAT solver makes the plan. When the rules cannot be met, it **proves which rings clash and gives the best target that can be reached today**, and an independent checker re-verifies every plan. The officer approves with a code bound to the plan's SHA-256 fingerprint. → `docs/ARCHITECTURE.md`
-- **Measured, not claimed.** 222 tests plus an 18-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); solver scaling to 12 rings; load test; 19/19 red-team attacks. → `docs/RESULTS.md`
+- **Measured, not claimed.** 236 tests plus an 18-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); solver scaling to 12 rings; load test; 19/19 red-team attacks. → `docs/RESULTS.md`
 - **Honest limits.** Synthetic cases on real buildings; 150 m and the day-2 target are RingFence defaults, not official rules; no real user has tried it yet; the Ring / Cluster / Grid thresholds are our defaults, and grid plans are shown and checked but not yet dispatched cell by cell. → `docs/LIMITATIONS.md`
 - **Who it is for.** A district health officer handling the first scattered cases of an outbreak.
 
@@ -50,7 +50,7 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 | API routes | **80+** (7 added in version 2) |
 | Outside services | **4** (Gemini, OpenStreetMap, Telegram, Twilio), each with a labelled mock |
 | Languages | **English by default**; Portuguese, French, Spanish or Swahili with one switch (System menu). Team replies are understood in all 5. Translations are RingFence's own, not native-reviewed |
-| Tests | **222** automated + **18**-step browser check + **19/19** red-team attacks defended |
+| Tests | **236** automated + **18**-step browser check + **19/19** red-team attacks defended |
 | Live model accuracy | Gemini intake **35/36** on held-out cases written after the prompt was frozen (4 more not scored: Gemini API errors); 15/16 on the original in-sample set |
 
 **Agent design patterns used**
@@ -115,7 +115,7 @@ More detail, including who decides what (LLM vs solver vs human): [docs/ARCHITEC
 - **Frontend:** plain HTML/CSS/JS, no build step; the phone app is an offline PWA
 - **Maps and data:** OpenStreetMap buildings (cached), Esri World Imagery tiles for the satellite view
 - **Messaging:** Telegram bot (free), Twilio WhatsApp sandbox (optional)
-- **Quality:** pytest (222 tests), Playwright browser check (18 steps), Ruff, pre-commit, GitHub Actions CI
+- **Quality:** pytest (236 tests), Playwright browser check (18 steps), Ruff, pre-commit, GitHub Actions CI
 
 ## Quick start (fresh clone, about 2 minutes; see the timing in `docs/LAYERS.md`)
 
