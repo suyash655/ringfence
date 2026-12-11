@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/ops.css?v=20261210a">
+<link rel="stylesheet" href="css/ops.css?v=20261211a">
 <!-- 3D map: deck.gl (MIT, vis.gl). Needs internet; without it the page says so and the numbers still work. -->
 <script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js" defer></script>
-<script src="js/ops.js?v=20261210a" defer></script>
+<script src="js/ops.js?v=20261211a" defer></script>
 </head>
 <body>
 <header class="ops-bar">
@@ -90,7 +90,9 @@
     </div>
     <div class="shape-compare">
       <div class="panel-head"><span class="label">Same teams, same kits, three shapes</span>
-        <button id="b-compare" class="btn small">Plan all three</button></div>
+        <span><button id="b-compare" class="btn small">Plan all three</button>
+        <button id="b-cluster-plan" class="btn small" title="The planner agent plans close rings as one work area; the officer approves it in the console, then it is sent to teams">Make cluster plan</button></span></div>
+      <p id="cluster-plan-msg" class="label" role="status" aria-live="polite"></p>
       <table class="rings cmp">
         <thead><tr><th>Shape</th><th class="r">Zones</th><th class="r">Homes by day 2</th><th class="r">Homes planned</th><th class="r">Kits</th><th>Checker</th></tr></thead>
         <tbody id="cmp-rows"><tr><td colspan="6" class="muted">Press “Plan all three”: the solver plans each shape and the independent checker verifies it (about 10 s).</td></tr></tbody>
