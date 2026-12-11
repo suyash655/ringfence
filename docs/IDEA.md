@@ -40,7 +40,8 @@ RingFence watches three signals. They are the review's own three conditions.
 
 - **0 or 1 red: Ring.** One 150 m ring per case, as today.
 - **Rings overlap heavily: Cluster.** Cases close together (within 2 ring radii) are planned as one
-  zone, so teams are not split across rings that share streets.
+  zone, so teams are not split across rings that share streets. A cluster plan goes through the
+  same approval code and dispatch as a ring plan ("Make cluster plan" in the operations room).
 - **All 3 red: Grid.** RingFence recommends the grid approach, as the review advises. It divides the
   active area into 250 m cells, ranks the cells that contain recent cases, and plans team-days for the
   cells with **the same solver and the same independent checker** as rings.
