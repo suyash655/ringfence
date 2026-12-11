@@ -43,10 +43,15 @@ open http://127.0.0.1:8000
   This ran on Windows Python 3.13, **not** the `python:3.13-slim` Linux image, so a real `docker build` is still to do.
 - Compose publishes the port only on `127.0.0.1`. Put a TLS reverse proxy (Caddy or nginx) in front for anything public.
 
-## 3. Free live demo: Hugging Face Spaces (Docker) ⚠️ UNVERIFIED (needs your account)
+## 3. Alternative free host: Hugging Face Spaces (Docker) ⚠️ UNTESTED
 
-The rubric gives most weight to a live deployment. This is the $0 path. It needs the account owner,
-so it is **not done yet**. Facts about Hugging Face are *(verify)* against its current docs.
+**The live demo runs on Render** (free plan, `https://ringfence.onrender.com`). Render's free plan has 0.1 CPU and 512 MB, sleeps after 15 idle minutes, and loses files on restart. Hugging Face Spaces is kept here as an untested option; nobody has deployed it.
+
+**Render settings for version 2** (set in the Render dashboard → Environment; never commit values):
+- `RINGFENCE_SOLVER_WORKERS=1`: the free plan has 0.1 CPU. Since 10 Dec the default also reads the container's CPU quota, so it should pick 1 by itself; `/health` shows `solver_workers` and `usable_cpus` to check.
+- `GEMINI_API_KEY`: a free-tier key, pasted by the account owner. The daily per-district call cap stays on. Free-tier terms rule out real personal data: the site is synthetic-only, and redaction runs before every model call.
+- After deploying: `uv run python scripts/time_solver.py --url https://ringfence.onrender.com` and add the row to `docs/RESULTS.md` §8d.
+- Keep-awake for the judging window: set the repository variable `RINGFENCE_URL` to enable `.github/workflows/keepalive.yml`, check Render's free hours first, and turn it off after judging. Facts about Hugging Face are *(verify)* against its current docs.
 
 1. **Export the files** (takes the committed code only, so `.env` and databases can't leak):
    `uv run python scripts/export_hf_space.py ../ringfence-space`

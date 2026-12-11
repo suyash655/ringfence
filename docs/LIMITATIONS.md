@@ -8,7 +8,7 @@ for the layer where it came up.
 - **Live WhatsApp (Twilio): tried, refused.** On 2026-12-04 a real send was refused with Twilio error 21654 ("ContentSid Required"). This new trial account ("One Console" WhatsApp tryout, its own test number, join code `twilio-trial`) only sends Twilio's own fixed templates, and those have no variables. So it cannot carry RingFence's approval card. Joining the tryout did not change this. The console now shows WhatsApp as **FAILING** after a refused send, and **LIVE** only after Twilio accepts one; every officer message falls back to the simulated phone. Unverified: whether an upgraded (paid) account or a classic sandbox would allow free text.
 - **Telegram: connected, not yet proven end to end.** A real bot token is configured in `.env`, and the bot connects and receives messages. A full round trip on a real phone (a report becomes a case, a team gets its list, the officer approves from the phone) has not been recorded yet. The two-way channel passes 6 offline tests. See `docs/TELEGRAM.md`.
 - **USSD (Africa's Talking).** Design only: no adapter is built. The approval policy already refuses USSD approvals.
-- **Docker image and hosted deployment.** A real `docker build` has not been run on this machine (Docker is not installed). CI now has a `docker` job that builds the Linux image, starts it, and checks `/health` and the console page. It runs on the first push to GitHub, so until then the Linux build is untested. HF Spaces needs the owner's account.
+- **Docker image and hosted deployment.** A real `docker build` has not been run on this machine (Docker is not installed). CI has a `docker` job that builds the Linux image, starts it, and checks `/health` and the console page on GitHub. The live demo runs on Render's free plan; the Hugging Face Spaces path in `docs/DEPLOY.md` is an untested alternative.
 - **`setup.sh` / `run.sh`** were run in Git Bash on Windows (both pass), but not on Linux or macOS.
 
 ## Evidence gaps
@@ -32,8 +32,10 @@ for the layer where it came up.
 - **Code review: 10 defects fixed** (commit `2dfe3f3`, each with a regression test): a wrong-shape limits file no longer blanks the console; Run scenario never sends to real phones; "unknown" age matches in the duplicate rule; an OSM reload keeps clinic names the officer corrected; Telegram messages after /stop are handled; a link code for a deleted person is refused; re-pinning keeps the officer's "different person" decision; case pin and clinic placement cancel each other (Escape cancels both); CSV cells cannot start a spreadsheet formula; the scenario surfaces real errors.
 - **Blocked messages were stored unredacted** (too long or rate-limited: the first 200 characters, before phone and e-mail redaction). Fixed 2026-12-05 with a test.
 - **Defaults are RingFence's, not official guidance.** The 150 m radius is RingFence's default (published studies used 100-500 m; a Nigeria study used 150 m from the implementing organisations' SOP). The "30% by day 2" target, kits per home, day weights, 5 watch days and m² per household are demo assumptions. When the planner "proves the SOP impossible", it is these defaults that cannot be met.
-- **The simulator's output is a toy-model score**, labelled "not a forecast of cases". It is uncalibrated, and it can still stop a plan that scores worse than the SOP split from reaching the officer.
-- **Cases come in one at a time.** There is no import of a district's Excel line list. Today RingFence fits the first scattered cases best; line-list import is the first roadmap item.
+- **The simulator's output is a toy-model score**, labelled "not a forecast of cases". It is uncalibrated, so it no longer stops a plan. If it scores a plan clearly worse than the SOP split, the plan stays an approvable draft and carries a visible "simulator warning" in the console (also written to the server log); the officer decides.
+- **Line-list import is CSV only and untested with a real clinic's file.** `POST /api/cases/import` (console: "Import line list") runs each row through the same location and duplicate checks as a typed case; tested on a 50-row synthetic file (`docs/INTEGRATION.md`). Excel files must be saved as CSV first.
+- **DHIS2 export is a format only.** `GET /api/export/dhis2` writes events with placeholder UIDs; it has never been posted to a DHIS2 server.
+- **Ring / Cluster / Grid thresholds are RingFence defaults.** 2,500 buildings per km², 8 cases in 7 days and 250 m cells are not official rules. A grid or cluster plan is shown and checked, but dispatch to teams is still ring by ring.
 - **The daily report is an activity report**, in English, not a ministry situation-report template: no cases by area or sex, no CFR, no dates of death, no count of items handed out, no "responded within 48 h" indicator.
 - **No case classification.** A case is "suspected" from the report's words; there is no RDT or culture result field and no onset date.
 - **Approval on a real phone has not been recorded.** The officer's approval code reaches a phone only through Telegram. The bot is now connected, but this round trip has not been tried yet. In the demo the code arrives in the simulated inbox.
@@ -42,7 +44,7 @@ for the layer where it came up.
 ### What RingFence keeps about a household
 | Data | Where | Who sees it | How long |
 |---|---|---|---|
-| Report text (phones and e-mails redacted; **names not redacted**) | `events`, `messages`, `cases.description` | the officer (console) | until the database is reset or deleted: there is **no automatic deletion** |
+| Report text (phones and e-mails redacted; **names not redacted in storage**, pattern-redacted before any model call) | `events`, `messages`, `cases.description` | the officer (console) | until the database is reset or deleted: there is **no automatic deletion** |
 | The place described and the pin (a Telegram location is kept to ~0.1 m) | `cases` | officer; teams see the case home on their list | same |
 | Age band, death mentioned yes/no | `cases` | officer; daily report counts | same |
 | Each building's visit status (done, locked, **refused**, sick) | `targets` | officer; the team that visited | same |
@@ -56,7 +58,7 @@ Backups (`scripts/backup_db.py`) keep 14 copies, unencrypted. Data retention and
 - **Field app not tried on a real phone.** It was tested in headless Edge at phone size, including a real offline reload. Offline mode and GPS need HTTPS, except on localhost. See `docs/FIELD_APP.md`.
 - **One officer account, demo-grade login** (team leaders have per-team phone codes, hashed and revocable). Auth sits behind one swappable dependency (`current_user`), but real auth is not built.
 - **Judge mode lets anyone in the console "send as" any persona.** That is how the demo works. Real channels need verified webhooks.
-- **Personal names in messages are not redacted.** Names can't be detected reliably without a model.
+- **Names are redacted only on the way to the model, and only by pattern.** `privacy.py` replaces names after phrases like "my name is" or titles like "Dona", and phone numbers, before any model call. A name written without such a phrase can get through, and the stored message text keeps names. The free Gemini tier is for synthetic demo data only.
 - **Idempotency keys only on field-app reports and field cases** (and on channel messages, by external id). A retried officer POST can still repeat an action. Agent runs are one at a time per district, which limits the damage.
 - **Single worker, SQLite, one officer.** The officer can set up districts anywhere and switch between them, but works in one at a time; there is no per-district officer account and no Postgres.
 - **Any place in the world (see `docs/LOCATIONS.md`):**
@@ -66,9 +68,9 @@ Backups (`scripts/backup_db.py`) keep 14 copies, unencrypted. Data retention and
   - places with few mapped buildings in OpenStreetMap (fewer than 30 within 600 m) are refused rather than planned on thin data;
   - geocoding inside new districts calls Nominatim live (only Munhava has offline recordings).
 - **Rings cannot be edited or merged by hand.** Overlapping buildings go to the nearest ring automatically.
-- **Planner solver time limit 20 s.** From about 8 rings up it returns the best plan found, not a proven optimum. The checker still verifies it. A plan stopped too early can be vetoed by the simulator: that happened with 10 s (see RESULTS §3), so the limit was raised. If the solver finds no plan in time, RingFence uses the greedy plan, but only if the checker passes it, and labels it "greedy fallback". It does **not** call that case impossible: "impossible" is shown only when the solver proves it.
-- **CI not yet run on GitHub.** `.github/workflows/ci.yml` (lint, tests, Docker build and health check) is written but runs only once the repository is pushed.
-- **Coordinator agent: MOCK-LLM only.** Its Gemini path has not been run (no key), and the keyword policy is a stand-in, not a model.
+- **Planner solver time limit 20 s.** From about 8 rings up it returns the best plan found, not a proven optimum. The checker still verifies it. A plan stopped too early can score worse than the SOP split in the simulator: that happened with 10 s (see RESULTS §3), so the limit was raised. Such a plan now gets a simulator warning, not a veto. If the solver finds no plan in time, RingFence uses the greedy plan, but only if the checker passes it, and labels it "greedy fallback". It does **not** call that case impossible: "impossible" is shown only when the solver proves it.
+- **CI runs on GitHub.** `.github/workflows/ci.yml` (lint, tests, Docker build and health check) runs on pushes to the team repository; check its Actions tab for the latest result. This local copy does not record it.
+- **Coordinator, planner and follow-up agents: no live-model results yet.** A Gemini key exists locally and intake has run live; these three have only run on the labelled MOCK-LLM keyword policy, which is a stand-in, not a model.
 - **A2A:**
   - tested with the official Python `a2a-sdk` client only;
   - no streaming, push notifications, REST/gRPC bindings or signed card;

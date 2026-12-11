@@ -53,6 +53,44 @@ TOOLS = {"geocode", "create_case", "reply"}
 PRECISE_M = 250.0
 
 
+# A location that names no place ("at home", "em casa") must never become coordinates, even if a
+# geocoder returns a hit for the word (held-out case h-mix-04: the live model turned "home" into a place).
+_GENERIC = {
+    "home",
+    "house",
+    "my house",
+    "his house",
+    "her house",
+    "their house",
+    "at home",
+    "the house",
+    "casa",
+    "em casa",
+    "minha casa",
+    "a casa",
+    "maison",
+    "la maison",
+    "a la maison",
+    "à la maison",
+    "mi casa",
+    "en casa",
+    "nyumbani",
+    "here",
+    "aqui",
+    "ici",
+    "aquí",
+    "the village",
+    "town",
+    "the area",
+    "nearby",
+}
+
+
+def _generic_place(text: str | None) -> bool:
+    t = " ".join((text or "").lower().replace(".", " ").replace(",", " ").split())
+    return t in _GENERIC
+
+
 def extract(run: Run | None, text: str, lang: str = "en") -> dict:
     """The model step alone (used by the agent and by the eval script)."""
     system, _ = prompt("intake")
@@ -158,7 +196,11 @@ def run_intake(conn: sqlite3.Connection, district_id: str, text: str, *, event_i
                 + (f" box={loc.get('box_m')} m" if loc["found"] else ""),
                 loc,
             )
-        use = loc if loc and loc["found"] and loc["precise"] else None
+        use = (
+            loc
+            if loc and loc["found"] and loc["precise"] and not _generic_place(f["location_text"])
+            else None
+        )
         run.step(
             "decide",
             "Precise location inside district: create located case"

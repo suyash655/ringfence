@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingFence · operations room (DEMO)</title>
+<link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/ops.css?v=20261210a">
+<!-- 3D map: deck.gl (MIT, vis.gl). Needs internet; without it the page says so and the numbers still work. -->
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js" defer></script>
+<script src="js/ops.js?v=20261210a" defer></script>
+</head>
+<body>
+<header class="ops-bar">
+  <a class="brand" href="/" aria-label="RingFence home">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="4" fill="#E4570B"/></svg>RingFence</a>
+  <span class="ops-title">Operations room</span>
+  <span class="label" id="o-district">…</span>
+  <span class="sp"></span>
+  <span class="demo-tag" title="Cases, teams and messages are simulated. Buildings are real OpenStreetMap footprints.">DEMO DATA</span>
+  <span class="label">Day <b class="num" id="o-day">–</b></span>
+  <span class="label live"><span class="live-dot" aria-hidden="true"></span>Updated <span class="num" id="o-updated">–</span></span>
+  <a class="btn" href="/console.html">Open console →</a>
+</header>
+
+<main class="ops">
+  <section class="stage" aria-label="3D map of the district">
+    <div id="map3d" class="map3d"></div>
+    <div class="map-head">
+      <div class="label">Ring response · real buildings</div>
+      <div class="hero-num"><span class="num" id="h-homes">–</span><small>homes in <span id="h-rings">–</span> rings</small></div>
+      <div class="label">Household counts are estimates from footprint area</div>
+    </div>
+    <ul class="legend" aria-label="Map legend">
+      <li><i style="background:var(--signal)"></i>To visit</li>
+      <li><i style="background:var(--partial)"></i>Partly done</li>
+      <li><i style="background:var(--done)"></i>Protected</li>
+      <li><i class="hatch"></i>Locked / refused / sick</li>
+      <li><i style="background:#D8D1C0"></i>Outside rings</li>
+      <li><i class="cell"></i>Grid cell with cases</li>
+    </ul>
+    <div class="map-tools">
+      <button id="b-orbit" class="btn small" aria-pressed="true">Pause orbit</button>
+      <button id="b-flat" class="btn small">Top view</button>
+    </div>
+    <p class="credit">Buildings © OpenStreetMap contributors (ODbL) · 3D: deck.gl · Height = estimated homes</p>
+    <p id="map-msg" class="map-msg hidden"></p>
+  </section>
+
+  <aside class="ledger" aria-label="Key numbers">
+    <div class="cover">
+      <div class="label">Homes protected</div>
+      <div class="cover-row"><span class="big num" id="k-cov">–</span><span class="big-unit">%</span></div>
+      <div class="bar" role="progressbar" aria-label="Coverage" aria-valuemin="0" aria-valuemax="100" id="k-cov-bar"><span></span></div>
+      <div class="label"><span class="num" id="k-done">–</span> of <span class="num" id="k-hh">–</span> homes (EST)</div>
+    </div>
+    <dl class="kpis">
+      <div><dt class="label">Open cases</dt><dd class="num" id="k-cases">–</dd></div>
+      <div><dt class="label">Need a pin</dt><dd class="num" id="k-pin">–</dd></div>
+      <div><dt class="label">Hygiene kits left</dt><dd class="num" id="k-kits">–</dd></div>
+      <div><dt class="label">Teams out today</dt><dd class="num" id="k-teams">–</dd></div>
+      <div><dt class="label">Need a revisit</dt><dd class="num" id="k-revisit">–</dd></div>
+      <div><dt class="label">Last plan</dt><dd class="small-dd" id="k-plan">–</dd></div>
+    </dl>
+    <div class="clock">
+      <div class="label">Since first case</div>
+      <div class="num clock-num" id="k-since">–</div>
+      <div class="label" id="k-dispatch">–</div>
+    </div>
+    <div class="warns">
+      <div class="label">Warnings</div>
+      <ul id="k-warns"><li class="muted">–</li></ul>
+    </div>
+  </aside>
+
+  <section class="shape-panel" aria-label="Response shape">
+    <div class="shape-lights">
+      <div class="panel-head"><span class="label">Response shape · ring, cluster or grid</span></div>
+      <ol class="lights" id="s-lights"><li class="muted">–</li></ol>
+      <div class="shape-pick">
+        <div class="ladder" role="list" aria-label="Response ladder">
+          <span role="listitem" data-mode="ring">Ring</span><span role="listitem" data-mode="cluster">Cluster</span><span role="listitem" data-mode="grid">Grid</span>
+        </div>
+        <p id="s-reason" class="reason">–</p>
+        <p class="label" id="s-source">–</p>
+      </div>
+    </div>
+    <div class="shape-compare">
+      <div class="panel-head"><span class="label">Same teams, same kits, three shapes</span>
+        <button id="b-compare" class="btn small">Plan all three</button></div>
+      <table class="rings cmp">
+        <thead><tr><th>Shape</th><th class="r">Zones</th><th class="r">Homes by day 2</th><th class="r">Homes planned</th><th class="r">Kits</th><th>Checker</th></tr></thead>
+        <tbody id="cmp-rows"><tr><td colspan="6" class="muted">Press “Plan all three”: the solver plans each shape and the independent checker verifies it (about 10 s).</td></tr></tbody>
+      </table>
+    </div>
+    <div class="shape-supply">
+      <div class="panel-head"><span class="label">Supply check · before teams leave</span></div>
+      <div class="sup-row"><span class="label">Homes teams can visit</span><b class="num" id="su-visit">–</b></div>
+      <div class="sup-bar" aria-hidden="true"><span id="su-visit-bar"></span></div>
+      <div class="sup-row"><span class="label">With a full kit</span><b class="num" id="su-full">–</b></div>
+      <div class="sup-bar full" aria-hidden="true"><span id="su-full-bar"></span></div>
+      <p class="sup-gap" id="su-gap">–</p>
+      <p class="label" id="su-note">–</p>
+    </div>
+  </section>
+
+  <section class="curve-panel" aria-label="Response by day">
+    <div class="panel-head"><span class="label">Response by day</span>
+      <span class="key"><i class="k-bar"></i>New cases <i class="k-line"></i>Homes protected %</span></div>
+    <svg id="curve" class="curve" role="img" aria-label="New cases and coverage by day"></svg>
+    <p class="label" id="curve-note"></p>
+  </section>
+
+  <section class="rings-panel" aria-label="Rings">
+    <div class="panel-head"><span class="label">Rings</span><span class="label">150 m · homes counted once where rings overlap</span></div>
+    <table class="rings">
+      <thead><tr><th>Ring</th><th>State</th><th class="r">Homes</th><th>Done</th></tr></thead>
+      <tbody id="ring-rows"><tr><td colspan="4" class="muted">–</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<div id="signin" class="signin hidden" role="dialog" aria-label="Sign in needed">
+  <p>Sign in on the console first, then come back.</p>
+  <a class="btn primary" href="/console.html">Go to the console</a>
+</div>
+</body>
+</html>
