@@ -322,7 +322,7 @@ def cluster_zones(snap: dict, groups_by_ring: dict[str, str]) -> list[dict]:
         }
         ids = {r["id"] for r in rs}
         targets = [{**t, "ring_id": ring["id"]} for t in snap["targets"] if t["ring_id"] in ids]
-        zones.append({"ring": ring, "targets": targets})
+        zones.append({"ring": ring, "targets": targets, "members": sorted(ids)})
     return zones
 
 
@@ -389,6 +389,34 @@ def _run(snap: dict, time_limit_s: float) -> dict:
     }  # fmt: skip
 
 
+def cluster_groups(
+    conn: sqlite3.Connection, district_id: str, window_days: int, link_m: float
+) -> dict[str, str]:
+    """ring id -> cluster key, for rings whose cases fall in one case cluster (cases within link_m)."""
+    cases = recent_cases(conn, district_id, window_days)
+    ring_of_case = {
+        r["case_id"]: r["id"]
+        for r in rows(conn, "SELECT id, case_id FROM rings WHERE district_id=?", (district_id,))
+    }
+    groups_by_ring = {}
+    for k, g in enumerate(clusters(cases, link_m)):
+        for c in g:
+            if c["id"] in ring_of_case:
+                groups_by_ring[ring_of_case[c["id"]]] = f"k{k}"
+    return groups_by_ring
+
+
+def cluster_snapshot(conn: sqlite3.Connection, district_id: str, snap: dict) -> dict:
+    """The snapshot re-cut into clusters: rings whose cases are close become ONE zone that teams
+    work as one area. Targets keep their real ids (they are the same doors), so the plan can be
+    approved and dispatched like a ring plan. snap["zones"] maps each zone to its member rings."""
+    st = settings(snap["sop"])
+    zones = cluster_zones(snap, cluster_groups(conn, district_id, st["window_days"], st["cluster_link_m"]))
+    out = _zone_snap(snap, zones)
+    out["zones"] = {z["ring"]["id"]: {"label": z["ring"]["label"], "ring_ids": z["members"]} for z in zones}
+    return out
+
+
 def compare(conn: sqlite3.Connection, district_id: str, time_limit_s: float = 4.0) -> dict:
     """Plan the same teams and kits three ways and check each plan independently.
     No hard coverage rules here, so the three shapes are compared on what they REACH with the same
@@ -406,15 +434,7 @@ def compare(conn: sqlite3.Connection, district_id: str, time_limit_s: float = 4.
     out["shapes"]["ring"] = _run(ring_snap, time_limit_s) if base["rings"] else None
 
     cases = recent_cases(conn, district_id, st["window_days"])
-    ring_of_case = {
-        r["case_id"]: r["id"]
-        for r in rows(conn, "SELECT id, case_id FROM rings WHERE district_id=?", (district_id,))
-    }
-    groups_by_ring = {}
-    for k, g in enumerate(clusters(cases, st["cluster_link_m"])):
-        for c in g:
-            if c["id"] in ring_of_case:
-                groups_by_ring[ring_of_case[c["id"]]] = f"k{k}"
+    groups_by_ring = cluster_groups(conn, district_id, st["window_days"], st["cluster_link_m"])
     zones = cluster_zones(ring_snap, groups_by_ring) if base["rings"] else []
     out["shapes"]["cluster"] = _run(_zone_snap(ring_snap, zones), time_limit_s) if zones else None
 
