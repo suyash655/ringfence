@@ -31,6 +31,7 @@ def test_migrate_is_idempotent(tmp_path):
         "008_death_flag",
         "009_treatment_points",
         "010_outbox",
+        "011_field_drill",
     ]
     assert migrate(c) == []
 
