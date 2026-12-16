@@ -3,7 +3,7 @@
 // - /api/public/area (district buildings for the map): cached copy first, refreshed in the background.
 // - Every other /api call: network only. The app saves visits on the phone itself (localStorage)
 //   and sends them later, so no report is ever replayed from this cache.
-const CACHE = "rf-field-v3";
+const CACHE = "rf-field-v4"; // bump on every app change so phones take the new files
 const SHELL = ["./", "index.html", "field.js", "field.css", "manifest.webmanifest", "icon.svg", "icon-192.png",
   "../js/map.js", "../css/tokens.css", "../css/app.css", "../css/motion.css"];
 

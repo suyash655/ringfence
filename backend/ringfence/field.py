@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from ringfence import guardrails, inbound, services
 from ringfence.db import dumps, get_setting, new_id, now, one, rows
+from ringfence.geo import great_circle_m
 from ringfence.web import _secret, api_error, current_user, get_db, make_session, read_session
 
 router = APIRouter(prefix="/api")
@@ -56,17 +57,22 @@ def create_field_code(team_id: str, db=Depends(get_db), user=Depends(current_use
     )
     if team is None:
         raise api_error(404, "not_found", "team not found")
+    return {"team": team, **issue_code(db, team_id, user["id"])}
+
+
+def issue_code(db: sqlite3.Connection, team_id: str, created_by: str | None, days: float = CODE_DAYS) -> dict:
+    """A new sign-in code for a team (also used by the field drill). Older codes for the team stop
+    working. The code is returned ONCE and never stored in clear, only its keyed hash."""
     code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
-    expires = (datetime.now(UTC) + timedelta(days=CODE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    expires = (datetime.now(UTC) + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     db.execute(
         "UPDATE field_access SET revoked_at=? WHERE team_id=? AND revoked_at IS NULL", (now(), team_id)
     )
     db.execute(
         "INSERT INTO field_access(id, team_id, code_hash, created_by, expires_at) VALUES (?,?,?,?,?)",
-        (new_id("fa"), team_id, code_hash(code), user["id"], expires),
+        (new_id("fa"), team_id, code_hash(code), created_by, expires),
     )
-    # The code is returned ONCE and never stored in clear. Older codes for this team stop working.
-    return {"team": team, "code": f"{code[:4]}-{code[4:]}", "expires_at": expires, "path": "/field/"}
+    return {"code": f"{code[:4]}-{code[4:]}", "expires_at": expires, "path": "/field/"}
 
 
 @router.delete("/teams/{team_id}/field-code")
@@ -240,7 +246,22 @@ def field_today(db=Depends(get_db), me=Depends(field_user)):
             "left_today": sum(t["status"] in ("pending", "assigned") for t in today),
         },
         "kits_in_store": kits["qty"] if kits else None,
+        "drill": _drill_of(db, me["team_id"]),
     }
+
+
+def _drill_of(db, team_id: str) -> dict | None:
+    """If this team belongs to a running field drill: its name and the safety rules for the phone."""
+    d = one(
+        db,
+        "SELECT d.id, d.name FROM drill_items i JOIN drills d ON d.id=i.drill_id"
+        " WHERE i.kind='team' AND i.ref_id=? AND d.ended_at IS NULL",
+        (team_id,),
+    )
+    if d is None:
+        return None
+    return {**d, "rules": "DRILL with SYNTHETIC cases: no real patients. Walk to the building and record the "
+            "visit from the street. Do not knock on doors or enter private property. Follow local rules."}  # fmt: skip
 
 
 @router.get("/field/messages")
@@ -263,6 +284,12 @@ class Visit(BaseModel):
     building: int = Field(ge=1, le=10_000_000)
     status: Status
     at: str | None = Field(default=None, max_length=40, description="phone time of the tap (informational)")
+    # Optional, sent by newer phones: the phone's GPS fix at the tap, and whether the tap was saved
+    # without a connection. Older phones send none of these and work as before.
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100000)
+    offline: bool = False
 
 
 class FieldReport(BaseModel):
@@ -311,6 +338,8 @@ def field_report(body: FieldReport, db=Depends(get_db), me=Depends(field_user)):
     )
     if res.get("status") == "blocked":
         raise api_error(429, "blocked", res.get("reason") or "blocked")
+    if res.get("event_id") and res.get("applied"):
+        _log_visits(db, me["team_id"], res["event_id"], body.visits, res["applied"])
     if body.help and body.note and res.get("event_id"):
         # The note is shown to the officer as DATA. It never goes through the keyword parser, so a
         # note like "done 14" cannot change a building.
@@ -319,6 +348,29 @@ def field_report(body: FieldReport, db=Depends(get_db), me=Depends(field_user)):
             inbound._store_message(db, me["district_id"], "in", "web", me["leader_name"],
                                    f"HELP note from {me['team_name']}: {v['text']}", "received", res["event_id"])  # fmt: skip
     return {"text": text, **res}
+
+
+def _log_visits(db, team_id: str, event_id: str, taps: list[Visit], applied: list[dict]) -> None:
+    """One field_visits row per building the batch changed, from the LAST tap for it (the one that
+    was applied). The phone's fix is kept only when both coordinates came; the distance to the
+    building is computed here, never taken from the phone."""
+    last = {v.building: v for v in taps}
+    for a in applied:
+        v = last.get(a["building"])
+        if v is None:
+            continue
+        gps = v.lat is not None and v.lon is not None
+        dist = None
+        if gps:
+            b = one(db, "SELECT b.lat, b.lon FROM targets t JOIN buildings b ON b.id=t.building_id WHERE t.id=?",
+                    (a["building"],))  # fmt: skip
+            dist = round(great_circle_m(v.lat, v.lon, b["lat"], b["lon"]), 1) if b else None
+        db.execute(
+            "INSERT INTO field_visits(event_id, team_id, target_id, status, phone_at, offline, lat, lon, accuracy_m, dist_m)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (event_id, team_id, a["building"], a["status"], v.at, int(v.offline), v.lat if gps else None,
+             v.lon if gps else None, v.accuracy_m if gps else None, dist),
+        )  # fmt: skip
 
 
 class FieldCase(BaseModel):
