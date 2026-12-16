@@ -189,6 +189,7 @@ def bake_story(cents: list[tuple[float, float]]) -> dict:
         "cases": cases,
         "rings": [{"case": c["id"], "buildings": r} for c, r in zip(cases, rings, strict=True)],
         "totals": {
+            "footprints": len(cents),
             "ring1": len(rings[0]),
             "ring2": len(rings[1]),
             "both": len(both),
