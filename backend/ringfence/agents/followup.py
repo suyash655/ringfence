@@ -1,4 +1,4 @@
-"""Follow-up agent ("Next day"): advance the SIMULATED clock, remind teams about open
+"""Follow-up agent ("Next day"): advance the SIMULATED clock, run the read-only field watch, remind teams about open
 buildings, move ring states (covered -> watching -> closed after the watch period, sick ->
 reopened), re-plan if anything is open, and send the officer a number-checked summary."""
 
@@ -21,6 +21,7 @@ TOOLS = {
     "replan",
     "summary",
     "notify_officer",
+    "field_watch",
 }
 SUMMARY_SCHEMA = {
     "type": "object",
@@ -45,6 +46,7 @@ def run_next_day(
     try:
         run.step("plan", "Advance clock -> remind teams -> update rings -> re-plan if needed -> summary")
         day = run.tool("advance_clock", {}, lambda: _advance(conn))
+        watch = run.tool("field_watch", {"day": day}, lambda: _field_watch(conn, district_id, run.id))
         open_by_team = run.tool("open_targets", {}, lambda: _open_assigned(conn, district_id))
         sent = 0
         lang = i18n.district_lang(conn, district_id)
@@ -89,12 +91,24 @@ def run_next_day(
         )
         return run.finish({"action": "next_day", "day_index": day, "reminders_sent": sent, "ring_states": states,
                            "replan": {k: replan.get(k) for k in ("run_id", "status", "action", "plan_id")} if replan else None,
-                           "summary": summ["text"]})  # fmt: skip
+                           "summary": summ["text"], "field_watch": watch})  # fmt: skip
     except AgentStop as e:
         return run.fail(e)
     except Exception as e:
         run.fail(e)
         raise
+
+
+def _field_watch(conn, district_id, run_id) -> dict:
+    """Once per response day: the read-only field watch (its own audited run). It only reports; a
+    failure there never stops the next day."""
+    from ringfence.agents.fieldwatch import run_fieldwatch
+
+    try:
+        res = run_fieldwatch(conn, district_id, trigger=f"next_day:{run_id}")
+    except Exception as e:  # recorded in the field watch run itself
+        return {"run_id": None, "status": "failed", "error": f"{type(e).__name__}: {e}"[:200]}
+    return {"run_id": res["run_id"], "status": res["status"], "alerts": len(res["alerts"])}
 
 
 def _advance(conn) -> int:
