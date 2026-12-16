@@ -16,6 +16,7 @@ from ringfence.routes import (
     operations,
     session,
     strategy,
+    timeline,
 )
 
 # Re-exported: the scripted demo (scenario.py) calls these route functions directly.
@@ -23,5 +24,5 @@ from ringfence.routes.cases import DuplicateDecision, decide_duplicate  # noqa: 
 from ringfence.routes.operations import dispatch, request_approval  # noqa: F401
 
 router = APIRouter()
-for _m in (session, linelist, cases, operations, messages, audit, agents, demo, strategy, drill):
+for _m in (session, linelist, cases, operations, messages, audit, agents, demo, strategy, drill, timeline):
     router.include_router(_m.router)
