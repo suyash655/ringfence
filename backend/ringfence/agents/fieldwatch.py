@@ -24,7 +24,6 @@ from datetime import UTC, datetime
 from ringfence import guardrails
 from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
 from ringfence.db import get_setting, one, rows
-from ringfence.geo import great_circle_m
 from ringfence.geo import sop as load_sop
 from ringfence.seed import phone_hash
 
@@ -70,9 +69,12 @@ ALLOWED = {  # per kind; the first one is the rule-based default
     "sick_unhandled": ["place_pin", "replan", "call_team"],
     "phone_offline": ["call_team", "no_action"],
 }
-# Optional visit GPS: the field app does not store it yet. If a later migration adds these columns
-# to `targets`, the gps_mismatch detector uses them; until then it is skipped and says so.
-GPS_COLUMNS = ("visit_lat", "visit_lon", "visit_accuracy_m")
+# Optional visit GPS: the table `field_visits` (team_id, the visit's target, dist_m = server-computed
+# metres from the phone fix to the door, accuracy_m, offline 0/1, received_at) is added by the
+# field-drill branch (migration 011). It is read only if it exists; until then gps_mismatch is
+# skipped and says so, and phone_offline uses sign-ins and field-app reports only.
+FIELD_VISITS = "field_visits"
+_TARGET_COLS = ("target_id", "target", "building", "building_id")  # whichever names the visit's door
 
 
 # ---- time helpers ----------------------------------------------------------------------------------
@@ -102,9 +104,25 @@ def thresholds(sop: dict) -> dict:
     return {k: type(v)(over.get(k, v)) for k, v in DEFAULTS.items()}
 
 
-def gps_columns(conn: sqlite3.Connection) -> bool:
-    cols = {r[1] for r in conn.execute("PRAGMA table_info(targets)")}
-    return {"visit_lat", "visit_lon"} <= cols
+def has_field_visits(conn: sqlite3.Connection) -> bool:
+    return (
+        one(conn, "SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name=?", (FIELD_VISITS,))
+        is not None
+    )
+
+
+def _field_visits(conn: sqlite3.Connection, team_ids: list[str], since: str | None) -> list[dict]:
+    """Visits with a GPS distance since dispatch, for the plan's teams (empty if the table is absent)."""
+    cols = {r[1] for r in conn.execute(f"PRAGMA table_info({FIELD_VISITS})")}
+    tcol = next((c for c in _TARGET_COLS if c in cols), None)
+    if not team_ids or not {"team_id", "dist_m", "received_at"} <= cols:
+        return []
+    acc = "accuracy_m" if "accuracy_m" in cols else "NULL"
+    off = "offline" if "offline" in cols else "0"
+    q = ",".join("?" * len(team_ids))
+    return rows(conn, f"SELECT team_id, {tcol or 'NULL'} AS target, dist_m, {acc} AS accuracy_m, {off} AS offline,"  # noqa: S608 (column names from PRAGMA, values are ?)
+                      f" received_at FROM {FIELD_VISITS} WHERE team_id IN ({q}) AND received_at >= ? AND dist_m IS NOT NULL"
+                      " ORDER BY received_at LIMIT 5000", (*team_ids, since or ""))  # fmt: skip
 
 
 def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = None) -> dict:
@@ -112,7 +130,7 @@ def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = N
     sop = load_sop(conn, district_id)
     th = thresholds(sop)
     clock_day = int(get_setting(conn, "clock_day", "0"))
-    has_gps = gps_columns(conn)
+    has_gps = has_field_visits(conn)
     plan_row = one(conn, "SELECT id, day_index, plan_json, updated_at FROM plans WHERE district_id=? AND status='dispatched'"
                          " ORDER BY created_at DESC LIMIT 1", (district_id,))  # fmt: skip
     plan, teams, targets = None, [], {}
@@ -146,16 +164,10 @@ def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = N
             t = names.get(tid, {"name": tid, "leader_id": None})
             teams.append({"id": tid, "name": t["name"], "leader_id": t["leader_id"], **by_team[tid]})
         ids = sorted({i for t in teams for i in t["all"]})
-        gps_sel = (
-            ", t.visit_lat, t.visit_lon"
-            + (", t.visit_accuracy_m" if _has_col(conn, "visit_accuracy_m") else "")
-            if has_gps
-            else ""
-        )
         for i in range(0, len(ids), 500):
             chunk = ids[i : i + 500]
             q = ",".join("?" * len(chunk))
-            for r in rows(conn, f"SELECT t.id, t.status, t.households, t.is_index, t.visited_at, t.ring_id, b.lat, b.lon{gps_sel}"  # noqa: S608 (only ? placeholders)
+            for r in rows(conn, f"SELECT t.id, t.status, t.households, t.is_index, t.visited_at, t.ring_id, b.lat, b.lon"  # noqa: S608 (only ? placeholders)
                                 f" FROM targets t JOIN buildings b ON b.id=t.building_id WHERE t.id IN ({q})", chunk):  # fmt: skip
                 targets[r["id"]] = r
     rings = rows(conn, "SELECT r.id, r.label, r.state, r.day_index,"
@@ -163,6 +175,11 @@ def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = N
                        " (SELECT coalesce(sum(households),0) FROM targets t WHERE t.ring_id=r.id AND t.status='done') AS hh_done"
                        " FROM rings r WHERE r.district_id=? AND r.deleted_at IS NULL ORDER BY r.created_at, r.label", (district_id,))  # fmt: skip
     kits = one(conn, "SELECT qty FROM stock WHERE district_id=? AND item='hygiene_kit'", (district_id,))
+    visits = (
+        _field_visits(conn, [t["id"] for t in teams], plan["dispatched_at"] if plan else None)
+        if has_gps
+        else []
+    )
     field = {}
     for t in teams:
         fa = one(conn, "SELECT created_at, last_used_at FROM field_access WHERE team_id=? AND revoked_at IS NULL AND expires_at > ?"
@@ -176,8 +193,9 @@ def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = N
         q = ",".join("?" * len(senders))
         ev = one(conn, f"SELECT max(received_at) AS at FROM events WHERE district_id=? AND channel='web' AND sender_hash IN ({q})"  # noqa: S608 (only ? placeholders)
                        " AND (external_id LIKE 'field-%' OR external_id LIKE 'fieldcase-%')", (district_id, *sorted(senders)))  # fmt: skip
+        seen = [v["received_at"] for v in visits if v["team_id"] == t["id"]]
         field[t["id"]] = {"code_created_at": fa["created_at"], "last_login_at": fa["last_used_at"],
-                          "last_report_at": ev["at"] if ev else None}  # fmt: skip
+                          "last_report_at": max([x for x in (ev["at"] if ev else None, *seen) if x], default=None)}  # fmt: skip
     sick = []
     for s in rows(conn, "SELECT t.id, t.visited_at FROM targets t JOIN rings r ON r.id=t.ring_id"
                         " WHERE r.district_id=? AND t.status='sick' ORDER BY t.id", (district_id,)):  # fmt: skip
@@ -204,11 +222,8 @@ def snapshot(conn: sqlite3.Connection, district_id: str, at: datetime | None = N
         "field": field,
         "sick": sick,
         "gps_stored": has_gps,
+        "field_visits": visits,
     }
-
-
-def _has_col(conn, name: str) -> bool:
-    return name in {r[1] for r in conn.execute("PRAGMA table_info(targets)")}
 
 
 # ---- 2. detectors (pure functions over the snapshot) -----------------------------------------------
@@ -251,27 +266,27 @@ def detect_team_idle(snap: dict) -> list[dict]:
 
 
 def detect_gps_mismatch(snap: dict) -> list[dict]:
-    """Visits whose phone GPS fix is farther from the building than `gps_mismatch_m` (after taking
-    off the fix's own accuracy). Skipped while visits carry no GPS (snap['gps_stored'] False)."""
+    """Field-app visits since dispatch whose phone fix was more than `gps_mismatch_m` from the door,
+    after taking off the fix's own accuracy (dist_m is computed by the server). One alert per team,
+    naming the farthest visit. Skipped while the field_visits table does not exist."""
     if not snap["gps_stored"] or not snap["plan"]:
         return []
-    tm, lim = _tmap(snap), snap["thresholds"]["gps_mismatch_m"]
+    lim = snap["thresholds"]["gps_mismatch_m"]
     out = []
     for team in snap["teams"]:
         far = []
-        for i in team["all"]:
-            t = tm.get(i)
-            if not t or t.get("visit_lat") is None or t.get("visit_lon") is None or t["status"] in OPEN:
+        for v in snap["field_visits"]:
+            if v["team_id"] != team["id"]:
                 continue
-            d = great_circle_m(t["lat"], t["lon"], t["visit_lat"], t["visit_lon"])
-            acc = t.get("visit_accuracy_m") or 0
-            if d - acc > lim:
-                far.append((round(d), i, round(acc)))
+            acc = v["accuracy_m"] or 0
+            if v["dist_m"] - acc > lim:
+                far.append((round(v["dist_m"]), v["target"], round(acc), int(v["offline"] or 0)))
         if far:
-            far.sort(reverse=True)
+            far.sort(key=lambda x: x[0], reverse=True)
             out.append(_alert("gps_mismatch", "warn", team, {
                 "visits_far": len(far), "farthest_m": far[0][0], "building": far[0][1], "accuracy_m": far[0][2],
-                "limit_m": lim, "buildings": [b for _, b, _ in far[:10]]}))  # fmt: skip
+                "limit_m": lim, "recorded_offline": sum(x[3] for x in far),
+                "buildings": [x[1] for x in far[:10] if x[1] is not None]}))  # fmt: skip
     return out
 
 
@@ -433,9 +448,10 @@ def template(a: dict) -> dict:
         msg = f"{team} has recorded no visit for {e['minutes_idle']} min and has {e['doors_left_today']} doors left today."
         sug = f"Call the team leader; if the team is blocked, re-plan without {team}."
     elif k == "gps_mismatch":
-        msg = (f"{team} recorded {e['visits_far']} visit(s) far from the door: building {e['building']} "
+        where = f"building {e['building']}" if e["building"] is not None else "the farthest visit"
+        msg = (f"{team} recorded {e['visits_far']} visit(s) far from the door: {where} "
                f"was recorded {e['farthest_m']} m away (limit {e['limit_m']} m).")  # fmt: skip
-        sug = f"Call the team leader to confirm the visit at building {e['building']}."
+        sug = f"Call the team leader to confirm {where}."
     elif k == "behind_plan" and e["scope"] == "team_carryover":
         msg = f"{team} still has {e['doors_open_from_earlier_days']} doors open from earlier plan days."
         sug = f"Call the team leader; re-plan if {team} cannot finish them today."
@@ -584,7 +600,7 @@ def run_fieldwatch(conn: sqlite3.Connection, district_id: str, *, trigger: str =
         snap = run.tool("snapshot", {"district": district_id}, lambda: snapshot(conn, district_id, at))
         skipped = []
         if not snap["gps_stored"]:
-            skipped.append("gps_mismatch: visits carry no phone GPS yet (no visit_lat/visit_lon columns)")
+            skipped.append("gps_mismatch: visits carry no phone GPS yet (no field_visits table)")
         if not snap["plan"]:
             skipped.append("no dispatched plan: only SICK replies were checked")
         for s in skipped:
