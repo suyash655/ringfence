@@ -139,3 +139,23 @@ main.f-main { flex: 1; padding: 18px 16px 110px; }
 .f-map .b-out { fill: #E2DCCD; stroke: #CFC7B4; }
 .f-map .st-assigned, .f-map .st-pending { fill: #FFFFFF; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: none; }
 .f-map .st-done { stroke-width: 1.6; }
+
+/* field test: live GPS accuracy, wake lock, "you are N m from this door", drill strip */
+.gpsbar { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-bottom: var(--hair); background: var(--paper); font: 500 15px var(--font-data); }
+.gpsbar > span { flex: 1; }
+.gpsbar::before { content: ""; width: 12px; height: 12px; border: 2px solid var(--ink-2); flex: none; }
+.gpsbar.q-good::before { background: var(--done); border-color: var(--done); }
+.gpsbar.q-fair::before { background: var(--partial); border-color: var(--partial); }
+.gpsbar.q-rough::before { background: var(--signal); border-color: var(--signal); }
+.gpsbar button { min-height: 44px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 600 15px var(--font-display); padding: 0 10px; border-radius: 2px; }
+.gpsbar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.demo-strip.drill { background: var(--signal); color: #fff; font: 600 13px var(--font-data); border-bottom-color: var(--signal); }
+.nav-d { font: 600 22px/1.15 var(--font-display) !important; }
+.nav-mode { display: block; font: 500 11px var(--font-data); color: var(--paper); text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; text-align: center; }
+.next .arrow { flex-direction: column; display: flex; align-items: center; justify-content: center; }
+.navbig { display: grid; grid-template-columns: 128px 1fr; border: 2px solid var(--ink); margin-bottom: 14px; min-height: 128px; }
+.navbig .arrow { background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.navbig .arrow svg { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.navbig > div:last-child { padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; }
+.navbig p { margin: 0; }
+.navbig .nav-d { font-size: 28px !important; }

@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../css/tokens.css">
 <link rel="stylesheet" href="../css/app.css?v=20261210t">
 <link rel="stylesheet" href="../css/motion.css">
-<link rel="stylesheet" href="field.css">
+<link rel="stylesheet" href="field.css?v=20261217a">
 </head>
 <body class="field">
 <div class="app">
@@ -24,10 +24,11 @@
     <div class="lang" role="group" aria-label="Language"><button data-lang="pt">PT</button><button data-lang="fr" hidden>FR</button><button data-lang="es" hidden>ES</button><button data-lang="sw" hidden>SW</button><button data-lang="en">EN</button></div>
   </header>
   <div class="sync hidden" id="f-sync" role="status" aria-live="polite"></div>
+  <div class="gpsbar hidden" id="f-gps"><span id="f-gps-t" role="status" aria-live="polite"></span><button id="f-compass" type="button" class="hidden"></button><button id="f-wake" type="button" aria-pressed="false"></button></div>
   <div class="demo-strip" id="f-demo">DEMO · synthetic team and plan · real OpenStreetMap buildings</div>
   <main class="f-main" id="f-main"><div class="empty">Loading…</div></main>
   <nav class="tabbar hidden" id="f-tabs" aria-label="Sections"></nav>
 </div>
-<script type="module" src="field.js"></script>
+<script type="module" src="field.js?v=20261217a"></script>
 </body>
 </html>
