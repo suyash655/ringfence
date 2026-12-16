@@ -40,7 +40,7 @@
     <p class="src">The teams reached the doors. The kits did not. · <a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004404" rel="noopener">O'Keeffe et al., PLOS Medicine 2024</a></p>
     <p class="lede">RingFence plans the first days after a cholera case: <strong>which doors, which team, how many kits</strong>. It counts the kit shortage before anyone leaves, proves when the rings can no longer be delivered, and sends only the exact plan a district officer approved. Then it records every door.</p>
     <div class="cta">
-      <a class="btn-primary" href="/console.html">Open the operations console →</a>
+      <a class="btn-primary" href="/console.html">Open operations console →</a>
       <a class="sec" href="#story">Watch one ring, start to finish ↓</a>
     </div>
     <p class="cold">First load can take up to a minute: free hosting sleeps when idle.</p>
@@ -67,30 +67,49 @@
 </div>
 
 <section class="story" aria-label="Map story: a demo ring response on real buildings">
+  <div class="hud" role="group" aria-label="Map key and demo ledger">
+      <div class="ov ov-tr">
+        <span class="demo-tag"><b>Demo replay</b> · cases, rings, plan, visits are synthetic · buildings are real</span>
+        <span class="clock" aria-hidden="true"><span id="clock-k">Munhava, Beira</span><b id="clock-v">19.810°S 34.857°E</b></span>
+        <div class="ledger" aria-hidden="true">
+          <table>
+            <caption>Ring ledger · DEMO</caption>
+            <tr data-row="cases"><th>Cases reported</th><td data-v="cases">—</td></tr>
+            <tr data-row="ring1"><th>Ring 1 · 150 m · buildings</th><td data-v="ring1">—</td></tr>
+            <tr data-row="ring2"><th>Ring 2 · 150 m · buildings</th><td data-v="ring2">—</td></tr>
+            <tr data-row="both"><th>In both rings</th><td data-v="both">—</td></tr>
+            <tr data-row="unique"><th>Doors, each counted once</th><td data-v="unique">—</td></tr>
+            <tr data-row="day1"><th>Day-1 doors · 3 teams</th><td data-v="day1">—</td></tr>
+            <tr data-row="kits"><th>Kits in stock / day-1 need</th><td data-v="kits">—</td></tr>
+            <tr data-row="short" class="short"><th>Short · resupply request</th><td data-v="short">—</td></tr>
+            <tr data-row="visits"><th>Visits back</th><td data-v="visits">—</td></tr>
+            <tr data-row="tally"><th>Done · locked · refused · sick</th><td data-v="tally">—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="ov ov-br">
+        <ul class="legend" aria-label="Map legend">
+          <li><span class="sw out"></span>Building (real, OSM)</li>
+          <li data-from="2"><span class="sw in"></span>Inside a 150 m ring</li>
+          <li data-from="3" data-to="4"><span class="sw both"></span>In both rings, counted once</li>
+          <li data-from="4"><span class="sw day1"></span>Day-1 door, not yet visited</li>
+          <li data-from="6"><span class="sw done"></span>Done: visit and kit</li>
+          <li data-from="6"><span class="sw locked"></span>Locked: revisit</li>
+          <li data-from="6"><span class="sw refused"></span>Refused: revisit</li>
+          <li data-from="6"><span class="sw sick"></span>Sick: reopens the ring</li>
+        </ul>
+        <div class="mapfoot">
+          <div class="scalebar" aria-hidden="true"><div class="bar" id="sb-bar"></div><span id="sb-label">100 m</span></div>
+          <div class="north" aria-label="North is up"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0 L13 17 L7 13 L1 17 Z" fill="#15171A"/><path d="M7 0 L7 13 L1 17 Z" fill="#F3F0E8" stroke="#15171A" stroke-width="1"/></svg>N</div>
+        </div>
+        <div class="credit">Buildings © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> (ODbL)<span class="long"> · footprints simplified to 0.5 m</span></div>
+      </div>
+  </div>
   <div class="stage" id="stage">
     <canvas id="map" role="img" aria-label="Map of real building footprints in Munhava, Beira (DEMO replay)"></canvas>
     <p class="status" id="map-status">Loading real building footprints…</p>
     <noscript><p class="status">The map needs JavaScript. The story text below still reads on its own.</p></noscript>
-
-    <div class="ov ov-tr">
-      <span class="demo-tag"><b>Demo replay</b> · cases, rings, plan, visits are synthetic · buildings are real</span>
-      <span class="clock" aria-hidden="true"><span id="clock-k">Munhava, Beira</span><b id="clock-v">19.810°S 34.857°E</b></span>
-      <div class="ledger" aria-hidden="true">
-        <table>
-          <caption>Ring ledger · DEMO</caption>
-          <tr data-row="cases"><th>Cases reported</th><td data-v="cases">—</td></tr>
-          <tr data-row="ring1"><th>Ring 1 · 150 m · buildings</th><td data-v="ring1">—</td></tr>
-          <tr data-row="ring2"><th>Ring 2 · 150 m · buildings</th><td data-v="ring2">—</td></tr>
-          <tr data-row="both"><th>In both rings</th><td data-v="both">—</td></tr>
-          <tr data-row="unique"><th>Doors, each counted once</th><td data-v="unique">—</td></tr>
-          <tr data-row="day1"><th>Day-1 doors · 3 teams</th><td data-v="day1">—</td></tr>
-          <tr data-row="kits"><th>Kits in stock / day-1 need</th><td data-v="kits">—</td></tr>
-          <tr data-row="short" class="short"><th>Short · resupply request</th><td data-v="short">—</td></tr>
-          <tr data-row="visits"><th>Visits back</th><td data-v="visits">—</td></tr>
-          <tr data-row="tally"><th>Done · locked · refused · sick</th><td data-v="tally">—</td></tr>
-        </table>
-      </div>
-    </div>
 
     <div class="stamp" id="stamp" aria-hidden="true">
       <div class="t">APPROVED</div>
@@ -100,27 +119,10 @@
       <div class="d">Demo · synthetic plan and code</div>
     </div>
 
-    <div class="ov ov-br">
-      <ul class="legend" aria-label="Map legend">
-        <li><span class="sw out"></span>Building (real, OSM)</li>
-        <li data-from="2"><span class="sw in"></span>Inside a 150 m ring</li>
-        <li data-from="3"><span class="sw both"></span>In both rings, counted once</li>
-        <li data-from="4"><span class="sw day1"></span>Day-1 door, not yet visited</li>
-        <li data-from="6"><span class="sw done"></span>Done: visit and kit</li>
-        <li data-from="6"><span class="sw locked"></span>Locked: revisit</li>
-        <li data-from="6"><span class="sw refused"></span>Refused: revisit</li>
-        <li data-from="6"><span class="sw sick"></span>Sick: reopens the ring</li>
-      </ul>
-      <div class="mapfoot">
-        <div class="scalebar" aria-hidden="true"><div class="bar" id="sb-bar"></div><span id="sb-label">100 m</span></div>
-        <div class="north" aria-label="North is up"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0 L13 17 L7 13 L1 17 Z" fill="#15171A"/><path d="M7 0 L7 13 L1 17 Z" fill="#F3F0E8" stroke="#15171A" stroke-width="1"/></svg>N</div>
-      </div>
-      <div class="credit">Buildings © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> (ODbL) · footprints simplified to 0.5 m</div>
-    </div>
   </div>
 
   <div class="steps" id="steps">
-    <article class="step" data-clock="Munhava, Beira">
+    <article class="step" id="step-0" data-clock="Munhava, Beira">
       <div class="card">
         <div class="k"><span>00 · The district</span><b>Real map</b></div>
         <h3>A case could be behind any of these doors.</h3>
@@ -129,7 +131,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 0 · report">
+    <article class="step" id="step-1" data-clock="Day 0 · report">
       <div class="card">
         <div class="k"><span>01 · Day 0</span><b>Find the home</b></div>
         <h3>A clinic reports a case.</h3>
@@ -138,7 +140,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 0 · ring">
+    <article class="step" id="step-2" data-clock="Day 0 · ring">
       <div class="card">
         <div class="k"><span>02 · Day 0</span><b>Ring on real buildings</b></div>
         <h3>The ring, measured in metres.</h3>
@@ -147,7 +149,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 0 · second case">
+    <article class="step" id="step-3" data-clock="Day 0 · second case">
       <div class="card">
         <div class="k"><span>03 · Day 0</span><b>Overlaps counted once</b></div>
         <h3>A second case, <span data-k="case_gap_m">—</span> m away.</h3>
@@ -156,7 +158,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 0 · plan">
+    <article class="step" id="step-4" data-clock="Day 0 · plan">
       <div class="card">
         <div class="k"><span>04 · Day 0</span><b>Supply truth</b></div>
         <h3>The plan, with the kit gap shown now.</h3>
@@ -166,7 +168,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 1 · teams go">
+    <article class="step" id="step-5" data-clock="Day 1 · teams go">
       <div class="card">
         <div class="k"><span>05 · Day 1</span><b>Approval, then dispatch</b></div>
         <h3>The officer approves this exact plan.</h3>
@@ -176,7 +178,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 1 · visits">
+    <article class="step" id="step-6" data-clock="Day 1 · visits">
       <div class="card">
         <div class="k"><span>06 · Day 1</span><b>Field app</b></div>
         <h3>Doors turn green as visits come back.</h3>
@@ -185,7 +187,7 @@
       </div>
     </article>
 
-    <article class="step" data-clock="Day 1 · record">
+    <article class="step" id="step-7" data-clock="Day 1 · record">
       <div class="card">
         <div class="k"><span>07 · Day 1, evening</span><b>Proof</b></div>
         <h3>Proof the ring was covered.</h3>
