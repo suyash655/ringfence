@@ -154,8 +154,12 @@ def test_feed_doors_and_team_board_follow_the_response(client, conn):
 
     feed = client.get("/api/timeline/feed?limit=200").json()
     kinds = {i["kind"] for i in feed["items"]}
-    assert {"CASE", "RING", "PLAN", "APPROVAL", "APPROVED", "DISPATCH", "REPLY"} <= kinds, kinds
-    times = [timeline.parse_ts(i["at"]) for i in feed["items"]]
+    assert {"CASE", "RING", "PLAN", "APPROVAL", "CODE", "APPROVED", "DISPATCH", "REPLY"} <= kinds, kinds
+    order = [i["kind"] for i in feed["items"]]
+    assert (
+        order.index("DISPATCH") < order.index("APPROVED") < order.index("CODE")
+    )  # newest first, causal in a second
+    times = [timeline.parse_ts(i["at"]).replace(microsecond=0) for i in feed["items"]]
     assert times == sorted(times, reverse=True)
     assert all(i["source"] for i in feed["items"]) and feed["data_label"] == "DEMO"
     assert not any("suspected cholera" in i["text"] for i in feed["items"])  # case text stays out
