@@ -52,6 +52,9 @@ DEFAULTS = {
 OPEN = ("pending", "assigned")  # doors not yet visited
 REMAINING = ("pending", "assigned", "locked")  # doors that still need kits (locked = revisit)
 LEVELS = {"urgent": 0, "warn": 1, "info": 2}
+# The rule-based action for each SICK follow-up state (it must match the template's suggestion).
+SICK_ACTION = {"no_case": "place_pin", "needs_pin": "place_pin", "possible_duplicate": "call_team",
+               "no_ring": "replan", "ring_not_planned": "replan"}  # fmt: skip
 KIND_ORDER = ["sick_unhandled", "kits_low", "team_idle", "behind_plan", "phone_offline", "gps_mismatch"]
 
 ACTIONS = {
@@ -444,6 +447,7 @@ def detect_all(snap: dict) -> list[dict]:
 def template(a: dict) -> dict:
     """Fixed wording from the evidence (MOCK-LLM, and the fallback when the model output is rejected)."""
     e, team, k = a["evidence"], a["team"], a["kind"]
+    act = None  # None = the first allowed action for this kind
     if k == "team_idle":
         msg = f"{team} has recorded no visit for {e['minutes_idle']} min and has {e['doors_left_today']} doors left today."
         sug = f"Call the team leader; if the team is blocked, re-plan without {team}."
@@ -463,7 +467,7 @@ def template(a: dict) -> dict:
         when = "today is the deadline" if e["ring_day"] == e["deadline_day"] else "the deadline has passed"
         msg = (f"Ring {e['ring']}: {e['households_done']} of {e['households_total']} households done, the day-2 floor "
                f"needs {e['households_needed']} ({e['floor_pct']}%); {when}.")  # fmt: skip
-        sug = f"Re-plan so ring {e['ring']} gets more team time."
+        sug, act = f"Re-plan so ring {e['ring']} gets more team time.", "replan"
     elif k == "kits_low":
         msg = (f"{e['kits_in_store']} kits in store; today's remaining doors need {e['kits_needed_today']} "
                f"and the whole plan needs {e['kits_needed_plan']}.")  # fmt: skip
@@ -490,7 +494,9 @@ def template(a: dict) -> dict:
         sug = "Call the team leader; visits can also be sent by SMS."
     else:  # pragma: no cover - every kind above has wording
         msg, sug = f"{k} alert.", "Check the field data."
-    return {"id": a["id"], "message": msg, "action": ALLOWED[k][0], "suggestion": sug}
+    if k == "sick_unhandled":
+        act = SICK_ACTION[e["state"]]
+    return {"id": a["id"], "message": msg, "action": act or ALLOWED[k][0], "suggestion": sug}
 
 
 def _counts(alerts: list[dict]) -> dict:
@@ -630,7 +636,7 @@ def run_fieldwatch(conn: sqlite3.Connection, district_id: str, *, trigger: str =
                "counts": _counts(alerts)}  # fmt: skip
         return view_output(run.finish(out))
     except AgentStop as e:
-        return view_failed(run.fail(e))
+        return view_failed(run.fail(e), _iso(datetime.now(UTC)))
     except Exception as e:
         run.fail(e)
         raise
@@ -665,9 +671,10 @@ def view_output(res: dict) -> dict:
     }
 
 
-def view_failed(res: dict) -> dict:
-    return {**empty(), "run_id": res["run_id"], "llm_mode": res["llm_mode"], "status": res["status"],
-            "error": res.get("error"), "summary": f"Field watch did not run: {res.get('error')}"}  # fmt: skip
+def view_failed(res: dict, at: str | None = None) -> dict:
+    err = (res.get("error") or "").removeprefix("AgentStop: ")  # the stored error carries the class name
+    return {**empty(), "run_id": res["run_id"], "at": at, "llm_mode": res["llm_mode"], "status": res["status"],
+            "error": err, "summary": f"Field watch did not run: {err}"}  # fmt: skip
 
 
 def latest(conn: sqlite3.Connection, district_id: str) -> dict:
@@ -686,5 +693,5 @@ def latest(conn: sqlite3.Connection, district_id: str) -> dict:
                 **json.loads(r["output_json"]),
             }
         )
-    return {**view_failed({"run_id": r["id"], "llm_mode": r["llm_mode"], "status": r["status"], "error": r["error"]}),
-            "at": r["ended_at"]}  # fmt: skip
+    return view_failed({"run_id": r["id"], "llm_mode": r["llm_mode"], "status": r["status"], "error": r["error"]},
+                       _iso(_ts(r["ended_at"])) if r["ended_at"] else None)  # fmt: skip
