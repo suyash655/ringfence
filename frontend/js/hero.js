@@ -9,7 +9,7 @@
   const RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const COL = { paper: "#F3F0E8", ink: "#15171A", ink2: "#5E584C", rule: "#CEC7B6", signal: "#E4570B", done: "#2C7A3F" };
+  const COL = { paper: "#F3F0E8", ink: "#15171A", ink2: "#5E584C", rule: "#CEC7B6", bld: "#B8B19F", signal: "#E4570B", done: "#2C7A3F" };
   const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
   const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
   const easeIO = (t) => ((t = clamp01(t)) < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -71,6 +71,7 @@
   }
 
   // ---------- step definitions: camera (metres) + what is shown ----------
+  const CLOSE = 620; // final frame: rings in the upper part, the stamp below them
   function cams() {
     const [a, b] = geo.cases;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -79,20 +80,23 @@
       { x: a.x, y: a.y, span: 280 },
       { x: a.x, y: a.y, span: 400 },
       { x: mid.x, y: mid.y, span: 560 },
-      { x: mid.x, y: mid.y, span: 520 },
-      { x: mid.x, y: mid.y, span: 500 },
-      { x: mid.x, y: mid.y, span: 500 },
-      { x: mid.x, y: mid.y, span: 600 },
+      { x: mid.x, y: mid.y, span: 480 },
+      { x: mid.x, y: mid.y, span: 300 },
+      { x: mid.x, y: mid.y, span: 300 },
+      { x: mid.x, y: mid.y - 0.1 * CLOSE, span: CLOSE },
     ];
   }
 
   function readScroll() {
     const vh = innerHeight;
-    const line = vh * (W < 900 ? 0.92 : 0.62);
+    // desktop: cards sit beside the map, so a step plays while its card crosses the screen.
+    // phone: cards rest under the map, so a step plays in the gap between two cards.
+    const phone = W < 900;
+    const line = vh * (phone ? 0.36 : 0.62);
     let idx = 0, p = 0;
     steps.forEach((el, i) => {
       const r = el.getBoundingClientRect();
-      if (r.top <= line) { idx = i; p = clamp01((line - r.top) / (r.height * 0.7)); }
+      if (r.top <= line) { idx = i; p = clamp01((line - r.top) / (phone ? line : r.height * 0.7)); }
     });
     return { idx, p: RM ? 1 : p };
   }
@@ -105,7 +109,7 @@
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     if (W >= 900) {
       $(".ov-br").style.top = "";
-      const left = Math.min(480, W * 0.4) + 20, right = W >= 1200 ? 330 : 20;
+      const left = Math.min(480, W * 0.4) + 20, right = W >= 1200 ? 360 : 20;
       free = { x: left, y: 20, w: Math.max(200, W - left - right), h: H - 40 };
     } else {
       // phone: the overlays sit on top, the step cards rise from the bottom; the map fits between
@@ -114,6 +118,9 @@
       const top = tr.height + 16 + br.getBoundingClientRect().height + 4, bottom = H * 0.46;
       free = { x: 0, y: top, w: W, h: Math.max(160, H - top - bottom) };
     }
+    const st = $("#stamp");
+    st.style.left = Math.round(free.x + free.w / 2) + "px";
+    st.style.top = Math.round(free.y + free.h * (W >= 900 ? 0.84 : 0.92)) + "px";
     queue();
   }
 
@@ -168,7 +175,7 @@
       }
     });
     let bothN = 0;
-    for (let i = 0; i < geo.n; i++) if (inR[0][i] && inR[1][i]) { state[i] = ST.BOTH; bothN++; }
+    for (let i = 0; i < geo.n; i++) if (inR[0][i] && inR[1][i]) { bothN++; if (idx < 5) state[i] = ST.BOTH; } // hatch fades once teams move
     const nDay1 = idx < 4 ? 0 : idx === 4 ? Math.round(geo.day1Order.length * ease(p / 0.6)) : geo.day1Order.length;
     for (let k = 0; k < nDay1; k++) state[geo.day1Order[k]] = ST.DAY1;
     const nVisits = idx < 6 ? 0 : idx === 6 ? Math.floor(story.visits.length * clamp01(p / 0.85)) : story.visits.length;
@@ -181,7 +188,7 @@
     drawGrid(scale, sx, sy, cam);
 
     ctx.setTransform(DPR * scale, 0, 0, DPR * scale, DPR * ox, DPR * oy);
-    const fills = [COL.rule, COL.ink, patternAt(hatchSig, scale), COL.signal, COL.done, COL.paper, patternAt(hatchInk, scale), COL.signal];
+    const fills = [COL.bld, COL.ink, patternAt(hatchSig, scale), COL.signal, COL.done, COL.paper, patternAt(hatchInk, scale), COL.signal];
     for (let s = 0; s <= 7; s++) {
       ctx.fillStyle = fills[s];
       if (s >= ST.BOTH) { ctx.strokeStyle = COL.ink; ctx.lineWidth = (s === ST.LOCKED || s === ST.SICK ? 1.6 : 0.8) / scale; }
@@ -210,7 +217,8 @@
         if (f > 0 && k + 1 < pts.length) ctx.lineTo(sx(lerp(pts[k][0], pts[k + 1][0], f)), sy(lerp(pts[k][1], pts[k + 1][1], f)));
         ctx.stroke();
         ctx.restore();
-        tag(sx(pts[0][0]), sy(pts[0][1]), "ABC"[t]);
+        const e = pts[pts.length - 1]; // team letter at the end of its door order, clear of the case pin
+        if (frac > 0.98) tag(sx(e[0]), sy(e[1]), "ABC"[t]);
       });
     }
     // rings
@@ -295,7 +303,7 @@
     ctx.beginPath(); ctx.arc(x, y - drop, 7, 0, Math.PI * 2);
     ctx.fillStyle = COL.signal; ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.stroke();
     ctx.globalAlpha = 1;
-    if (t > 0.6 || RM) label(x, y - drop - 32, `${id} · DEMO`);
+    if (t > 0.6 || RM) label(x, y - drop - 32, id);
   }
 
   // ---------- HTML chrome: clock, ledger, legend, stamp, scale ----------
@@ -305,7 +313,7 @@
     if (key === lastChrome) return;
     lastChrome = key;
     $("#clock-k").textContent = steps[idx].dataset.clock || "";
-    $$(".legend li[data-from]").forEach((li) => li.toggleAttribute("data-off", idx < +li.dataset.from));
+    $$(".legend li[data-from]").forEach((li) => li.toggleAttribute("data-off", idx < +li.dataset.from || idx > +(li.dataset.to || 99)));
     $("#stamp").classList.toggle("on", idx === 7 && (RM || p > 0.15));
   }
   const ledgerEls = {};
