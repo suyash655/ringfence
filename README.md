@@ -1,6 +1,10 @@
 # RingFence
 
-When a cholera case appears, health teams visit the homes in a ring around it (CATI) with water treatment, hygiene kits and, where available, vaccine. RingFence turns a case report into a ring drawn on real building maps, then into a team-by-team plan. Before anyone is sent out, a solver checks the plan against the rules and a checker verifies it independently, and an officer approves the exact plan they saw.
+A cholera case is reported. The homes around it need a visit and a kit, fast. In Borno, Nigeria, 94.1% of neighbour households got the full set of activities, but only **44.3% got the full set of supplies** (O'Keeffe et al., *PLOS Medicine* 2024). In a review of 18 ring responses, homes were hard to find in 6, resources ran short in 11, and capacity was overwhelmed in 6 (Dunoyer, Ratnayake et al., *PLOS NTD* 2025).
+
+RingFence is the planner for those first days. It turns a case report into a ring of real buildings and a team-by-team plan, counts the kit shortage before anyone leaves, proves when the rings can no longer be delivered (and when to switch to clusters or a grid), and sends out only the exact plan a district officer approved. Teams report each door back from an offline phone app, and a field watch agent tells the officer which team needs attention now.
+
+The pain, told as one officer's first 72 hours with a source for each step: `docs/PROBLEM.md`. To try it on real streets today: `docs/FIELD_TEST.md`.
 
 > **Hackathon build. No real patients.** Demo cases are SYNTHETIC; the Beira 2019 replay uses REAL published dates and case counts but SIMULATED homes. Anything mocked or simulated is labelled in the code and in the UI.
 
