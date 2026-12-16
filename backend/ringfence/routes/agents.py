@@ -1,4 +1,4 @@
-"""Agent endpoints: intake, planner, coordinator, next day, and system metrics."""
+"""Agent endpoints: intake, planner, coordinator, next day, field watch, and system metrics."""
 
 from __future__ import annotations
 
@@ -59,7 +59,9 @@ def agents_status(db=Depends(get_db), user=Depends(current_user)):
         "llm_mode": llm.mode(),
         "model": llm.model_label(),
         "mock_label": "MOCK-LLM: rule-based stand-in, not a language model" if llm.mode() == "mock" else None,
-        "prompts": {n: prompt(n)[1] for n in ("intake", "repair", "explain", "summary", "coordinator")},
+        "prompts": {
+            n: prompt(n)[1] for n in ("intake", "repair", "explain", "summary", "coordinator", "fieldwatch")
+        },
         "limits": Limits().__dict__,
         "llm_calls_today": int(get_setting(db, f"llm_calls:{user['district_id']}:{day}", "0")),
     }
@@ -109,6 +111,24 @@ def agent_next_day(body: AgentPlanIn, db=Depends(get_db), user=Depends(current_u
     from ringfence.agents import run_next_day
 
     return run_next_day(db, user["district_id"], trigger="web", time_limit_s=body.time_limit_s)
+
+
+@router.get("/agents/fieldwatch")
+def agent_fieldwatch_latest(db=Depends(get_db), user=Depends(current_user)):
+    """The latest field-watch run (alerts with evidence and one suggested action each), or an
+    empty shape if it has never run. Reading it changes nothing."""
+    from ringfence.agents.fieldwatch import latest
+
+    return latest(db, user["district_id"])
+
+
+@router.post("/agents/fieldwatch")
+def agent_fieldwatch_run(db=Depends(get_db), user=Depends(current_user)):
+    """Run the field watch now. Read-only: it never approves, dispatches, messages a team or edits a
+    plan. Respects the kill switch (status 'blocked') and one run at a time per district."""
+    from ringfence.agents.fieldwatch import run_fieldwatch
+
+    return run_fieldwatch(db, user["district_id"], trigger="web")
 
 
 @router.get("/metrics/system")
