@@ -29,7 +29,12 @@ const T = {
     tiles: { done: "Homes done", hh: "Households reached (est.)", revisit: "To revisit", sick: "New sick reported" },
     ringProg: (r) => `Ring ${r}, whole team`, homesReached: (p) => `${p}% of households reached`,
     officerSays: "Message for your team", noMsg: "No messages yet.",
-    sync: { off: (n) => `No signal · ${n} visit${n === 1 ? "" : "s"} saved on phone`, wait: (n) => `${n} report${n === 1 ? "" : "s"} waiting to send`, sending: "Sending…", ok: (t) => `All reports sent · ${t}`, offNone: "No signal · showing the last saved list" },
+    sync: { off: (n) => `No signal · ${n} visit${n === 1 ? "" : "s"} saved on phone`, wait: (n) => `${n} report${n === 1 ? "" : "s"} waiting to send`, sending: "Sending…", ok: (t) => `Synced · all reports sent · ${t}`, offNone: "No signal · showing the last saved list" },
+    gps: { none: "No GPS on this page (it needs https)", off: "GPS off · allow location for this page", wait: "GPS · finding you…", acc: (a) => `GPS ±${a} m`, good: "good", fair: "fair", rough: "rough: stand in the open" },
+    youAre: (d) => `You are ${d} m from this door`, atDoor: "You are at this door", northUp: "North up", compassUp: "Compass",
+    compassBtn: "Use compass", wakeBtn: "Keep screen on", wakeOn: "Screen stays on", wakeNo: "This phone cannot keep the screen on from a web page. Set a longer screen timeout in the phone's settings.",
+    offlineSent: (n) => `${n} saved offline, then sent`, nothingWaiting: "Synced · nothing waiting to send",
+    drillRules: "DRILL · synthetic cases, no real patients · record each visit from the street: do not knock or enter",
     savedPhone: "Saved on phone. It will send when there is signal.", sent: (n) => `${n} building${n === 1 ? "" : "s"} updated`, notListed: (l) => `Not in your list: ${l}`,
     signin: "Sign in", codeHelp: "Type the 8-character team code from your district officer.", codeBad: "That code is not valid. Ask your officer for a new one.",
     caseWhat: "What did you see?", casePh: "e.g. child, 3 years, watery diarrhoea since this morning", caseWhere: "Where?", synth: "Synthetic demo. Do not type real names or health data.",
@@ -63,7 +68,12 @@ const T = {
     tiles: { done: "Casas feitas", hh: "Agregados alcançados (est.)", revisit: "Para revisitar", sick: "Novos doentes" },
     ringProg: (r) => `Anel ${r}, toda a equipa`, homesReached: (p) => `${p}% dos agregados alcançados`,
     officerSays: "Mensagem para a equipa", noMsg: "Ainda sem mensagens.",
-    sync: { off: (n) => `Sem rede · ${n} visita${n === 1 ? "" : "s"} guardada${n === 1 ? "" : "s"} no telefone`, wait: (n) => `${n} registo${n === 1 ? "" : "s"} por enviar`, sending: "A enviar…", ok: (t) => `Tudo enviado · ${t}`, offNone: "Sem rede · a mostrar a última lista guardada" },
+    sync: { off: (n) => `Sem rede · ${n} visita${n === 1 ? "" : "s"} guardada${n === 1 ? "" : "s"} no telefone`, wait: (n) => `${n} registo${n === 1 ? "" : "s"} por enviar`, sending: "A enviar…", ok: (t) => `Sincronizado · tudo enviado · ${t}`, offNone: "Sem rede · a mostrar a última lista guardada" },
+    gps: { none: "Sem GPS nesta página (precisa de https)", off: "GPS desligado · permita a localização nesta página", wait: "GPS · a procurar…", acc: (a) => `GPS ±${a} m`, good: "bom", fair: "razoável", rough: "fraco: vá para um sítio aberto" },
+    youAre: (d) => `Está a ${d} m desta porta`, atDoor: "Está nesta porta", northUp: "Norte em cima", compassUp: "Bússola",
+    compassBtn: "Usar bússola", wakeBtn: "Manter ecrã ligado", wakeOn: "Ecrã fica ligado", wakeNo: "Este telefone não consegue manter o ecrã ligado a partir de uma página web. Aumente o tempo de ecrã nas definições.",
+    offlineSent: (n) => `${n} guardada${n === 1 ? "" : "s"} sem rede, depois enviada${n === 1 ? "" : "s"}`, nothingWaiting: "Sincronizado · nada por enviar",
+    drillRules: "SIMULACRO · casos sintéticos, sem doentes reais · registe cada visita da rua: não bata à porta nem entre",
     savedPhone: "Guardado no telefone. Será enviado quando houver rede.", sent: (n) => `${n} edifício${n === 1 ? "" : "s"} atualizado${n === 1 ? "" : "s"}`, notListed: (l) => `Fora da sua lista: ${l}`,
     signin: "Entrar", codeHelp: "Escreva o código da equipa (8 letras) dado pelo oficial distrital.", codeBad: "Esse código não é válido. Peça um novo ao oficial.",
     caseWhat: "O que viu?", casePh: "ex.: criança, 3 anos, diarreia aquosa desde esta manhã", caseWhere: "Onde?", synth: "Demonstração sintética. Não escreva nomes reais nem dados de saúde.",
@@ -190,6 +200,8 @@ const T = {
 // Language: the phone's own choice if the leader tapped one, else the team's district language.
 let L = T[LS.get("lang", null)] || T.en;
 const langOf = (dict) => Object.keys(T).find((k) => T[k] === dict) || "en";
+// Words added for field tests exist in English and Portuguese; other languages fall back to English.
+const tx = (k, ...a) => { const v = L[k] ?? T.en[k]; return typeof v === "function" ? v(...a) : v; };
 
 // ---------- icons (each button = icon + word) ------------------------------------------------------
 const I = {
@@ -219,6 +231,8 @@ const S = {
   inflight: LS.get("inflight", null),  // the batch being sent: {key, visits, help, note, stock_left}
   cases: LS.get("cases", []),          // new-case reports waiting: [{key, ...}]
   lastSent: LS.get("lastSent", null), online: navigator.onLine, sending: false,
+  gpsErr: null, gpsWatch: null, heading: null, navTarget: null, lastNav: 0,  // live GPS + compass for "you are N m from this door"
+  wakeWanted: LS.get("wake", false), wakeLock: null,
   // Remembered on the phone so a first visit shows the sign-in form without asking the server (no 401 noise).
   signedIn: LS.get("signedIn", LS.get("today", null) !== null),
 };
@@ -288,6 +302,8 @@ async function flush() {
         throw e;
       }
       S.inflight = null; save();
+      const off = new Set(b.visits.filter((v) => v.offline).map((v) => v.building)).size;
+      if (off) LS.set("offlineSynced", LS.get("offlineSynced", 0) + off);
       if (!r.duplicate) {
         const n = (r.applied || []).length;
         if (b.visits.length) toast(L.sent(n) + ((r.rejected || []).length ? " · " + L.notListed(r.rejected.map((x) => x.building).join(" ")) : ""), !(r.rejected || []).length);
@@ -327,7 +343,10 @@ function renderSync() {
   if (S.sending) { el.classList.add("busy"); el.innerHTML = I.send + esc(L.sync.sending); }
   else if (!S.online) el.innerHTML = I.cloud + esc(n ? L.sync.off(n) : L.sync.offNone);
   else if (n) el.innerHTML = I.cloud + esc(L.sync.wait(n));
-  else if (S.lastSent) { el.classList.add("ok"); el.innerHTML = I.check + esc(L.sync.ok(hm(S.lastSent))); }
+  else if (S.lastSent) {
+    const off = LS.get("offlineSynced", 0);
+    el.classList.add("ok"); el.innerHTML = I.check + esc(L.sync.ok(hm(S.lastSent)) + (off ? " · " + tx("offlineSent", off) : ""));
+  } else if (S.signedIn) { el.classList.add("ok"); el.innerHTML = I.check + esc(tx("nothingWaiting")); }
   else el.classList.add("hidden");
   const dot = document.querySelector(".tabbar .dot");
   if (dot) { dot.textContent = n; dot.classList.toggle("hidden", !n); }
@@ -348,8 +367,13 @@ function render() {
     b.classList.toggle("on", T[b.dataset.lang] === L);
     b.hidden = !["en", teamLang, langOf(L)].includes(b.dataset.lang); // English + the team's language
   });
-  $("f-demo").textContent = L.data;
+  const drill = S.signedIn && S.today?.drill;
+  $("f-demo").textContent = drill ? tx("drillRules") : L.data;
+  $("f-demo").classList.toggle("drill", !!drill);
+  S.navTarget = null;
+  renderGps();
   if (!S.signedIn) return renderLogin();
+  startGps();
   $("f-tabs").classList.remove("hidden");
   tabs();
   renderSync();
@@ -395,11 +419,8 @@ function renderToday() {
   const revisit = allTargets().filter((t) => ["locked", "refused"].includes(statusOf(t)));
   let nextHtml = `<div class="empty">${esc(L.noneLeft)}</div>`;
   if (next) {
-    const o = origin();
-    const [dist, brg] = distBearing(o.p, [next.lat, next.lon]);
-    const dir = L.dirs[Math.round(brg / 45) % 8];
-    nextHtml = `<div class="next"><div class="arrow"><svg class="pulse" style="transform:rotate(${brg.toFixed(0)}deg)" width="58" height="58" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 9h-4.5v11h-5V11H5z" fill="#E4570B"/></svg></div>
-      <div class="info"><h2>${esc(L.building(next.building))}</h2><p>${Math.round(dist)} m ${esc(dir)} · <span class="note">${esc(L.from(o.src))}</span></p>
+    nextHtml = `<div class="next"><div class="arrow">${ARROW(64)}<span class="nav-mode" id="nav-mode"></span></div>
+      <div class="info"><h2>${esc(L.building(next.building))}</h2><p class="nav-d" id="nav-text"></p><p class="note" id="nav-sub"></p>
       <p>${esc(L.hhEst(next.households))}</p>${next.is_index ? `<p class="note sig"><b>${esc(L.caseHome)}</b></p>` : ""}</div></div>
       <button class="btn-x primary" id="go-next">${I.done}${esc(L.record(next.building))}</button>`;
   }
@@ -417,6 +438,8 @@ function renderToday() {
     ${d.later.length ? `<div class="lbl">${esc(L.comingUp)}</div>${d.later.map((l) => `<p class="note">${esc(L.later(l.day, l.ring, l.buildings))}</p>`).join("")}` : ""}
     ${dayBlock(d)}</div>`;
   if ($("go-next")) $("go-next").onclick = () => go("visit", { visit: next.building, pick: null });
+  S.navTarget = next || null;
+  updateNav();
   $("f-main").querySelectorAll("[data-b]").forEach((li) => (li.onclick = () => go("visit", { visit: +li.dataset.b, pick: null })));
 }
 
@@ -448,6 +471,7 @@ function renderVisit() {
   const left = S.today.today.filter((x) => x.building !== t.building && open(statusOf(x)));
   const choice = (k) => `<button class="choice ${k}${pick === k ? " on" : ""}" data-s="${k}" aria-pressed="${pick === k}">${I[k]}<span>${esc(L.st[k])}</span></button>`;
   $("f-main").innerHTML = `<div class="screen">
+    <div class="navbig"><div class="arrow">${ARROW(96)}<span class="nav-mode" id="nav-mode"></span></div><div><p class="nav-d" id="nav-text"></p><p class="note" id="nav-sub"></p></div></div>
     ${t.is_index ? `<p class="note sig"><b>${esc(L.caseHome)}</b></p>` : ""}
     <div class="lbl">${esc(L.what)}</div>
     <div class="choices${pick ? " picked" : ""}">${["done", "locked", "partial", "refused", "sick"].map(choice).join("")}</div>
@@ -461,10 +485,15 @@ function renderVisit() {
   $("v-save").onclick = () => record(t.building, S.pick);
   if ($("v-undo")) $("v-undo").onclick = () => record(t.building, "undo");
   $("v-back").onclick = () => go("today");
+  S.navTarget = t;
+  updateNav();
 }
 
 function record(building, status) {
-  S.queue.push({ building, status, at: new Date().toISOString() });
+  // the phone's own fix goes with the visit (if fresh), and whether it was saved without signal
+  const v = { building, status, at: new Date().toISOString(), offline: !navigator.onLine || !S.online };
+  if (S.gps && Date.now() - S.gps.t < 60000) Object.assign(v, { lat: S.gps.lat, lon: S.gps.lon, accuracy_m: S.gps.acc });
+  S.queue.push(v);
   LS.set("lastBuilding", building);
   save();
   if (!navigator.onLine) toast(L.savedPhone);
@@ -530,6 +559,77 @@ function locate(cb) {
     () => cb(false), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 }
 
+// ---------- live GPS, direction arrow, compass, screen wake lock --------------------------------------
+const ARROW = (px) => `<svg id="nav-arrow" class="pulse" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 9h-4.5v11h-5V11H5z" fill="#E4570B"/></svg>`;
+
+function startGps() {
+  if (S.gpsWatch !== null || !navigator.geolocation || !window.isSecureContext) return;
+  S.gpsWatch = navigator.geolocation.watchPosition(
+    (p) => { S.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now() }; S.gpsErr = null; renderGps(); updateNav(); },
+    (e) => { S.gpsErr = e.code || 1; renderGps(); },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+}
+
+function renderGps() {
+  const el = $("f-gps");
+  if (!el) return;
+  el.classList.toggle("hidden", !S.signedIn);
+  const g = tx("gps");
+  let text, q = "";
+  if (!navigator.geolocation || !window.isSecureContext) text = g.none;
+  else if (S.gpsErr && !S.gps) text = g.off;
+  else if (!S.gps) text = g.wait;
+  else { q = S.gps.acc <= 20 ? "good" : S.gps.acc <= 50 ? "fair" : "rough"; text = `${g.acc(S.gps.acc)} · ${g[q]}`; }
+  el.className = "gpsbar" + (S.signedIn ? "" : " hidden") + (q ? " q-" + q : "");
+  $("f-gps-t").textContent = text;
+  const w = $("f-wake");
+  w.textContent = S.wakeLock ? tx("wakeOn") : tx("wakeBtn");
+  w.setAttribute("aria-pressed", String(!!S.wakeLock));
+  const c = $("f-compass");
+  c.textContent = tx("compassBtn");
+  c.classList.toggle("hidden", !(typeof window.DeviceOrientationEvent?.requestPermission === "function" && S.heading === null));
+}
+
+function updateNav() {
+  const t = S.navTarget, txt = $("nav-text");
+  if (!t || !txt || !S.today) return;
+  S.lastNav = Date.now();
+  const o = origin();
+  const [d, brg] = distBearing(o.p, [t.lat, t.lon]);
+  const mine = o.src === L.fromYou;
+  const dir = L.dirs[Math.round(brg / 45) % 8];
+  txt.textContent = mine ? (d <= 12 ? tx("atDoor") : `${tx("youAre", Math.round(d))} · ${dir}`) : `${Math.round(d)} m ${dir}`;
+  $("nav-sub").textContent = mine ? tx("gps").acc(S.gps.acc) : L.from(o.src);
+  const compass = mine && S.heading !== null;
+  $("nav-arrow").style.transform = `rotate(${(compass ? brg - S.heading : brg).toFixed(0)}deg)`;
+  $("nav-mode").textContent = compass ? tx("compassUp") : tx("northUp");
+}
+
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;           // iPhone
+  else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;      // Android
+  if (h === null) return;
+  const first = S.heading === null;
+  S.heading = (h + ((screen.orientation && screen.orientation.angle) || 0)) % 360;
+  if (first) renderGps();
+  if (Date.now() - S.lastNav > 200) updateNav();
+}
+addEventListener("deviceorientationabsolute", onOrient);
+addEventListener("deviceorientation", onOrient);
+
+async function setWake(on) {
+  S.wakeWanted = on; LS.set("wake", on);
+  if (!on) { try { await S.wakeLock?.release(); } catch { /* already released */ } S.wakeLock = null; return renderGps(); }
+  if (!("wakeLock" in navigator)) { S.wakeWanted = false; LS.set("wake", false); toast(tx("wakeNo"), false); return renderGps(); }
+  try {
+    S.wakeLock = await navigator.wakeLock.request("screen");
+    S.wakeLock.addEventListener("release", () => { S.wakeLock = null; renderGps(); });
+  } catch { S.wakeLock = null; toast(tx("wakeNo"), false); }
+  renderGps();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.wakeWanted && !S.wakeLock) setWake(true); });
+
 function renderCase() {
   $("f-title").textContent = L.newcase;
   const mode = S.caseMode;
@@ -583,7 +683,7 @@ function renderHelp() {
     const n = pendingVisits();
     if (n && !confirm(L.signoutWarn(n))) return;
     await fetch("/api/field/logout", { method: "POST" }).catch(() => {});
-    ["queue", "inflight", "cases", "today", "msgs", "lastSent", "lastBuilding", "signedIn"].forEach(LS.del);
+    ["queue", "inflight", "cases", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced"].forEach(LS.del);
     Object.assign(S, { queue: [], inflight: null, cases: [], today: null, msgs: [], lastSent: null, signedIn: false });
     render();
   };
@@ -597,6 +697,9 @@ function queueExtra(extra) {
 
 // ---------- boot -------------------------------------------------------------------------------------
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { L = T[b.dataset.lang]; LS.set("lang", b.dataset.lang); render(); }));
+$("f-wake").onclick = () => setWake(!S.wakeLock);
+$("f-compass").onclick = () => DeviceOrientationEvent.requestPermission().then((r) => { if (r !== "granted") toast(tx("gps").off, false); }).catch(() => {});
+if (S.wakeWanted) setWake(true);
 addEventListener("online", () => { S.online = true; flush(); });
 addEventListener("offline", () => { S.online = false; renderSync(); });
 setInterval(() => { if (pendingVisits()) flush(); }, 15000);
