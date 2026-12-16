@@ -1,14 +1,25 @@
-# RingFence, version 2: the idea in one page
+# RingFence: the idea in one page
 
-**One line:** RingFence helps a district health officer pick the right shape of cholera response
-(rings, clusters or a grid), proves when the current shape can no longer be delivered, and only
-ever sends out a plan that has been checked.
+**The pain.** A cholera case is reported. The homes around it need a visit and a kit, fast. The
+officer must find the home from a vague address (hard-to-find homes: 6 of 18 responses in the review
+below), split teams across overlapping rings, and may learn at the door that the kits have run
+out: in Borno, Nigeria, 94.1% of neighbour households got the full set of activities, but only
+**44.3% got the full set of supplies** (O'Keeffe et al., *PLOS Medicine* 2024). Afterwards there may
+be no record of which doors were covered (our assumption, still to check with officers).
+
+**The one line.** RingFence turns a case report into a ring of real buildings and a checked team
+and kit plan, shows the kit shortage before teams leave, proves when the rings can no longer be
+delivered (and when to switch to clusters or a grid), and only ever sends out the exact plan an
+officer approved.
+
+The pain told as one officer's first 72 hours, with a source for each step: **[docs/PROBLEM.md](PROBLEM.md)**.
 
 ## The problem, in the words of the evidence
 
 A review of 18 real CATI (case-area targeted intervention) responses (Dunoyer, Ratnayake et al.,
 *PLOS NTD* 2025, https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/) found these recurring problems.
-RingFence works on the four marked "yes".
+RingFence works on the four marked "yes". Cholera deaths rose in 2025: WHO reported 7,870,
+up 30.6% on 2024 (*Weekly Epidemiological Record* 101(38)).
 
 | Problem the review reports | How often | Can software help? | RingFence part |
 |---|---|---|---|
