@@ -231,6 +231,12 @@ LEDGER_TEXT = {
 }
 
 
+# Within one second, what normally causes what: a message arrives, an agent runs, a case and its ring
+# are made, a plan, its approval and dispatch, then the team replies.
+FEED_ORDER = {"INBOX": 0, "BLOCKED": 0, "AGENT": 1, "CASE": 2, "RING": 3, "PLAN": 4, "APPROVAL": 5, "GUARD": 5, "CODE": 6,
+              "REJECTED": 7, "APPROVED": 7, "DISPATCH": 8, "REFUSED": 8, "REVOKED": 8, "REPLY": 9}  # fmt: skip
+
+
 def activity_feed(conn: sqlite3.Connection, district_id: str, limit: int = 60) -> dict:
     """The latest events across the response, newest first, as dispatch-log lines. Message bodies are
     shown only for team visit replies (door numbers); case reports show the case label, not the text."""
@@ -303,7 +309,7 @@ def activity_feed(conn: sqlite3.Connection, district_id: str, limit: int = 60) -
         elif m["kind"] == "visit_report":
             add(m["created_at"], "REPLY", f"{m['party']}: {m['body'][:90]}", source="messages", ref=m["id"])
         elif m["kind"] == "approval_reply":
-            add(m["created_at"], "REPLY", f"{m['party']} replied with an approval code", source="messages",
+            add(m["created_at"], "CODE", f"{m['party']} replied with an approval code", source="messages",
                 ref=m["id"])  # fmt: skip
         elif m["kind"] == "case_report":
             add(m["created_at"], "INBOX", f"Case report from {m['party']}", source="messages", ref=m["id"])
@@ -327,7 +333,12 @@ def activity_feed(conn: sqlite3.Connection, district_id: str, limit: int = 60) -
             f" · trigger {a['trigger'][:30]}", level="alert" if a["status"] in ("failed", "blocked") else "info",
             source="agent_runs", ref=a["id"])  # fmt: skip
     epoch = datetime.min.replace(tzinfo=UTC)
-    items.sort(key=lambda x: parse_ts(x["at"]) or epoch, reverse=True)
+
+    def order(x):  # timestamps have one-second resolution: within a second, list in causal order
+        t = parse_ts(x["at"]) or epoch
+        return (t.replace(microsecond=0), FEED_ORDER.get(x["kind"], 5))
+
+    items.sort(key=order, reverse=True)
     synthetic = one(
         conn,
         "SELECT (SELECT count(*) FROM cases WHERE district_id=? AND synthetic=1)"
