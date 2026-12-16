@@ -103,29 +103,39 @@ def test_gps_mismatch_skipped_while_visits_have_no_gps(conn, field):
     assert s["gps_stored"] is False and fw.detect_gps_mismatch(s) == []
 
 
-def test_gps_mismatch_with_optional_visit_gps_columns(conn, field):
-    for col in ("visit_lat REAL", "visit_lon REAL", "visit_accuracy_m REAL"):
-        conn.execute(f"ALTER TABLE targets ADD COLUMN {col}")
+def _field_visits_table(conn):
+    """The table the field-drill branch adds in migration 011 (not on this branch): same columns."""
+    conn.execute(
+        "CREATE TABLE field_visits (id INTEGER PRIMARY KEY, team_id TEXT NOT NULL, target_id INTEGER,"
+        " dist_m REAL, accuracy_m REAL, offline INTEGER NOT NULL DEFAULT 0, received_at TEXT NOT NULL)"
+    )
+
+
+def _fv(conn, team, target, dist, acc, at, offline=0):
+    conn.execute(
+        "INSERT INTO field_visits(team_id, target_id, dist_m, accuracy_m, offline, received_at) VALUES (?,?,?,?,?,?)",
+        (team, target, dist, acc, offline, iso(at)),
+    )
+
+
+def test_gps_mismatch_reads_field_visits_when_the_table_exists(conn, field):
+    _field_visits_table(conn)
     far, near = field["a"][0], field["a"][1]
-    for tid, dlat, acc in ((far, 200 / 110_540, 10), (near, 30 / 110_540, 10)):
-        b = one(
-            conn,
-            "SELECT b.lat, b.lon FROM targets t JOIN buildings b ON b.id=t.building_id WHERE t.id=?",
-            (tid,),
-        )
-        conn.execute("UPDATE targets SET status='done', visited_at=?, visit_lat=?, visit_lon=?, visit_accuracy_m=? WHERE id=?",
-                     (iso(T0), b["lat"] + dlat, b["lon"], acc, tid))  # fmt: skip
-    found = fw.detect_gps_mismatch(snap(conn, T0 + timedelta(minutes=60)))
+    _fv(conn, "team_a", far, 200, 10, T0 + timedelta(minutes=20), offline=1)
+    _fv(conn, "team_a", near, 30, 10, T0 + timedelta(minutes=25))
+    _fv(conn, "team_b", field["b"][0], 500, 5, T0 - timedelta(days=1))  # before this dispatch: ignored
+    s = snap(conn, T0 + timedelta(minutes=60))
+    assert s["gps_stored"] is True
+    found = fw.detect_gps_mismatch(s)
     assert len(found) == 1 and found[0]["team_id"] == "team_a"
     e = found[0]["evidence"]
-    assert (
-        e["visits_far"] == 1
-        and e["building"] == far
-        and 195 <= e["farthest_m"] <= 205
-        and e["limit_m"] == 100
+    assert e["visits_far"] == 1 and e["building"] == far and e["farthest_m"] == 200 and e["limit_m"] == 100
+    assert e["accuracy_m"] == 10 and e["recorded_offline"] == 1
+    assert fw.template({"id": "fw-1", **found[0]})["message"] == (
+        f"Team A recorded 1 visit(s) far from the door: building {far} was recorded 200 m away (limit 100 m)."
     )
     # a poor fix (accuracy 150 m) is not called a mismatch
-    conn.execute("UPDATE targets SET visit_accuracy_m=150 WHERE id=?", (far,))
+    conn.execute("UPDATE field_visits SET accuracy_m=150 WHERE target_id=?", (far,))
     assert fw.detect_gps_mismatch(snap(conn, T0 + timedelta(minutes=60))) == []
 
 
@@ -266,6 +276,14 @@ def test_phone_offline(conn, field):
          "chw", "visit_report", "{}", 1, iso(T0 + timedelta(minutes=30))),
     )  # fmt: skip
     assert fw.detect_phone_offline(snap(conn, at)) == []
+    # a visit in field_visits (field-drill table) also counts as seen
+    _field_visits_table(conn)
+    _code(conn, "team_b", T0, T0)
+    assert [a["team_id"] for a in fw.detect_phone_offline(snap(conn, at))] == ["team_b"]
+    _fv(conn, "team_b", field["b"][0], 5, 5, T0 + timedelta(minutes=40))
+    assert fw.detect_phone_offline(snap(conn, at)) == []
+    conn.execute("UPDATE field_access SET revoked_at=? WHERE team_id='team_b'", (iso(T0),))
+    conn.execute("DELETE FROM field_visits")
     # a code never used: counted from when it was made
     _code(conn, "team_b", T0)
     (b,) = fw.detect_phone_offline(snap(conn, at))
@@ -398,3 +416,16 @@ def test_one_run_at_a_time(conn):
     stuck = Run(conn, "munhava", "fieldwatch", "test", {}, tools=set())
     res = fw.run_fieldwatch(conn, "munhava")
     assert res["status"] == "blocked" and res["run_id"] == stuck.id and res["alerts"] == []
+
+
+def test_next_day_runs_the_field_watch_once(conn, field):
+    from ringfence import agents
+
+    nd = agents.run_next_day(conn, "munhava", time_limit_s=1)
+    assert nd["status"] == "succeeded", nd
+    w = nd["field_watch"]
+    assert w["status"] == "succeeded" and w["alerts"] >= 1  # yesterday's doors are still open
+    run = one(conn, "SELECT agent, trigger FROM agent_runs WHERE id=?", (w["run_id"],))
+    assert run["agent"] == "fieldwatch" and run["trigger"] == f"next_day:{nd['run_id']}"
+    kinds = {a["kind"] for a in fw.latest(conn, "munhava")["alerts"]}
+    assert "behind_plan" in kinds
