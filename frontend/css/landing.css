@@ -60,9 +60,10 @@ a:hover { color: var(--signal); }
 .story-head h2 { margin: 0; font: 600 clamp(30px, 3.6vw, 48px)/1 var(--font-display); }
 .story-head p { margin: 0; max-width: 560px; font-size: 15px; color: var(--ink-2); }
 .story { position: relative; border-bottom: 1px solid var(--ink); }
-.hud { position: sticky; top: 0; height: 100vh; height: 100svh; margin-bottom: -100vh; margin-bottom: -100svh; z-index: 6; pointer-events: none; }
+/* the hud (demo tag, ledger, legend, scale, credit) sits above the cards; the map stage sits under them */
+.hud { position: sticky; top: 0; height: 100vh; height: 100svh; z-index: 6; pointer-events: none; }
 .hud > * { pointer-events: auto; }
-.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; overflow: hidden; background: var(--paper); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .stage .status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 360px; text-align: center; font: 400 13px/1.5 var(--font-data); color: var(--ink-2); }
 .stage .status[hidden] { display: none; }
@@ -140,7 +141,7 @@ table.fix td.ev { font: 400 12px/1.5 var(--font-data); color: var(--ink-2); widt
 table.fix td.ev a { color: var(--ink-2); }
 table.fix td b { font-weight: 600; }
 
-.two { display: grid; grid-template-columns: 1fr 1fr; }
+.two { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--ink); }
 .two > div { padding: 44px 40px; }
 .two > div + div { border-left: 1px solid var(--ink); }
 .two h2 { font: 600 34px/1.05 var(--font-display); margin: 6px 0 14px; }
