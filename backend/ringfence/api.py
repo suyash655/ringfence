@@ -5,12 +5,23 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from ringfence.routes import agents, audit, cases, demo, linelist, messages, operations, session, strategy
+from ringfence.routes import (
+    agents,
+    audit,
+    cases,
+    demo,
+    linelist,
+    messages,
+    operations,
+    session,
+    strategy,
+    timeline,
+)
 
 # Re-exported: the scripted demo (scenario.py) calls these route functions directly.
 from ringfence.routes.cases import DuplicateDecision, decide_duplicate  # noqa: F401
 from ringfence.routes.operations import dispatch, request_approval  # noqa: F401
 
 router = APIRouter()
-for _m in (session, linelist, cases, operations, messages, audit, agents, demo, strategy):
+for _m in (session, linelist, cases, operations, messages, audit, agents, demo, strategy, timeline):
     router.include_router(_m.router)
