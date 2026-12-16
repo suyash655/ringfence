@@ -212,6 +212,7 @@ def test_sick_unhandled_states(conn, field):
     later = T0 + timedelta(minutes=40)
     (a,) = fw.detect_sick_unhandled(snap(conn, later))
     assert a["level"] == "urgent" and a["evidence"]["state"] == "no_case" and a["evidence"]["building"] == tid
+    assert fw.template(a | {"id": "fw-1"})["action"] == "place_pin"
     assert a["evidence"]["minutes_since_report"] == 40
     # the case exists but has no pin
     c = services.create_case(conn, "munhava", description=f"SICK reported by Team B at building {tid}",
@@ -227,6 +228,7 @@ def test_sick_unhandled_states(conn, field):
     )
     (a,) = fw.detect_sick_unhandled(snap(conn, later))
     assert a["evidence"]["state"] == "no_ring" and a["evidence"]["case"] == c["label"]
+    assert fw.template(a | {"id": "fw-1"})["action"] == "replan"  # the action matches the suggestion
     # held as a possible duplicate: warn
     first = one(conn, "SELECT id FROM cases WHERE id != ?", (c["id"],))["id"]
     conn.execute("UPDATE cases SET duplicate_of=? WHERE id=?", (first, c["id"]))
@@ -410,6 +412,7 @@ def test_kill_switch_blocks_the_run(client, conn):
     assert one(conn, "SELECT status FROM agent_runs WHERE id=?", (body["run_id"],))["status"] == "blocked"
     got = client.get("/api/agents/fieldwatch").json()
     assert got["status"] == "blocked" and got["run_id"] == body["run_id"]
+    assert got["summary"] == body["summary"] and got["at"] and body["at"]
 
 
 def test_one_run_at_a_time(conn):
