@@ -400,7 +400,8 @@ def debrief(conn, drill_id: str) -> dict:
         },
         "teams": out_teams,
         "notes": [
-            "Times are server receipt times (UTC). A visit saved offline counts when it reached the server.",
+            "Times are server receipt times (stored in UTC, shown in this device's local time). "
+            "A visit saved offline counts when it reached the server.",
             "GPS distance = the phone's own fix at the tap to the building's centroid; only taps that sent a fix.",
             "Doors are the day-1 doors of the drill's first plan. Null = that step has not happened yet.",
         ],
