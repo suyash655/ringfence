@@ -3,150 +3,261 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RingFence · verified cholera ring response planning (demo build)</title>
+<title>RingFence · the first days after a cholera case, planned and checked (demo build)</title>
 <link rel="icon" href="/field/icon.svg" type="image/svg+xml">
-<meta name="description" content="RingFence turns one cholera case report into a checked plan for the homes around it. A district officer approves it before anyone moves.">
+<meta name="description" content="In Borno, Nigeria, 94.1% of households next to a cholera case got every activity but only 44.3% got every supply. RingFence plans the doors, teams and kits around a case, checks the plan, and an officer approves it before anyone moves.">
+<meta name="theme-color" content="#15171A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/app.css?v=20261205t">
-<link rel="stylesheet" href="css/motion.css">
-<script src="js/motion.js"></script>
-<style>
-  .nav { display: flex; align-items: center; gap: 32px; padding: 16px 48px; border-bottom: 1px solid var(--ink); }
-  .nav .brand { font: 600 26px var(--font-display); letter-spacing: .05em; display: flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; }
-  .nav a.l { color: var(--ink); text-decoration: none; font-size: 16px; }
-  .nav .sp { flex: 1; }
-  .hero { display: grid; grid-template-columns: minmax(420px, 600px) 1fr; border-bottom: 1px solid var(--ink); min-height: 860px; }
-  .hero-l { padding: 56px 48px 40px; border-right: 1px solid var(--ink); }
-  .hero h1 { font: 600 76px/0.98 var(--font-display); margin: 18px 0 24px; letter-spacing: -.005em; }
-  .hero h1 em { font-style: normal; color: var(--signal); }
-  .lede { font-size: 19px; line-height: 1.6; color: #2A2C30; max-width: 500px; }
-  .cta { display: flex; gap: 22px; align-items: center; margin: 30px 0 38px; }
-  .cta a.primary { background: var(--signal); color: #fff; font-weight: 600; padding: 14px 22px; text-decoration: none; font-size: 16px; }
-  .cold-note { margin: -24px 0 32px; font: 400 12.5px/1.5 var(--font-data); color: var(--ink-2); }
-  .cta a.sec { color: var(--ink); font-weight: 500; font-size: 16px; text-underline-offset: 4px; }
-  .facts { border-top: 1px solid var(--ink); }
-  .fact { display: grid; grid-template-columns: 170px 1fr; gap: 20px; padding: 20px 0; border-bottom: var(--hair); }
-  .fact .v { font: 600 34px var(--font-display); }
-  .fact p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.5; }
-  .fact a { font: 400 11.5px var(--font-data); color: var(--ink-2); }
-  .hero-r { position: relative; }
-  .callouts { position: absolute; z-index: 3; top: 24px; left: 24px; right: 24px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; pointer-events: none; }
-  .callout { position: relative; background: var(--paper); border: 1px solid var(--ink); padding: 8px 12px; font: 400 12.5px/1.5 var(--font-data); }
-  .callout b { font: 600 15px var(--font-display); display: block; }
-  .steps6 { padding: 56px 48px; border-bottom: 1px solid var(--ink); }
-  .steps6 h2, .who h2 { font: 600 40px/1.1 var(--font-display); margin: 10px 0 26px; }
-  .grid6 { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 2px solid var(--ink); }
-  .grid6 > div { padding: 18px 18px 22px 0; margin-right: 18px; border-right: var(--hair); }
-  .grid6 > div:last-child { border-right: 0; }
-  .grid6 .n { font: 600 46px var(--font-display); color: var(--signal); }
-  .grid6 h3 { font: 600 21px var(--font-display); margin: 4px 0 6px; }
-  .grid6 p { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); margin: 0 0 10px; }
-  .who { display: grid; grid-template-columns: 420px 1fr; gap: 40px; padding: 56px 48px; border-bottom: 1px solid var(--ink); }
-  .foot { display: flex; justify-content: space-between; padding: 18px 48px 30px; font: 400 11.5px var(--font-data); color: var(--ink-2); gap: 20px; flex-wrap: wrap; }
-  @media (max-width: 1000px) { .hero, .who { grid-template-columns: 1fr; } .hero-r { min-height: 520px; } .grid6 { grid-template-columns: 1fr 1fr; } .hero h1 { font-size: 56px; } .nav { flex-wrap: wrap; padding: 14px 20px; } .hero-l, .steps6, .who { padding-left: 20px; padding-right: 20px; } }
-  @media (max-width: 600px) { .hero h1 { font-size: 46px; } .nav { gap: 10px 18px; } .nav .sp { display: none; } .fact { grid-template-columns: 1fr; gap: 6px; } .grid6 { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr; } .who table { font-size: 13px; } .callouts { left: 12px; right: 12px; top: 12px; } }
-</style>
+<link rel="stylesheet" href="css/landing.css?v=20261217a">
+<link rel="preload" href="data/hero_story.json?v=20261217a" as="fetch" crossorigin>
+<script src="js/hero.js?v=20261217a" defer></script>
 </head>
 <body>
-<nav class="nav">
+<a class="skip" href="#after">Skip the map story</a>
+
+<div class="strip" role="note">
+  <span>Situation report · cholera · case-area targeted intervention (CATI)</span>
+  <span><b>Demo build</b> · no real patients · every number has a source or says DEMO</span>
+</div>
+
+<nav class="nav" aria-label="Main">
   <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#15171A" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="#E4570B"/></svg>RINGFENCE</a>
-  <span class="sp"></span>
-  <a class="l" href="#how">How a ring works</a>
-  <a class="l" href="#evidence">Evidence</a>
+  <a class="l" href="/console.html">Console</a>
+  <a class="l" href="/ops.html">Ops room</a>
+  <a class="l" href="/field/">Field app</a>
   <a class="l" href="/health.html">System status</a>
   <a class="l" href="/docs">API</a>
-  <span class="sp"></span>
-  <span class="label">Demo build · Zyrelyx 2026</span>
+  <a class="l gh" href="https://github.com/suyash655/ringfence" rel="noopener">GitHub</a>
 </nav>
 
-<section class="hero">
-  <div class="hero-l">
-    <div class="label rv">Cholera response · case-area targeted intervention</div>
-    <h1 id="hero-h1">Every cholera case starts a <em>ring</em> of doors to reach.</h1>
-    <p class="lede rv" style="--d:650ms">When someone falls sick, the homes within about 100 m are at highest risk for the next week. Responding within a day instead of after more than a week cut cases by three quarters in Haiti, yet field teams still lose days to missing addresses and overloaded teams. RingFence turns one case report into a checked plan within minutes: which doors, which team, which supplies. A district officer approves it before anyone moves.</p>
-    <div class="cta rv" style="--d:800ms"><a class="primary" href="/console.html">Open operations console →</a><a class="sec" href="#how">See how a plan gets checked</a></div>
-    <p class="cold-note rv" style="--d:850ms">First load can take up to a minute: free hosting sleeps when idle.</p>
-    <div class="facts" id="evidence" data-stagger="140">
-      <div class="fact"><div class="v">76%</div><div><p>fewer cases when the response reached the area within 1 day instead of after more than 7 days, across 238 cholera outbreaks in Haiti. Speed is the point.</p>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7041943/" rel="noopener">Michel et al., eLife 2019</a></div></div>
-      <div class="fact"><div class="v" data-count="200">100 m · 7 days</div><div><p>where and when the risk concentrates around a case household, in a review of 20 years of targeted cholera responses. RingFence's default ring is 150 m; set yours from your national SOP.</p>
-        <a href="https://researchonline.lshtm.ac.uk/id/eprint/4657541" rel="noopener">Ratnayake et al., Lancet Infect Dis 2021</a></div></div>
-      <div class="fact"><div class="v">8 of 18</div><div><p>published ring responses started late. Field teams reported missing or incomplete addresses, kit stockouts and too many homes per team. Late declaration and funding cause many delays, and software can't fix those. Once a case is known, RingFence cuts the planning to minutes.</p>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/" rel="noopener">Dunoyer, Ratnayake et al., PLOS NTD 2025</a></div></div>
-      <div class="fact"><div class="v" data-count="200">7,870</div><div><p>cholera deaths reported in 2025 from 47 countries, the most since 1999. The emergency vaccine stockpile fell below its 5-million-dose minimum that year, so targeting the homes around each case still matters.</p>
-        <a href="https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-38" rel="noopener">WHO Weekly Epidemiological Record 101(38)</a> · <a href="https://www.who.int/publications/m/item/multi-country-outbreak-of-cholera--external-situation-report--26--22-may-2025" rel="noopener">WHO sitrep 26</a></div></div>
-      <div class="fact"><div class="v">5 → 1,052</div><div><p>cholera cases in Beira, Mozambique, in the 5 days after the outbreak was declared on 27 March 2019. Munhava, the neighbourhood on this map, had the most cases by 2 April. Replay those days in the console (Scenarios).</p>
-        <a href="https://www.pbs.org/newshour/world/mozambique-says-cholera-cases-up-to-271-in-cyclone-hit-city" rel="noopener">AP, 30 Mar 2019</a> · <a href="https://medbox.org/index.php/dl/5e148832db60a2044c2d5803" rel="noopener">OCHA Flash Update 15</a> · <a href="https://maps.mapaction.org/dataset/moz-idai-2019-ma6009-v1" rel="noopener">WHO/MapAction map</a></div></div>
+<header class="mast">
+  <div class="mast-pain">
+    <p class="kicker">The pain · Borno, Nigeria · households next to a cholera case</p>
+    <h1><span class="row"><span class="big">94.1%</span> <span class="rest">got every activity.</span></span><span class="row sig"><span class="big">44.3%</span> <span class="rest">got every supply.</span></span></h1>
+    <p class="src">The teams reached the doors. The kits did not. · <a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004404" rel="noopener">O'Keeffe et al., PLOS Medicine 2024</a></p>
+    <p class="lede">RingFence plans the first days after a cholera case: <strong>which doors, which team, how many kits</strong>. It counts the kit shortage before anyone leaves, proves when the rings can no longer be delivered, and sends only the exact plan a district officer approved. Then it records every door.</p>
+    <div class="cta">
+      <a class="btn-primary" href="/console.html">Open the operations console →</a>
+      <a class="sec" href="#story">Watch one ring, start to finish ↓</a>
+    </div>
+    <p class="cold">First load can take up to a minute: free hosting sleeps when idle.</p>
+  </div>
+
+  <aside class="mast-ledger" aria-labelledby="pl-h">
+    <p class="kicker">18 published ring responses · what went wrong</p>
+    <h2 id="pl-h">The same problems, again and again</h2>
+    <ul class="pl">
+      <li><span class="n">11<small>/18</small></span><p>Lack of resources: funding, staff, supplies. Supply stockouts named in 3.<span class="rf">RingFence: shows the kit gap on day 0. Cannot make kits.</span></p></li>
+      <li><span class="n">8<small>/18</small></span><p>Late activation: declarations, funding, contracts, lab rules.<span class="rf no">RingFence cannot fix this</span></p></li>
+      <li><span class="n">6<small>/18</small></span><p>Homes hard to find: incomplete or missing addresses.<span class="rf">RingFence: find the home, never guess it</span></p></li>
+      <li><span class="n">6<small>/18</small></span><p>Response capacity overwhelmed at high caseloads.<span class="rf">RingFence: proof, then ring, cluster or grid</span></p></li>
+      <li class="who"><span class="n">7,870</span><p>cholera deaths reported in 2025, up 30.6% on 2024.<span class="rf"><a href="https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-38" rel="noopener">WHO Weekly Epidemiological Record 101(38)</a></span></p></li>
+    </ul>
+    <p class="src">Counts: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/" rel="noopener">Dunoyer, Ratnayake et al., PLOS NTD 2025</a>, a review of 18 CATI responses.</p>
+  </aside>
+</header>
+
+<main>
+<div class="story-head" id="story">
+  <h2>One ring, start to finish</h2>
+  <p>Scroll. The buildings are <strong>real</strong> OpenStreetMap footprints in Munhava, Beira. The cases, rings, teams, kits and visits are a <strong>synthetic DEMO replay</strong>, not a real response.</p>
+</div>
+
+<section class="story" aria-label="Map story: a demo ring response on real buildings">
+  <div class="stage" id="stage">
+    <canvas id="map" role="img" aria-label="Map of real building footprints in Munhava, Beira (DEMO replay)"></canvas>
+    <p class="status" id="map-status">Loading real building footprints…</p>
+    <noscript><p class="status">The map needs JavaScript. The story text below still reads on its own.</p></noscript>
+
+    <div class="ov ov-tr">
+      <span class="demo-tag"><b>Demo replay</b> · cases, rings, plan, visits are synthetic · buildings are real</span>
+      <span class="clock" aria-hidden="true"><span id="clock-k">Munhava, Beira</span><b id="clock-v">19.810°S 34.857°E</b></span>
+      <div class="ledger" aria-hidden="true">
+        <table>
+          <caption>Ring ledger · DEMO</caption>
+          <tr data-row="cases"><th>Cases reported</th><td data-v="cases">—</td></tr>
+          <tr data-row="ring1"><th>Ring 1 · 150 m · buildings</th><td data-v="ring1">—</td></tr>
+          <tr data-row="ring2"><th>Ring 2 · 150 m · buildings</th><td data-v="ring2">—</td></tr>
+          <tr data-row="both"><th>In both rings</th><td data-v="both">—</td></tr>
+          <tr data-row="unique"><th>Doors, each counted once</th><td data-v="unique">—</td></tr>
+          <tr data-row="day1"><th>Day-1 doors · 3 teams</th><td data-v="day1">—</td></tr>
+          <tr data-row="kits"><th>Kits in stock / day-1 need</th><td data-v="kits">—</td></tr>
+          <tr data-row="short" class="short"><th>Short · resupply request</th><td data-v="short">—</td></tr>
+          <tr data-row="visits"><th>Visits back</th><td data-v="visits">—</td></tr>
+          <tr data-row="tally"><th>Done · locked · refused · sick</th><td data-v="tally">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="stamp" id="stamp" aria-hidden="true">
+      <div class="t">APPROVED</div>
+      <div class="c">code <b data-k="code">——————</b></div>
+      <div class="c">plan sha-256 <span data-k="sha">…</span></div>
+      <div class="c"><span data-k="visits_done">—</span> done · <span data-k="revisit">—</span> to revisit · <span data-k="visits_sick">—</span> sick</div>
+      <div class="d">Demo · synthetic plan and code</div>
+    </div>
+
+    <div class="ov ov-br">
+      <ul class="legend" aria-label="Map legend">
+        <li><span class="sw out"></span>Building (real, OSM)</li>
+        <li data-from="2"><span class="sw in"></span>Inside a 150 m ring</li>
+        <li data-from="3"><span class="sw both"></span>In both rings, counted once</li>
+        <li data-from="4"><span class="sw day1"></span>Day-1 door, not yet visited</li>
+        <li data-from="6"><span class="sw done"></span>Done: visit and kit</li>
+        <li data-from="6"><span class="sw locked"></span>Locked: revisit</li>
+        <li data-from="6"><span class="sw refused"></span>Refused: revisit</li>
+        <li data-from="6"><span class="sw sick"></span>Sick: reopens the ring</li>
+      </ul>
+      <div class="mapfoot">
+        <div class="scalebar" aria-hidden="true"><div class="bar" id="sb-bar"></div><span id="sb-label">100 m</span></div>
+        <div class="north" aria-label="North is up"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0 L13 17 L7 13 L1 17 Z" fill="#15171A"/><path d="M7 0 L7 13 L1 17 Z" fill="#F3F0E8" stroke="#15171A" stroke-width="1"/></svg>N</div>
+      </div>
+      <div class="credit">Buildings © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> (ODbL) · footprints simplified to 0.5 m</div>
     </div>
   </div>
-  <div class="hero-r" id="hero-map">
-    <div class="callouts" id="hero-callouts"><div class="callout rv rv-scale" style="--d:300ms"><b>REAL BUILDINGS</b><span id="hero-count">loading OpenStreetMap footprints…</span><br>Munhava, Beira, Mozambique</div>
-    <div class="callout rv rv-scale" style="--d:1500ms"><b>ONE RING = 150 m</b>every footprint inside is a door<br>to visit, counted once</div></div>
-    <span class="tag dark" style="position:absolute;right:16px;bottom:16px;z-index:3">DEMO · rings are illustrative, buildings are real</span>
-    <div class="scalebar" style="bottom:40px"><div id="hero-sb"></div></div>
-    <div class="sat-credit" id="hero-credit">© OpenStreetMap contributors (ODbL)</div>
-    <div id="hero-svg" style="position:absolute;inset:0"></div>
+
+  <div class="steps" id="steps">
+    <article class="step" data-clock="Munhava, Beira">
+      <div class="card">
+        <div class="k"><span>00 · The district</span><b>Real map</b></div>
+        <h3>A case could be behind any of these doors.</h3>
+        <p><span class="fig" data-k="footprints">—</span> real building footprints within 400 m of one point in Munhava, Beira. Munhava had the most cases in the city by 2 April 2019 <cite>(<a href="https://medbox.org/index.php/dl/5e148832db60a2044c2d5803" rel="noopener">OCHA Flash Update 15</a>)</cite>.</p>
+        <p class="pain"><span class="label">What follows</span>A <b>DEMO</b> replay. The steps are RingFence's; the cases, plan and visits are made up by <span class="mono">scripts/bake_hero.py</span>, not by the planner.</p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 0 · report">
+      <div class="card">
+        <div class="k"><span>01 · Day 0</span><b>Find the home</b></div>
+        <h3>A clinic reports a case.</h3>
+        <p>"Watery diarrhoea, young man, behind the blue church." The intake agent turns the message into a typed case. A home gets a pin only from a precise geocode inside the district, or from the officer. A vague place becomes <i>needs pin</i>, never a guess.</p>
+        <p class="pain"><span class="label">The pain</span>Homes hard to find (incomplete or missing addresses) in <b>6 of 18</b> responses. <cite><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/" rel="noopener">CATI review, PLOS NTD 2025</a></cite></p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 0 · ring">
+      <div class="card">
+        <div class="k"><span>02 · Day 0</span><b>Ring on real buildings</b></div>
+        <h3>The ring, measured in metres.</h3>
+        <p>Not a circle drawn with a coin on a paper map. A 150 m ring over the real footprints: <span class="fig" data-k="ring1">—</span> buildings inside, each one a door to visit.</p>
+        <p class="pain"><span class="label">Today</span>Rings that could not be measured in metres are reported in the CATI review. <cite>150 m is RingFence's default, set yours from your SOP.</cite></p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 0 · second case">
+      <div class="card">
+        <div class="k"><span>03 · Day 0</span><b>Overlaps counted once</b></div>
+        <h3>A second case, <span data-k="case_gap_m">—</span> m away.</h3>
+        <p>Its ring overlaps the first. <span class="fig" data-k="both">—</span> buildings sit in both. RingFence counts each one once: <span class="fig" data-k="unique">—</span> doors, not <span data-k="sum_rings">—</span>. No street visited twice, none skipped.</p>
+        <p class="part"><span class="label">RingFence part</span>Ring geometry. Each building in two rings becomes one target, owned by its nearest ring.</p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 0 · plan">
+      <div class="card">
+        <div class="k"><span>04 · Day 0</span><b>Supply truth</b></div>
+        <h3>The plan, with the kit gap shown now.</h3>
+        <p>Day 1: 3 teams × <span data-k="per_team">—</span> doors = <span class="fig" data-k="day1_doors">—</span> doors, nearest the cases first. <span class="fig" data-k="kits_in_stock">—</span> kits in stock. <b>Short by <span data-k="kits_short_day1">—</span></b>: the resupply request is written before the teams leave, not found at the door.</p>
+        <p class="pain"><span class="label">The pain</span>Lack of resources in <b>11 of 18</b> responses, stockouts in 3 <cite>(CATI review)</cite>. In Borno, only <b>44.3%</b> got every supply <cite>(<a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004404" rel="noopener">PLOS Medicine 2024</a>)</cite>.</p>
+        <p class="part"><span class="label">RingFence part</span>A CP-SAT solver makes the plan and an independent checker re-verifies every rule. If the rules cannot be met, the solver proves it and gives the best target for today. Here the numbers are DEMO assumptions.</p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 1 · teams go">
+      <div class="card">
+        <div class="k"><span>05 · Day 1</span><b>Approval, then dispatch</b></div>
+        <h3>The officer approves this exact plan.</h3>
+        <p>Approval code <span class="code" data-k="code">——————</span>, bound to the plan's SHA-256 fingerprint. Change one door and the code stops working. Then each team's door list goes to its phone.</p>
+        <p class="part"><span class="label">On the map</span>Door order per team. Lines join doors; they are not street routes.</p>
+        <p class="pain"><span class="label">The pain</span>Overwhelmed capacity in <b>6 of 18</b> responses <cite>(CATI review)</cite>. The officer sees the load per team before anyone moves.</p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 1 · visits">
+      <div class="card">
+        <div class="k"><span>06 · Day 1</span><b>Field app</b></div>
+        <h3>Doors turn green as visits come back.</h3>
+        <p>Teams tap DONE, LOCKED, REFUSED or SICK per building on the offline phone app. A locked or refused door goes on tomorrow's list. A sick person becomes a new case and reopens the ring.</p>
+        <p class="pain"><span class="label">Today</span>Visits live in paper notes and voice messages. <cite>Our assumption, to check with officers.</cite></p>
+      </div>
+    </article>
+
+    <article class="step" data-clock="Day 1 · record">
+      <div class="card">
+        <div class="k"><span>07 · Day 1, evening</span><b>Proof</b></div>
+        <h3>Proof the ring was covered.</h3>
+        <p><span class="fig" data-k="visits_done">—</span> of <span data-k="day1_doors">—</span> day-1 doors done, <span data-k="revisit">—</span> to revisit, <span data-k="visits_sick">—</span> sick person found. A team can only report doors on its own dispatched list, so every visit belongs to the approved plan. The province can ask "was the ring covered?" and get an answer by door.</p>
+        <p class="pain"><span class="label">Still not fixed</span>Late activation, <b>8 of 18</b>: declarations, funding, contracts. Software cannot fix those. <a href="https://github.com/suyash655/ringfence/blob/HEAD/docs/LIMITATIONS.md" rel="noopener">Limitations</a></p>
+      </div>
+    </article>
   </div>
 </section>
 
-<section class="steps6" id="how">
-  <div class="label rv">One ring, start to finish</div>
-  <h2 class="rv" style="--d:80ms">Six steps. AI reads, code checks, a person decides.</h2>
-  <div class="grid6" data-stagger="110">
-    <div><div class="n">01</div><h3>Report arrives</h3><p>A clinic message in English or Portuguese. The AI extracts symptoms and place words. It cannot invent a location.</p><span class="tag dark">AI · intake</span></div>
-    <div><div class="n">02</div><h3>Ring drawn</h3><p>Real building footprints inside the SOP radius. Overlapping rings are counted once; households are estimated from roof area.</p><span class="tag">Code · geometry</span></div>
-    <div><div class="n">03</div><h3>Plan made</h3><p>A solver splits teams and kits across every open ring. If the rules can't be met, an agent picks one of the solver's own fixes.</p><span class="tag">Solver + AI repair</span></div>
-    <div><div class="n">04</div><h3>Plan tested</h3><p>An independent checker re-verifies every rule. A simulator (labelled, uncalibrated) compares it with the SOP default.</p><span class="tag">Code · verifier</span></div>
-    <div><div class="n">05</div><h3>Officer approves</h3><p>A 6-character code bound to this exact plan. Change one house and the code stops working. Every decision is in a tamper-evident ledger.</p><span class="tag sig">Human · approval</span></div>
-    <div><div class="n">06</div><h3>Teams go, map updates</h3><p>Teams reply DONE, LOCKED, REFUSED or SICK with building numbers. A new sick person reopens the ring.</p><span class="tag dark">AI · follow-up</span></div>
-  </div>
-</section>
-
-<section class="who">
-  <div class="rv rv-left"><div class="label">What is real in this build</div><h2>Honest about every part.</h2>
-    <p class="muted" style="font-size:16px;line-height:1.55">Buildings are real OpenStreetMap data. Cases, teams, stock and phone numbers are synthetic. The AI runs on Google Gemini (gemini-2.5-flash: 35 of 36 scored on 40 new intake cases written after the prompt was frozen) when a key is set; without one, a clearly labelled rule-based stand-in (MOCK-LLM) runs instead. WhatsApp was tried and refused by the Twilio trial, so it is not listed.</p></div>
-  <table class="ledger rv" style="--d:150ms">
-    <thead><tr><th>Who</th><th>What they do in RingFence</th><th>Channel in this build</th></tr></thead>
-    <tbody data-stagger="120">
-      <tr><td class="id">Health worker team</td><td>Gets the day's door list. Reports DONE / LOCKED / REFUSED / SICK by building number.</td><td class="mono">Phone app (/field/, works offline) · simulated SMS in judge mode · USSD designed, not built</td></tr>
-      <tr><td class="id">Clinic</td><td>Sends a suspected case in one message, then confirms the exact home.</td><td class="mono">Simulated phone (judge inbox) · Telegram report QR (bot connected; full round trip not yet recorded)</td></tr>
-      <tr><td class="id">District officer</td><td>Sees every ring, approves plans with a code, gets the end-of-day summary.</td><td class="mono">Web console · Telegram approvals (bot connected; approval from a real phone not yet recorded)</td></tr>
+<section class="sec-block" id="after" aria-labelledby="fix-h">
+  <p class="kicker">What goes wrong today, and what changes</p>
+  <h2 id="fix-h">Each pain, and the part that removes it</h2>
+  <p class="sub">"Today" is our reading of the sources plus assumptions we still need to check with district officers. The full story, one officer's first 72 hours: <a href="https://github.com/suyash655/ringfence/blob/HEAD/docs/PROBLEM.md" rel="noopener">docs/PROBLEM.md</a>.</p>
+  <table class="fix">
+    <thead><tr><th>Pain</th><th>Today</th><th>RingFence</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Guessing which home</td><td>A vague address; the ring may be centred on the wrong house.</td><td><b>Find the home.</b> Intake agent, precise-geocode gate, officer pin, line-list import. Vague places become "needs pin".</td><td class="ev">6 of 18 responses · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12456772/" rel="noopener">CATI review</a></td></tr>
+      <tr><td>Paper maps</td><td>A hand-drawn circle; homes inside are guessed, not counted.</td><td><b>Rings on real buildings.</b> Metres, not coins; every footprint counted.</td><td class="ev">Reported in the CATI review · assumption for how common</td></tr>
+      <tr><td>Overlapping rings</td><td>One street visited twice, another skipped.</td><td><b>Counted once.</b> A building in two rings is one target.</td><td class="ev">Reported in the CATI review</td></tr>
+      <tr><td>WhatsApp planning</td><td>Teams split by message; no check that each door is assigned once.</td><td><b>CP-SAT planner + independent checker.</b> Every rule re-verified before the officer sees it.</td><td class="ev">Assumption</td></tr>
+      <tr><td>Kits run out mid-ring</td><td>The shortage is found at the door.</td><td><b>Supply truth.</b> Kits counted door by door; visits planned next to full packages planned; resupply request before teams leave.</td><td class="ev">11 of 18, stockouts in 3 · Borno 94.1% vs 44.3% · <a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004404" rel="noopener">PLOS Medicine 2024</a></td></tr>
+      <tr><td>Too many rings</td><td>Nobody can show when rings can no longer be delivered.</td><td><b>Proof and the response ladder.</b> The solver proves what cannot be met; three lights (density, caseload, capacity) show when to plan clusters or a grid, as the review advises.</td><td class="ev">6 of 18 · the review's cluster or grid advice</td></tr>
+      <tr><td>No proof of coverage</td><td>Visits live in notes and memory.</td><td><b>Approval code + field app.</b> The exact plan is approved; visits come back per building.</td><td class="ev">Assumption</td></tr>
     </tbody>
   </table>
 </section>
 
+<section class="two">
+  <div aria-labelledby="cant-h">
+    <p class="kicker">Honest limits</p>
+    <h2 id="cant-h">What it still cannot fix</h2>
+    <ul>
+      <li><b>Late activation</b> (8 of 18): declarations, funding, contracts, lab rules.</li>
+      <li><b>Missing kits, staff or vaccine.</b> It shows the gap on day 0; it cannot make supplies.</li>
+      <li><b>Wrong maps.</b> A home missing from OpenStreetMap is missing from the ring. Household counts are estimates from footprint area.</li>
+      <li><b>Not field-tested.</b> No real response, no real user yet, no health-outcome claim. The field app has not been tried on a real phone in the field.</li>
+      <li><b>Defaults, not rules.</b> 150 m, the day-2 target and the ring / cluster / grid thresholds are RingFence defaults, not GTFCC rules.</li>
+    </ul>
+    <p class="more"><a href="https://github.com/suyash655/ringfence/blob/HEAD/docs/LIMITATIONS.md" rel="noopener">All limitations →</a></p>
+  </div>
+  <div aria-labelledby="real-h">
+    <p class="kicker">What is real in this build</p>
+    <h2 id="real-h">Real buildings, synthetic people</h2>
+    <ul>
+      <li><b>Real:</b> OpenStreetMap building footprints of Munhava, Beira; the solver, the checker and the approval code.</li>
+      <li><b>Synthetic:</b> cases, teams, stock and phone numbers. The DEMO replay above is made up.</li>
+      <li><b>AI:</b> Google Gemini reads intake messages when a key is set (35 of 36 scored on 40 held-out cases written by us); otherwise a labelled rule-based stand-in (MOCK-LLM) runs.</li>
+      <li><b>A person decides.</b> The model can never pin, approve or dispatch.</li>
+    </ul>
+    <p class="more"><a href="https://github.com/suyash655/ringfence/blob/HEAD/docs/RESULTS.md" rel="noopener">Measured results →</a></p>
+  </div>
+</section>
+
+<section class="sec-block" aria-labelledby="open-h">
+  <p class="kicker">Open it</p>
+  <h2 id="open-h">The working parts</h2>
+  <ul class="open">
+    <li><a href="/console.html"><b>Operations console</b><span>For the district officer: cases, rings, plans, approval.</span><span class="p">/console.html · demo password needed</span></a></li>
+    <li><a href="/ops.html"><b>Ops room</b><span>Wall screen: 3D map of the district and the key numbers.</span><span class="p">/ops.html</span></a></li>
+    <li><a href="/field/"><b>Field app</b><span>For teams: the day's door list, works offline on a phone.</span><span class="p">/field/</span></a></li>
+    <li><a href="/health.html"><b>System status</b><span>Which services are live, mocked or failing.</span><span class="p">/health.html</span></a></li>
+    <li><a href="/docs"><b>API</b><span>Every route, with its schema.</span><span class="p">/docs</span></a></li>
+    <li><a href="https://github.com/suyash655/ringfence" rel="noopener"><b>Source on GitHub</b><span>Code, tests, results and limitations.</span><span class="p">github.com/suyash655/ringfence</span></a></li>
+  </ul>
+  <p class="cold">First load can take up to a minute: free hosting sleeps when idle.</p>
+</section>
+</main>
+
 <footer class="foot">
-  <span>Map data © OpenStreetMap contributors (ODbL) · household counts are estimates from footprint area</span>
+  <span>Map data © OpenStreetMap contributors (ODbL) · footprints baked by scripts/bake_hero.py · DEMO replay is synthetic</span>
   <span>Every number on this page has a source link or is labelled DEMO.</span>
 </footer>
-
-<script type="module">
-  import { SAT_CREDIT, SurveyMap, basemapToggle, scaleBar } from "./js/map.js";
-  RF.splitWords(document.getElementById("hero-h1"));
-  RF.reveal();
-  RF.scrollMeter();
-  fetch("/api/public/area").then((r) => r.json()).then((d) => {
-    const m = new SurveyMap(document.getElementById("hero-svg"), d.bbox, { label: "Building footprints in Munhava, Beira" });
-    m.setBuildings(d.buildings.map((c) => ({ coords: c, cls: "b-out" })));
-    // illustrative rings only (DEMO): real rings live in the console
-    const rings = [
-      { lat: -19.8088, lon: 34.8554, radius_m: 150, state: "in_progress", label: "R1 · 150 m", sub: "illustrative" },
-      { lat: -19.8064, lon: 34.8577, radius_m: 150, state: "watching", label: "R2 · WATCHING", sub: "illustrative" },
-    ];
-    m.fitTo(...m.project(34.8566, -19.8078), 260);
-    // the rings draw themselves once the map is on screen: R1 first, R2 a moment later
-    RF.onSeen(document.getElementById("hero-map"), () => {
-      setTimeout(() => m.setRings(rings.slice(0, 1)), RF.reduced ? 0 : 700);
-      setTimeout(() => m.setRings(rings), RF.reduced ? 0 : 1500);
-    }, 0.3);
-    m.onview = (mpp) => scaleBar(document.getElementById("hero-sb"), mpp);
-    scaleBar(document.getElementById("hero-sb"), m.metresPerPixel());
-    document.getElementById("hero-count").textContent = `${d.buildings.length.toLocaleString()} OpenStreetMap footprints`;
-    const credit = document.getElementById("hero-credit");
-    basemapToggle(document.getElementById("hero-map"), m, (k) => (credit.textContent = "© OpenStreetMap contributors (ODbL)" + (k === "satellite" ? " · " + SAT_CREDIT : "")));
-  }).catch(() => { document.getElementById("hero-count").textContent = "map unavailable (is the API running?)"; });
-</script>
 </body>
 </html>
