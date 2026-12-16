@@ -165,10 +165,19 @@ def _mock_coordinator(p: dict) -> dict:
     return mock_decide(p)
 
 
+def _mock_fieldwatch(p: dict) -> dict:
+    """Keep the detectors' order (urgent first), fixed wording from each alert's evidence, and the
+    first allowed action for its kind. See agents/fieldwatch.py template()."""
+    from ringfence.agents.fieldwatch import mock_word  # late import: fieldwatch imports the runtime
+
+    return mock_word(p)
+
+
 MOCKS = {
     "intake": _mock_intake,
     "repair": _mock_repair,
     "explain": _mock_explain,
     "summary": _mock_summary,
     "coordinator": _mock_coordinator,
+    "fieldwatch": _mock_fieldwatch,
 }
