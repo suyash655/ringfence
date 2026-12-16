@@ -618,17 +618,18 @@ function onOrient(e) {
 addEventListener("deviceorientationabsolute", onOrient);
 addEventListener("deviceorientation", onOrient);
 
-async function setWake(on) {
+// quiet: a re-try the leader did not tap (page shown again, app opened): no message if it fails
+async function setWake(on, quiet = false) {
   S.wakeWanted = on; LS.set("wake", on);
   if (!on) { try { await S.wakeLock?.release(); } catch { /* already released */ } S.wakeLock = null; return renderGps(); }
-  if (!("wakeLock" in navigator)) { S.wakeWanted = false; LS.set("wake", false); toast(tx("wakeNo"), false); return renderGps(); }
+  if (!("wakeLock" in navigator)) { S.wakeWanted = false; LS.set("wake", false); if (!quiet) toast(tx("wakeNo"), false); return renderGps(); }
   try {
     S.wakeLock = await navigator.wakeLock.request("screen");
     S.wakeLock.addEventListener("release", () => { S.wakeLock = null; renderGps(); });
-  } catch { S.wakeLock = null; toast(tx("wakeNo"), false); }
+  } catch { S.wakeLock = null; if (!quiet) toast(tx("wakeNo"), false); }
   renderGps();
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.wakeWanted && !S.wakeLock) setWake(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.wakeWanted && !S.wakeLock) setWake(true, true); });
 
 function renderCase() {
   $("f-title").textContent = L.newcase;
@@ -699,7 +700,7 @@ function queueExtra(extra) {
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { L = T[b.dataset.lang]; LS.set("lang", b.dataset.lang); render(); }));
 $("f-wake").onclick = () => setWake(!S.wakeLock);
 $("f-compass").onclick = () => DeviceOrientationEvent.requestPermission().then((r) => { if (r !== "granted") toast(tx("gps").off, false); }).catch(() => {});
-if (S.wakeWanted) setWake(true);
+if (S.wakeWanted) setWake(true, true);
 addEventListener("online", () => { S.online = true; flush(); });
 addEventListener("offline", () => { S.online = false; renderSync(); });
 setInterval(() => { if (pendingVisits()) flush(); }, 15000);
