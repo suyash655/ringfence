@@ -99,22 +99,34 @@ def test_team_idle_threshold_from_sop(conn, field):
 
 
 def test_gps_mismatch_skipped_while_visits_have_no_gps(conn, field):
+    _no_field_visits_table(conn)
     s = snap(conn, T0 + timedelta(minutes=60))
     assert s["gps_stored"] is False and fw.detect_gps_mismatch(s) == []
 
 
+def _no_field_visits_table(conn):
+    """Migration 011 (field drill) creates field_visits; drop it to test a database without visit GPS."""
+    conn.execute("DROP TABLE IF EXISTS field_visits")
+
+
 def _field_visits_table(conn):
-    """The table the field-drill branch adds in migration 011 (not on this branch): same columns."""
-    conn.execute(
-        "CREATE TABLE field_visits (id INTEGER PRIMARY KEY, team_id TEXT NOT NULL, target_id INTEGER,"
-        " dist_m REAL, accuracy_m REAL, offline INTEGER NOT NULL DEFAULT 0, received_at TEXT NOT NULL)"
-    )
+    """field_visits comes from migration 011; start each test from an empty table."""
+    assert fw.has_field_visits(conn)
+    conn.execute("DELETE FROM field_visits")
 
 
 def _fv(conn, team, target, dist, acc, at, offline=0):
+    """One phone visit as field.py stores it: an event row, then the field_visits row that points to it."""
+    eid = new_id("evt")
     conn.execute(
-        "INSERT INTO field_visits(team_id, target_id, dist_m, accuracy_m, offline, received_at) VALUES (?,?,?,?,?,?)",
-        (team, target, dist, acc, offline, iso(at)),
+        "INSERT INTO events(id, district_id, channel, external_id, sender_hash, role, kind, payload_json, synthetic, received_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (eid, "munhava", "web", f"field-{eid}", "h", "chw", "visit_report", "{}", 1, iso(at)),
+    )  # fmt: skip
+    conn.execute(
+        "INSERT INTO field_visits(event_id, team_id, target_id, status, dist_m, accuracy_m, offline, received_at)"
+        " VALUES (?,?,?,?,?,?,?,?)",
+        (eid, team, target, "done", dist, acc, offline, iso(at)),
     )
 
 
@@ -296,6 +308,7 @@ def test_phone_offline(conn, field):
 
 
 def test_run_mock_returns_contract_shape_with_grounded_words(conn, field):
+    _no_field_visits_table(conn)  # so the run also shows how it reports a skipped detector
     conn.execute("UPDATE stock SET qty=0 WHERE item='hygiene_kit'")
     res = fw.run_fieldwatch(conn, "munhava", at=T0 + timedelta(minutes=60))
     assert res["status"] == "succeeded" and res["llm_mode"] == "mock" and res["run_id"].startswith("run_")
