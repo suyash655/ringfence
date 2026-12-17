@@ -43,7 +43,10 @@ def test_scenario_is_demo_only_and_single(client, monkeypatch):
 
 def test_beira_replay_runs_real_counts_through_the_real_paths(client, conn, monkeypatch):
     monkeypatch.setenv("RINGFENCE_SCENARIO_PAUSE", "0")
-    monkeypatch.setattr(scenario, "PLAN_TIME_S", 5.0)
+    # Days 7-8 of the replay are tight (29 rings, kits only just enough): with 5 s, CP-SAT sometimes found
+    # no plan in time on a busy machine and the day escalated. CP-SAT stops once it proves a plan, so easy
+    # days are no slower; the hard days get the headroom the real console has (20 s).
+    monkeypatch.setattr(scenario, "PLAN_TIME_S", 10.0)
     inc = scenario.load_incident("beira-2019")
     user = {"id": "p_officer", "name": "officer", "role": "officer", "district_id": "munhava"}
     scenario.STATE.update(running=True, stop=False, day=0, log=[], error=None, script="replay", incident=inc)
