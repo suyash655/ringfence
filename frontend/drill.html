@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingFence · field drill kit (DRILL)</title>
+<link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css?v=20261210t">
+<link rel="stylesheet" href="css/drill.css?v=20261217a">
+<!-- QR codes for the team cards: qrcode-generator 1.4.4 (MIT), vendored with its licence in vendor/. -->
+<script src="vendor/qrcode-generator-1.4.4.js?v=20261217a"></script>
+<script type="module" src="js/drill.js?v=20261217a"></script>
+</head>
+<body class="drill">
+<header class="d-bar no-print">
+  <a class="brand" href="/console.html" aria-label="RingFence console">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="4" fill="#E4570B"/></svg>RingFence</a>
+  <span class="d-title">Field drill kit</span>
+  <span class="drill-tag" title="Cases, teams and plan are synthetic. Buildings are real OpenStreetMap footprints.">DRILL · SYNTHETIC</span>
+  <span class="sp"></span>
+  <a class="d-link" href="/console.html">Console</a>
+  <span class="d-link" title="Step-by-step runbook in the repository">Runbook: docs/FIELD_TEST.md</span>
+</header>
+
+<main class="d-main">
+  <section class="safety no-print" aria-label="Safety rules">
+    <div class="label">Safety first · read this to every tester</div>
+    <ul>
+      <li><b>No real patients.</b> Every case in a drill is SYNTHETIC, placed by RingFence on a random mapped building.</li>
+      <li><b>Do not knock on real doors as a health worker.</b> Walk to the building, stand on the street, and record the visit from there.</li>
+      <li><b>Respect private property and local rules.</b> Stay on public paths. Do not photograph people or homes. If anyone asks, say it is a phone-app test walk.</li>
+      <li><b>Walk in pairs, in daylight.</b> Stop if a place feels unsafe; the drill is never worth a risk. Watch traffic, not the phone.</li>
+    </ul>
+  </section>
+
+  <div id="login" class="hidden no-print"></div>
+
+  <section class="step no-print" id="s-area" aria-labelledby="h-area">
+    <div class="step-n">1</div>
+    <div class="step-body">
+      <h2 id="h-area">Drill area: real buildings around the testers</h2>
+      <p class="muted">The drill runs in the officer's active district. For a field test, set one up where the testers are: RingFence fetches the real OpenStreetMap buildings in a 1.2 km square (takes up to a minute).</p>
+      <div class="kv" id="area-now">…</div>
+      <div class="row">
+        <input id="q" type="search" placeholder="Search a place: street, neighbourhood, town" aria-label="Search a place">
+        <button id="b-search" type="button">Search</button>
+        <button id="b-here" type="button" title="Uses this computer's location (needs HTTPS or localhost)">Use this computer's location</button>
+      </div>
+      <ul class="results" id="results"></ul>
+      <p class="note" id="area-msg"></p>
+    </div>
+  </section>
+
+  <section class="step no-print" id="s-setup" aria-labelledby="h-setup">
+    <div class="step-n">2</div>
+    <div class="step-body">
+      <h2 id="h-setup">Set up the drill</h2>
+      <form id="f-setup" class="grid">
+        <label>Teams<select id="i-teams"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <label>Synthetic cases<select id="i-cases"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        <label>Cases within (walk)<select id="i-radius"><option value="150">150 m · ~2 min</option><option value="200">200 m · ~3 min</option><option value="250" selected>250 m · ~4 min</option><option value="300">300 m · ~4 min</option></select></label>
+        <label>Households per team today<input id="i-doors" type="number" min="5" max="60" value="12"></label>
+        <label class="wide">Meeting point
+          <span class="row tight"><select id="i-meet"><option value="centre">Centre of the drill area</option><option value="here">This computer's location now</option><option value="typed">Type latitude, longitude</option></select>
+          <input id="i-latlon" type="text" placeholder="e.g. -19.8088, 34.8554" class="hidden" aria-label="Meeting point latitude, longitude"></span></label>
+        <label class="wide">Drill name (optional)<input id="i-name" type="text" maxlength="60" placeholder="e.g. Tuesday street test"></label>
+        <div class="wide row"><button class="primary" id="b-create" type="submit">Create drill</button><span class="note" id="setup-msg"></span></div>
+      </form>
+      <p class="note">Creating a drill places the synthetic cases on real buildings, draws their rings, adds DRILL teams based at the meeting point, pauses the district's own teams (ending the drill switches them back on), plans with the normal solver, and makes one phone sign-in code per team. Planning takes up to ~30 seconds.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s-drill" aria-labelledby="h-drill">
+    <div class="step-n no-print">3</div>
+    <div class="step-body">
+      <div class="no-print">
+        <h2 id="h-drill">Drill</h2>
+        <div class="row"><label class="inline">Drill <select id="i-drill" aria-label="Choose a drill"></select></label><span class="sp"></span><button id="b-end" class="danger" type="button">End drill</button></div>
+        <div id="drill-head" class="kv"></div>
+        <div class="split">
+          <div class="d-map" id="d-map"><p class="note map-msg">Map loads with the drill.</p></div>
+          <div>
+            <h3>Approve and send to the teams</h3>
+            <p class="note">The normal approval step: the code is bound to this exact plan. The approval card also goes to the officer's inbox and linked phone.</p>
+            <div id="approve"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print">
+        <h3>Team cards</h3>
+        <p class="note">Each card has the team's sign-in code as a QR code. A phone camera opens the field app and signs in. <b>Codes are shown once</b> and are not stored in this page: print now, or issue new codes (the old ones stop working).</p>
+        <div class="row">
+          <label class="inline wide-in">Safety line on the cards<input id="i-safety" type="text" maxlength="90" placeholder="e.g. Drill lead: Ana, phone 0000 000 000 · Emergency: 112"></label>
+          <label class="inline">Address phones open<input id="i-origin" type="url" maxlength="120" aria-label="Address phones open" title="The https address the phones use to reach this server"></label>
+          <button id="b-print" type="button">Print cards</button>
+          <button id="b-codes" type="button" title="New codes for every team; the old ones stop working">Issue new codes</button>
+        </div>
+      </div>
+      <p class="sig no-print hidden" id="origin-warn">Phones cannot open this address. Put the HTTPS address the phones will use (the Render site, or your own tunnel address) in "Address phones open" before printing. See docs/FIELD_TEST.md.</p>
+      <div id="cards" class="cards"></div>
+
+      <div class="no-print">
+        <h3>Debrief <span class="note" id="deb-upd"></span></h3>
+        <div id="debrief"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="d-toast hidden no-print" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/ops.css?v=20261211a">
+<link rel="stylesheet" href="css/ops.css?v=20261217b">
 <!-- 3D map: deck.gl (MIT, vis.gl). Needs internet; without it the page says so and the numbers still work. -->
 <script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js" defer></script>
-<script src="js/ops.js?v=20261211a" defer></script>
+<script src="js/ops.js?v=20261217a" defer></script>
 </head>
 <body>
 <header class="ops-bar">
@@ -21,18 +21,72 @@
   <span class="label" id="o-district">…</span>
   <span class="sp"></span>
   <span class="demo-tag" title="Cases, teams and messages are simulated. Buildings are real OpenStreetMap footprints.">DEMO DATA</span>
-  <span class="label">Day <b class="num" id="o-day">–</b></span>
+  <span class="label clocks" title="Wall clock: this screen's time in UTC; all database times are UTC. Response day: the simulated day counter (console 'Next day'); the scripted demo runs a day in seconds.">
+    <span>Wall <b class="num" id="o-wall">--:--:--</b> UTC</span>
+    <span>Response day <b class="num" id="o-day">–</b> <i class="demo-mini">DEMO clock</i></span>
+  </span>
   <span class="label live"><span class="live-dot" aria-hidden="true"></span>Updated <span class="num" id="o-updated">–</span></span>
   <a class="btn" href="/console.html">Open console →</a>
 </header>
 
 <main class="ops">
+  <!-- left rail: the numbers, the response clock, the warnings -->
+  <div class="rail rail-l">
+    <section class="panel ledger" aria-label="Key numbers">
+      <div class="cover">
+        <div class="panel-head"><span class="label">Homes protected</span><span class="tag">DEMO</span></div>
+        <div class="cover-row"><span class="big num" id="k-cov">–</span><span class="big-unit">%</span>
+          <span class="cover-of label"><span class="num" id="k-done">–</span> of <span class="num" id="k-hh">–</span> homes (EST)</span></div>
+        <div class="bar" role="progressbar" aria-label="Coverage" aria-valuemin="0" aria-valuemax="100" id="k-cov-bar"><span></span></div>
+      </div>
+      <dl class="kpis">
+        <div><dt class="label">Open cases</dt><dd class="num" id="k-cases">–</dd></div>
+        <div><dt class="label">Need a pin</dt><dd class="num" id="k-pin">–</dd></div>
+        <div><dt class="label">Kits left</dt><dd class="num" id="k-kits">–</dd></div>
+        <div><dt class="label">Teams active</dt><dd class="num" id="k-teams">–</dd></div>
+        <div><dt class="label">Need a revisit</dt><dd class="num" id="k-revisit">–</dd></div>
+        <div><dt class="label">Last plan</dt><dd class="small-dd" id="k-plan">–</dd></div>
+      </dl>
+      <p class="src">Source: /api/metrics/dashboard · homes are estimates from footprint area</p>
+    </section>
+
+    <section class="panel clock-panel" aria-labelledby="clock-h">
+      <div class="panel-head"><span class="label" id="clock-h">Response clock · report to first door</span><span class="tag" id="clock-tag">DEMO</span></div>
+      <ol class="medians" id="c-medians" aria-label="District medians per step"><li class="muted">–</li></ol>
+      <div class="total-row">
+        <div><span class="label">Median, report to first door</span><b class="num total-num" id="c-total">–</b></div>
+        <div class="since"><span class="label">Since first case</span><b class="num" id="k-since">–</b><span class="label" id="k-dispatch">–</span></div>
+      </div>
+      <div class="strip-key label" aria-hidden="true">
+        <span>Report › Ring › Plan › Approved › Sent › First door</span>
+        <span><i class="sw slow"></i>Slowest step <i class="sw wait"></i>Waiting now</span>
+      </div>
+      <ol class="strips" id="c-strips" aria-label="Response clock per case"><li class="muted">–</li></ol>
+      <p class="src" id="c-note">Source: /api/metrics/clock</p>
+    </section>
+
+    <section class="panel warns" aria-label="Warnings">
+      <div class="panel-head"><span class="label">Warnings</span><span class="src-inline">/api/warnings</span></div>
+      <ul id="k-warns"><li class="muted">–</li></ul>
+    </section>
+  </div>
+
+  <!-- centre: the 3D map, with the day scrubber -->
   <section class="stage" aria-label="3D map of the district">
     <div id="map3d" class="map3d"></div>
     <div class="map-head">
       <div class="label">Ring response · real buildings</div>
       <div class="hero-num"><span class="num" id="h-homes">–</span><small>homes in <span id="h-rings">–</span> rings</small></div>
       <div class="label">Household counts are estimates from footprint area</div>
+      <div class="replay-flag hidden" id="replay-flag">Replay · end of response day <b class="num" id="replay-day">–</b></div>
+    </div>
+    <div class="map-tools">
+      <button id="b-orbit" class="btn small" aria-pressed="true">Pause orbit</button>
+      <button id="b-flat" class="btn small">Top view</button>
+    </div>
+    <div class="carto" aria-hidden="true">
+      <svg class="north" id="north" width="34" height="44" viewBox="0 0 34 44"><g id="north-g"><path d="M17 4 L25 30 L17 25 L9 30 Z" fill="#15171A"/><path d="M17 4 L17 25 L9 30 Z" fill="#F3F0E8" stroke="#15171A" stroke-width="1"/></g><text x="17" y="42" text-anchor="middle">N</text></svg>
+      <div class="scale"><span class="scale-bar" id="scale-bar"></span><span class="num" id="scale-txt">–</span></div>
     </div>
     <ul class="legend" aria-label="Map legend">
       <li><i style="background:var(--signal)"></i>To visit</li>
@@ -42,39 +96,49 @@
       <li><i style="background:#D8D1C0"></i>Outside rings</li>
       <li><i class="cell"></i>Grid cell with cases</li>
     </ul>
-    <div class="map-tools">
-      <button id="b-orbit" class="btn small" aria-pressed="true">Pause orbit</button>
-      <button id="b-flat" class="btn small">Top view</button>
-    </div>
     <p class="credit">Buildings © OpenStreetMap contributors (ODbL) · 3D: deck.gl · Height = estimated homes</p>
+    <div class="scrub" role="group" aria-label="Replay the response by day">
+      <button id="b-play" class="btn small" disabled>Play</button>
+      <div class="scrub-track">
+        <input type="range" id="scrub" min="0" max="0" step="1" value="0" aria-label="Response day" disabled>
+        <ol class="ticks" id="scrub-ticks" aria-hidden="true"></ol>
+      </div>
+      <p class="scrub-read" id="scrub-read" aria-live="polite">Live: doors as they are now</p>
+      <button id="b-live" class="btn small" aria-pressed="true">Live</button>
+    </div>
     <p id="map-msg" class="map-msg hidden"></p>
   </section>
 
-  <aside class="ledger" aria-label="Key numbers">
-    <div class="cover">
-      <div class="label">Homes protected</div>
-      <div class="cover-row"><span class="big num" id="k-cov">–</span><span class="big-unit">%</span></div>
-      <div class="bar" role="progressbar" aria-label="Coverage" aria-valuemin="0" aria-valuemax="100" id="k-cov-bar"><span></span></div>
-      <div class="label"><span class="num" id="k-done">–</span> of <span class="num" id="k-hh">–</span> homes (EST)</div>
-    </div>
-    <dl class="kpis">
-      <div><dt class="label">Open cases</dt><dd class="num" id="k-cases">–</dd></div>
-      <div><dt class="label">Need a pin</dt><dd class="num" id="k-pin">–</dd></div>
-      <div><dt class="label">Hygiene kits left</dt><dd class="num" id="k-kits">–</dd></div>
-      <div><dt class="label">Teams out today</dt><dd class="num" id="k-teams">–</dd></div>
-      <div><dt class="label">Need a revisit</dt><dd class="num" id="k-revisit">–</dd></div>
-      <div><dt class="label">Last plan</dt><dd class="small-dd" id="k-plan">–</dd></div>
-    </dl>
-    <div class="clock">
-      <div class="label">Since first case</div>
-      <div class="num clock-num" id="k-since">–</div>
-      <div class="label" id="k-dispatch">–</div>
-    </div>
-    <div class="warns">
-      <div class="label">Warnings</div>
-      <ul id="k-warns"><li class="muted">–</li></ul>
-    </div>
-  </aside>
+  <!-- right rail: field watch, teams, the dispatch log -->
+  <div class="rail rail-r">
+    <section class="panel watch-panel hidden" id="watch" aria-labelledby="watch-h">
+      <div class="panel-head"><span class="label" id="watch-h">Field watch · agent</span>
+        <span><span class="tag" id="w-mode">–</span> <button id="b-watch" class="btn small">Check now</button></span></div>
+      <p class="w-summary" id="w-summary">–</p>
+      <ol class="alerts" id="w-alerts"></ol>
+      <p class="src" id="w-src">Source: /api/agents/fieldwatch</p>
+    </section>
+
+    <section class="panel teams-panel" aria-labelledby="teams-h">
+      <div class="panel-head"><span class="label" id="teams-h">Teams · today's door lists</span><span class="tag" id="teams-tag">DEMO</span></div>
+      <p class="label" id="t-plan">–</p>
+      <ol class="teams" id="t-rows"><li class="muted">–</li></ol>
+      <p class="src" id="t-src">Source: /api/timeline/teams</p>
+    </section>
+
+    <section class="panel feed-panel" aria-labelledby="feed-h">
+      <div class="panel-head"><span class="label" id="feed-h">Activity · dispatch log</span><span class="tag" id="feed-tag">DEMO</span></div>
+      <ol class="feed" id="f-rows" aria-live="polite" aria-relevant="additions"><li class="muted">–</li></ol>
+      <p class="src" id="f-src">Source: /api/timeline/feed · times UTC</p>
+    </section>
+  </div>
+
+  <section class="curve-panel" aria-label="Response by day">
+    <div class="panel-head"><span class="label">Response by day</span>
+      <span class="key"><i class="k-bar"></i>New cases <i class="k-line"></i>Homes protected %</span></div>
+    <svg id="curve" class="curve" role="img" aria-label="New cases and coverage by day"></svg>
+    <p class="src" id="curve-note"></p>
+  </section>
 
   <section class="shape-panel" aria-label="Response shape">
     <div class="shape-lights">
@@ -85,7 +149,7 @@
           <span role="listitem" data-mode="ring">Ring</span><span role="listitem" data-mode="cluster">Cluster</span><span role="listitem" data-mode="grid">Grid</span>
         </div>
         <p id="s-reason" class="reason">–</p>
-        <p class="label" id="s-source">–</p>
+        <p class="src" id="s-source">–</p>
       </div>
     </div>
     <div class="shape-compare">
@@ -105,15 +169,8 @@
       <div class="sup-row"><span class="label">With a full kit</span><b class="num" id="su-full">–</b></div>
       <div class="sup-bar full" aria-hidden="true"><span id="su-full-bar"></span></div>
       <p class="sup-gap" id="su-gap">–</p>
-      <p class="label" id="su-note">–</p>
+      <p class="src" id="su-note">–</p>
     </div>
-  </section>
-
-  <section class="curve-panel" aria-label="Response by day">
-    <div class="panel-head"><span class="label">Response by day</span>
-      <span class="key"><i class="k-bar"></i>New cases <i class="k-line"></i>Homes protected %</span></div>
-    <svg id="curve" class="curve" role="img" aria-label="New cases and coverage by day"></svg>
-    <p class="label" id="curve-note"></p>
   </section>
 
   <section class="rings-panel" aria-label="Rings">
@@ -122,6 +179,7 @@
       <thead><tr><th>Ring</th><th>State</th><th class="r">Homes</th><th>Done</th></tr></thead>
       <tbody id="ring-rows"><tr><td colspan="4" class="muted">–</td></tr></tbody>
     </table>
+    <p class="src">Source: /api/rings</p>
   </section>
 </main>
 
