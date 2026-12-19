@@ -50,7 +50,10 @@ The **today** door list of a team is the plan's day (current response day − th
 | `behind_plan` (ring, `ring_day2_floor`) | A ring is on day 2 or later and is below the day-2 floor. The floor is the dispatched plan's rule (it may have been relaxed and approved), otherwise the SOP's `day2_floor_pct`. | warn on day 2; urgent after it | from plan / SOP |
 | `kits_low` | Kits in store are fewer than the kits needed for the plan's remaining doors. Kits are counted with the planner's rule: households × kits per household, plus the extra for the index household. | warn; urgent if fewer than today's remaining doors need | none |
 | `sick_unhandled` | A SICK reply is older than N minutes and one of these is true: no case was made, the case needs a pin, the case is held as a possible duplicate (warn), the case has no ring, or the ring is drawn but no plan covers it yet (warn). | urgent unless noted | N = 30 min |
-| `phone_offline` | A team has an active field-app code and doors left today, and its phone has not been seen (sign-in, field-app report, or a row in `field_visits`) for N minutes. A code that was never used is counted from when it was made. Teams that report only by SMS or chat are skipped. | warn | N = 60 min |
+| `phone_offline` | A team has an active field-app code and doors left today, and its phone has not been seen (app open, sign-in, field-app report, or a row in `field_visits`) for N minutes. A code that was never used is counted from when it was made. Teams that report only by SMS or chat are skipped. | warn | N = 60 min |
+
+Waits of 2 hours or more are written in hours ("no visit for 19 h 26 min"). The wording is kept in
+the alert's evidence as `duration`, next to the raw minutes, so it passes the number check.
 
 **Changing thresholds.** A district can change any threshold in its SOP JSON, under `field_watch`,
 with the keys `idle_min`, `phone_offline_min`, `sick_case_min`, `gps_mismatch_m`, `work_hours`,
