@@ -61,7 +61,16 @@ def test_beira_replay_runs_real_counts_through_the_real_paths(client, conn, monk
     assert q("SELECT count(*) FROM events WHERE status='blocked'") == 0  # three clinics: no rate limit hit
     assert q("SELECT count(*) FROM cases") == replayed
     assert q("SELECT count(*) FROM rings") == replayed
-    assert q("SELECT count(*) FROM ledger WHERE kind='approved'") >= len(inc["replay"]["days"])
+    runs = [
+        f"{r[0]}/{r[1]}: {r[2]} {(r[3] or '')[:160]} {(r[4] or '')[:120]}"
+        for r in conn.execute(
+            "SELECT agent, trigger, status, error, json_extract(output_json, '$.action') FROM agent_runs"
+            " WHERE agent IN ('planner','followup') ORDER BY started_at"
+        )
+    ]  # shown only when the next assert fails: which day stopped being approved, and why
+    assert q("SELECT count(*) FROM ledger WHERE kind='approved'") >= len(inc["replay"]["days"]), "\n".join(
+        runs + s["log"][-25:]
+    )
     assert any(
         "(REAL, WHO/MapAction map, 2 Apr 2019)" in line for line in s["log"]
     )  # the real count and its source are shown
