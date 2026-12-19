@@ -378,11 +378,7 @@ def dashboard(conn: sqlite3.Connection, district_id: str) -> dict:
         "SELECT count(*) AS n FROM teams WHERE district_id=? AND active=1 AND deleted_at IS NULL",
         (district_id,),
     )["n"]
-    last_plan = one(
-        conn,
-        "SELECT id, status, digest, created_at FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT 1",
-        (district_id,),
-    )
+    last_plan = latest_plan(conn, district_id, "id, status, digest, created_at")
     first_case = one(conn, "SELECT min(reported_at) AS t FROM cases WHERE district_id=?", (district_id,))["t"]
     first_dispatch = one(
         conn,
@@ -406,3 +402,11 @@ def dashboard(conn: sqlite3.Connection, district_id: str) -> dict:
         "day_index": int(get_setting(conn, "clock_day", "0")),
         "kill_switch": get_setting(conn, "kill_switch", "off"),
     }
+
+
+def latest_plan(conn: sqlite3.Connection, district_id: str, cols: str = "*") -> dict | None:
+    """The district's newest plan. created_at has one-second precision, so two plans saved in the same
+    second (a fast scripted replay, a re-plan right after dispatch) tie; rowid breaks the tie: the plan
+    inserted last wins."""
+    return one(conn, f"SELECT {cols} FROM plans WHERE district_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",  # noqa: S608 (cols is code, never input)
+               (district_id,))  # fmt: skip
