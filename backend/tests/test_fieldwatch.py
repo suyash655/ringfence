@@ -445,3 +445,19 @@ def test_next_day_runs_the_field_watch_once(conn, field):
     assert run["agent"] == "fieldwatch" and run["trigger"] == f"next_day:{nd['run_id']}"
     kinds = {a["kind"] for a in fw.latest(conn, "munhava")["alerts"]}
     assert "behind_plan" in kinds
+
+
+def test_long_waits_read_in_hours_and_stay_grounded():
+    assert fw._dur(47) == "47 min" and fw._dur(119) == "119 min" and fw._dur(1166) == "19 h 26 min"
+    ev = {"minutes_idle": 1166, "duration": fw._dur(1166), "doors_left_today": 3, "threshold_min": 45}
+    a = {
+        "id": "fw-1",
+        "kind": "team_idle",
+        "level": "urgent",
+        "team": "Team A",
+        "team_id": "team_a",
+        "evidence": ev,
+    }
+    msg = fw.template(a)["message"]
+    assert msg == "Team A has recorded no visit for 19 h 26 min and has 3 doors left today."
+    assert fw.ungrounded_numbers(msg, {"t": "Team A", "e": ev}) == []
