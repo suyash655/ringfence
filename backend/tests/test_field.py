@@ -175,3 +175,16 @@ def test_visit_can_carry_the_phone_gps_and_offline_flag(client, conn):
     assert got[t[1]] == (0, None, None, None, None) and got[t[2]][1] is None
     assert phone.post("/api/field/report", json={"key": "batch-gps-0002", "visits": [
         {"building": t[3], "status": "done", "lat": 95, "lon": 0}]}).status_code == 422  # fmt: skip
+
+
+def test_open_phone_counts_as_seen_at_most_once_a_minute(client, conn):
+    _dispatched(client, conn)
+    phone, _ = _phone(client, "team_a")
+    seen = lambda: conn.execute("SELECT last_used_at FROM field_access WHERE team_id='team_a'").fetchone()[0]  # noqa: E731
+    conn.execute("UPDATE field_access SET last_used_at='2026-01-01T00:00:00Z' WHERE team_id='team_a'")
+    assert phone.get("/api/field/today").status_code == 200
+    first = seen()
+    assert first > "2026-01-01T00:00:00Z"  # an open phone refreshing its list is "seen", not only at sign-in
+    conn.execute("UPDATE field_access SET last_used_at=? WHERE team_id='team_a'", (first,))
+    assert phone.get("/api/field/messages").status_code == 200
+    assert seen() == first  # within a minute: no extra write
