@@ -43,7 +43,7 @@ def repair_schema(ids: list[str]) -> dict:
 
 
 def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer",
-                time_limit_s: float = 20.0, request_approval: bool = True) -> dict:  # fmt: skip
+                time_limit_s: float = 20.0, request_approval: bool = True, shape: str = "ring") -> dict:  # fmt: skip
     other = busy(conn, district_id, "planner")
     if other:
         return {
@@ -54,14 +54,18 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
         }
     _, pv_r = prompt("repair")
     _, pv_e = prompt("explain")
-    run = Run(conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s}, tools=TOOLS,
+    run = Run(conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s, "shape": shape}, tools=TOOLS,
               prompt_version=f"{pv_r},{pv_e}")  # fmt: skip
     try:
         run.step(
             "plan",
             f"Snapshot -> solve -> repair (max {MAX_REPAIRS}) -> check -> simulate -> save -> approval request",
         )
-        snap = run.tool("snapshot", {"district": district_id}, lambda: services.snapshot(conn, district_id))
+        snap = run.tool("snapshot", {"district": district_id, "shape": shape},
+                        lambda: services.snapshot(conn, district_id, shape=shape))  # fmt: skip
+        if snap.get("zones"):
+            run.step("observe", f"Cluster plan: {len(snap['rings'])} work areas from the open rings "
+                     f"({', '.join(z['label'] for z in snap['zones'].values())})")  # fmt: skip
         if not snap["targets"]:
             run.step("decide", "No open targets: nothing to plan")
             return run.finish({"action": "nothing_to_plan"})

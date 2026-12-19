@@ -15,7 +15,23 @@ from ringfence.geo import sop as load_sop
 log = logging.getLogger("ringfence")  # the app's structured JSON log (ringfence.web)
 
 
-def snapshot(conn: sqlite3.Connection, district_id: str, rules: dict | None = None) -> dict:
+SHAPES = ("ring", "cluster")
+
+
+def snapshot(
+    conn: sqlite3.Connection, district_id: str, rules: dict | None = None, shape: str = "ring"
+) -> dict:
+    """What the planner sees. shape="cluster" re-cuts the open rings into case clusters (see
+    strategy.cluster_snapshot); the doors are the same, only the areas teams work change."""
+    snap = _ring_snapshot(conn, district_id, rules)
+    if shape == "cluster" and snap["rings"]:
+        from ringfence import strategy
+
+        return strategy.cluster_snapshot(conn, district_id, snap)
+    return snap
+
+
+def _ring_snapshot(conn: sqlite3.Connection, district_id: str, rules: dict | None = None) -> dict:
     s = load_sop(conn, district_id)
     open_rings = rows(
         conn,
@@ -113,6 +129,10 @@ def save_plan(
     plan = solved["plans"]["cpsat"]
     plan["rules"] = dict(snap["rules"])
     plan.setdefault("repairs", [])
+    if snap.get("zones"):
+        # a cluster plan: each assignment names a zone; the zone map says which real rings it covers
+        # (it is part of the approval fingerprint, see approvals.binding)
+        plan["shape"], plan["zones"] = "cluster", snap["zones"]
     status = "draft" if solved["feasible"] else "infeasible"
     plan.pop("sim_warning", None)
     if solved["feasible"] and evaluation and evaluation["veto"]["vetoed"]:
