@@ -149,3 +149,42 @@ def test_new_case_location_rules(client, conn):
         "/api/field/case", json={"key": "case-0001-abcd", "description": "child with watery diarrhoea"}
     ).json()
     assert again["duplicate"] is True and again["label"] == precise["label"]
+
+
+def test_visit_can_carry_the_phone_gps_and_offline_flag(client, conn):
+    """Newer phones send their GPS fix and whether the tap was saved offline; older ones send
+    neither and nothing changes for them. The distance to the door is computed by the server."""
+    _, a = _dispatched(client, conn)
+    phone, _ = _phone(client, a["team_id"])
+    t = a["targets"]
+    blat, blon = conn.execute(
+        "SELECT b.lat, b.lon FROM targets t JOIN buildings b ON b.id=t.building_id WHERE t.id=?", (t[0],)
+    ).fetchone()
+    batch = {"key": "batch-gps-0001", "visits": [
+        {"building": t[0], "status": "done", "at": "2026-12-17T09:00:00Z", "lat": blat + 20 / 110_540, "lon": blon,
+         "accuracy_m": 9, "offline": True},
+        {"building": t[1], "status": "locked"},  # an older phone: no GPS, no flag
+        {"building": t[2], "status": "done", "lat": blat},  # half a fix is ignored, not guessed
+    ]}  # fmt: skip
+    r = phone.post("/api/field/report", json=batch)
+    assert r.status_code == 200 and len(r.json()["applied"]) == 3
+    got = {row[0]: row[1:] for row in conn.execute(
+        "SELECT target_id, offline, lat, accuracy_m, dist_m, phone_at FROM field_visits")}  # fmt: skip
+    assert got[t[0]][0] == 1 and got[t[0]][2] == 9 and abs(got[t[0]][3] - 20) < 0.5
+    assert got[t[0]][4] == "2026-12-17T09:00:00Z"
+    assert got[t[1]] == (0, None, None, None, None) and got[t[2]][1] is None
+    assert phone.post("/api/field/report", json={"key": "batch-gps-0002", "visits": [
+        {"building": t[3], "status": "done", "lat": 95, "lon": 0}]}).status_code == 422  # fmt: skip
+
+
+def test_open_phone_counts_as_seen_at_most_once_a_minute(client, conn):
+    _dispatched(client, conn)
+    phone, _ = _phone(client, "team_a")
+    seen = lambda: conn.execute("SELECT last_used_at FROM field_access WHERE team_id='team_a'").fetchone()[0]  # noqa: E731
+    conn.execute("UPDATE field_access SET last_used_at='2026-01-01T00:00:00Z' WHERE team_id='team_a'")
+    assert phone.get("/api/field/today").status_code == 200
+    first = seen()
+    assert first > "2026-01-01T00:00:00Z"  # an open phone refreshing its list is "seen", not only at sign-in
+    conn.execute("UPDATE field_access SET last_used_at=? WHERE team_id='team_a'", (first,))
+    assert phone.get("/api/field/messages").status_code == 200
+    assert seen() == first  # within a minute: no extra write
