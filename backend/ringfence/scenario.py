@@ -247,7 +247,7 @@ def _plan_approve_dispatch(conn, user: dict) -> dict | None:
     if out.get("action") == "nothing_to_plan":
         _say("planner: nothing open to plan")
         return None
-    p = one(conn, "SELECT * FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT 1", (did,))
+    p = services.latest_plan(conn, did)
     if p is None or p["status"] != "draft":
         _say(f"planner: no plan to approve ({out.get('action')}): needs the officer")
         return None

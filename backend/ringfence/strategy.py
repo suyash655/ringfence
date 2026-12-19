@@ -154,11 +154,10 @@ def assess(conn: sqlite3.Connection, district_id: str, snap: dict | None = None)
     density = round(n_b / (len(cells) * cell_km2)) if cells else 0
 
     diag = planner.diagnose(snap) if snap["rings"] else None
-    latest = one(
-        conn,
-        "SELECT status FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT 1",
+    latest = conn.execute(
+        "SELECT status FROM plans WHERE district_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
         (district_id,),
-    )
+    ).fetchone()
     proven = bool(latest and latest["status"] == "infeasible")
     short_hh = diag["capacity_short_by"] if diag else 0
     short_kits = diag["kits_short_by"] if diag else 0
