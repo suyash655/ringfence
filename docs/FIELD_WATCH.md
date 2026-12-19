@@ -57,16 +57,9 @@ with the keys `idle_min`, `phone_offline_min`, `sick_case_min`, `gps_mismatch_m`
 `pace_share` and `pace_min_elapsed_min`. All the defaults above are **RingFence demo assumptions**,
 not values from an official SOP.
 
-**Visit GPS comes from the field-drill branch.** The table `field_visits` (`team_id`, the visit's
-target, `dist_m`, `accuracy_m`, `offline`, `received_at`) is added by migration
-`011_field_drill.sql` on the field-drill branch. It is not on this branch. The watch checks
-`sqlite_master` and reads the table only if it exists. Without it, `gps_mismatch` is skipped (each
-run lists this under `skipped`) and `phone_offline` uses sign-ins and field-app reports only. The
-tests create the table with the same columns to prove the positive case.
+**Visit GPS.** The table `field_visits` (migration `011_field_drill.sql`: `team_id`, `target_id`, `dist_m`, `accuracy_m`, `offline`, `received_at`) holds the phone's fix for each visit. The watch checks `sqlite_master` and reads it only if it exists; on a database without it, `gps_mismatch` is skipped and each run lists this under `skipped`.
 
-**"Phone last seen" is approximate.** `field_access.last_used_at` is set only at sign-in. The
-detector also uses the time of the team's latest field-app report or `field_visits` row, so a
-phone that is open but sends nothing looks offline.
+**"Phone last seen".** Every signed-in field-app request refreshes `field_access.last_used_at` (at most once a minute), and the app reloads its list every 60 s while it is open. So a phone that is open but sends nothing still counts as seen; a phone that is closed, flat or out of signal does not. The detector also uses the team's latest report or `field_visits` row.
 
 ## Actions it may suggest
 
