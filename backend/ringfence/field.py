@@ -110,7 +110,7 @@ def field_user(request: Request, db: sqlite3.Connection = Depends(get_db)) -> di
     acc = (
         one(
             db,
-            "SELECT fa.id AS access_id, t.id AS team_id, t.name AS team_name, t.district_id, t.homes_per_day,"
+            "SELECT fa.id AS access_id, fa.last_used_at, t.id AS team_id, t.name AS team_name, t.district_id, t.homes_per_day,"
             " t.language, t.base_lat, t.base_lon, p.id AS leader_id, p.name AS leader_name"
             " FROM field_access fa JOIN teams t ON t.id=fa.team_id LEFT JOIN people p ON p.id=t.leader_id"
             " WHERE fa.id=? AND fa.revoked_at IS NULL AND fa.expires_at > ? AND t.deleted_at IS NULL",
@@ -121,7 +121,22 @@ def field_user(request: Request, db: sqlite3.Connection = Depends(get_db)) -> di
     )
     if acc is None:
         raise api_error(401, "field_unauthenticated", "sign in with the team code from your district officer")
+    _seen(db, acc)
     return acc
+
+
+SEEN_EVERY_S = 60  # the app reloads its list every 60 s while open; one write a minute at most
+
+
+def _seen(db: sqlite3.Connection, acc: dict) -> None:
+    """Heartbeat: every signed-in request marks the phone as seen (field_access.last_used_at), so the
+    ops room and the field watch can tell an open phone from a lost one, not only the sign-in time."""
+    last = acc.get("last_used_at")
+    t = now()
+    if last and (datetime.fromisoformat(t.replace("Z", "+00:00"))
+                 - datetime.fromisoformat(last.replace("Z", "+00:00"))).total_seconds() < SEEN_EVERY_S:  # fmt: skip
+        return
+    db.execute("UPDATE field_access SET last_used_at=? WHERE id=?", (t, acc["access_id"]))
 
 
 class FieldLogin(BaseModel):
