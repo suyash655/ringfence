@@ -277,7 +277,7 @@ function teamsTable(teams, plan) {
   $("pt-teams").textContent = teams.length || "";
   const today = {};
   if (plan && ["dispatched", "approved", "draft"].includes(plan.status)) {
-    for (const a of plan.plan.assignments) if (a.day === 1) today[a.team_id] = { ring: a.ring_id, n: a.targets.length };
+    for (const a of plan.plan.assignments) if (a.day === 0) today[a.team_id] = { ring: a.ring_id, n: a.targets.length };
   }
   const zones = plan?.plan?.zones || {};
   const ringLabel = (id) => zones[id] ? `cluster ${zones[id].label}` : (S.rings || []).find((r) => r.id === id)?.label || "–";
