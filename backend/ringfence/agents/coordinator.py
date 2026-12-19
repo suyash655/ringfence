@@ -21,7 +21,7 @@ import sqlite3
 
 from ringfence import geo, services
 from ringfence.agents.runtime import AgentStop, Limits, Run, prompt, ungrounded_numbers, wrap_untrusted
-from ringfence.db import one, rows
+from ringfence.db import rows
 
 MAX_DECISIONS = 6
 TOOLS = {"status", "rings", "cases_needing_pin", "latest_plan", "record_case", "make_plan"}
@@ -68,8 +68,7 @@ def _tool_fns(conn: sqlite3.Connection, district_id: str, run: Run, plan_s: floa
         }
 
     def latest_plan(_):
-        p = one(conn, "SELECT id, status, digest, created_at FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT 1",
-                (district_id,))  # fmt: skip
+        p = services.latest_plan(conn, district_id, "id, status, digest, created_at")
         if not p:
             return {"plan": None}
         return {"plan": {"id": p["id"], "status": p["status"], "fingerprint": p["digest"][:8],
