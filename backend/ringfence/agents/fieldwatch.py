@@ -95,6 +95,11 @@ def _mins(now: datetime, s: str | None) -> int | None:
     return None if t is None else int((now - t).total_seconds() // 60)
 
 
+def _dur(m: int) -> str:
+    """Minutes as people say them: "47 min" or, from 2 hours, "19 h 26 min"."""
+    return f"{m} min" if m < 120 else f"{m // 60} h {m % 60} min"
+
+
 def _iso(d: datetime) -> str:
     return d.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -263,7 +268,7 @@ def detect_team_idle(snap: dict) -> list[dict]:
         if idle is None or idle < lim:
             continue
         out.append(_alert("team_idle", "urgent" if idle >= 2 * lim else "warn", team, {
-            "minutes_idle": idle, "doors_left_today": len(left), "threshold_min": lim,
+            "minutes_idle": idle, "duration": _dur(idle), "doors_left_today": len(left), "threshold_min": lim,
             "last_visit_at": last_visit, "dispatched_at": snap["plan"]["dispatched_at"]}))  # fmt: skip
     return out
 
@@ -412,7 +417,7 @@ def detect_phone_offline(snap: dict) -> list[dict]:
         if m is None or m < lim:
             continue
         out.append(_alert("phone_offline", "warn", team, {
-            "minutes_since_seen": m, "last_seen_at": last, "never_seen": last is None,
+            "minutes_since_seen": m, "duration": _dur(m), "last_seen_at": last, "never_seen": last is None,
             "doors_left_today": len(left), "threshold_min": lim}))  # fmt: skip
     return out
 
@@ -449,7 +454,7 @@ def template(a: dict) -> dict:
     e, team, k = a["evidence"], a["team"], a["kind"]
     act = None  # None = the first allowed action for this kind
     if k == "team_idle":
-        msg = f"{team} has recorded no visit for {e['minutes_idle']} min and has {e['doors_left_today']} doors left today."
+        msg = f"{team} has recorded no visit for {e.get('duration') or str(e['minutes_idle']) + ' min'} and has {e['doors_left_today']} doors left today."
         sug = f"Call the team leader; if the team is blocked, re-plan without {team}."
     elif k == "gps_mismatch":
         where = f"building {e['building']}" if e["building"] is not None else "the farthest visit"
@@ -488,9 +493,9 @@ def template(a: dict) -> dict:
         }[e["state"]]  # fmt: skip
     elif k == "phone_offline":
         if e["never_seen"]:
-            msg = f"{team}'s field phone has not signed in for {e['minutes_since_seen']} min; {e['doors_left_today']} doors left today."
+            msg = f"{team}'s field phone has not signed in for {e.get('duration') or str(e['minutes_since_seen']) + ' min'}; {e['doors_left_today']} doors left today."
         else:
-            msg = f"{team}'s field phone was last seen {e['minutes_since_seen']} min ago; {e['doors_left_today']} doors left today."
+            msg = f"{team}'s field phone was last seen {e.get('duration') or str(e['minutes_since_seen']) + ' min'} ago; {e['doors_left_today']} doors left today."
         sug = "Call the team leader; visits can also be sent by SMS."
     else:  # pragma: no cover - every kind above has wording
         msg, sug = f"{k} alert.", "Check the field data."
