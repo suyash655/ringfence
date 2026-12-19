@@ -53,7 +53,7 @@ def binding(conn: sqlite3.Connection, plan: dict) -> dict:
         "rules": plan.get("rules"),
         "repairs": [{"id": r["id"], "change": r["change"]} for r in plan.get("repairs", [])],
         "facts": facts,
-    }
+    } | ({"zones": plan["zones"]} if plan.get("zones") else {})
 
 
 def digest_of(conn: sqlite3.Connection, plan: dict) -> str:
@@ -156,6 +156,12 @@ def dispatch(conn: sqlite3.Connection, plan_id: str, send, district_id: str | No
         )
     teams = {t["id"]: t for t in rows(conn, "SELECT * FROM teams")}
     rings = {r["id"]: r for r in rows(conn, "SELECT id, label FROM rings")}
+    zones = plan.get("zones") or {}
+
+    def label(zone_or_ring: str) -> str:
+        z = zones.get(zone_or_ring)
+        return f"{z['label']} (cluster)" if z else rings[zone_or_ring]["label"]
+
     conn.execute("BEGIN IMMEDIATE")
     try:
         # Claim the plan inside the write lock: a second, concurrent dispatch finds it no longer
@@ -176,10 +182,11 @@ def dispatch(conn: sqlite3.Connection, plan_id: str, send, district_id: str | No
                 f"UPDATE targets SET status='assigned', updated_at=? WHERE id IN ({q}) AND status IN ('pending','locked')",  # noqa: S608 (only ? placeholders)
                 (now(), *a["targets"]),
             )
-            conn.execute(
-                "UPDATE rings SET state='in_progress', updated_at=? WHERE id=? AND state IN ('planned','reopened')",
-                (now(), a["ring_id"]),
-            )
+            for rid in zones[a["ring_id"]]["ring_ids"] if a["ring_id"] in zones else [a["ring_id"]]:
+                conn.execute(
+                    "UPDATE rings SET state='in_progress', updated_at=? WHERE id=? AND state IN ('planned','reopened')",
+                    (now(), rid),
+                )
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -188,7 +195,7 @@ def dispatch(conn: sqlite3.Connection, plan_id: str, send, district_id: str | No
     lang = i18n.district_lang(conn, p["district_id"])
     for a in [a for a in plan["assignments"] if a["day"] == 0]:
         team = teams[a["team_id"]]
-        body = i18n.t(lang, "dispatch", team=team["name"], day=plan["day_index"] + 1, ring=rings[a["ring_id"]]["label"],
+        body = i18n.t(lang, "dispatch", team=team["name"], day=plan["day_index"] + 1, ring=label(a["ring_id"]),
                       ids=" ".join(str(t) for t in a["targets"]), d=p["digest"][:8])  # fmt: skip
         status = send(team, body)
         mid = new_id("msg")

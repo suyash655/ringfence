@@ -147,7 +147,8 @@ observational). Sources are in the README, "Why this matters".
 ### The review says to use a grid, not rings, in dense urban surges. Why rings?
 We agree with the review, and RingFence follows it. The review gives three conditions: dense area,
 high caseload and overwhelmed capacity. RingFence measures all three as lights in the console and
-the operations room. Scattered cases get rings. Cases close together are planned as one cluster.
+the operations room. Scattered cases get rings. Cases close together are planned as one cluster,
+and a cluster plan is approved and sent to teams exactly like a ring plan.
 When all three lights are red, RingFence recommends the grid approach and plans grid cells with the
 same solver and the same independent checker, so the officer sees the three shapes side by side
 before choosing. The thresholds are RingFence defaults, not official rules. → `docs/IDEA.md`,
