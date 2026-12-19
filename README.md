@@ -1,6 +1,10 @@
 # RingFence
 
-When a cholera case appears, health teams visit the homes in a ring around it (CATI) with water treatment, hygiene kits and, where available, vaccine. RingFence turns a case report into a ring drawn on real building maps, then into a team-by-team plan. Before anyone is sent out, a solver checks the plan against the rules and a checker verifies it independently, and an officer approves the exact plan they saw.
+A cholera case is reported. The homes around it need a visit and a kit, fast. In Borno, Nigeria, 94.1% of neighbour households got the full set of activities, but only **44.3% got the full set of supplies** (O'Keeffe et al., *PLOS Medicine* 2024). In a review of 18 ring responses, homes were hard to find in 6, resources ran short in 11, and capacity was overwhelmed in 6 (Dunoyer, Ratnayake et al., *PLOS NTD* 2025).
+
+RingFence is the planner for those first days. It turns a case report into a ring of real buildings and a team-by-team plan, counts the kit shortage before anyone leaves, proves when the rings can no longer be delivered (and when to switch to clusters or a grid), and sends out only the exact plan a district officer approved. Teams report each door back from an offline phone app, and a field watch agent tells the officer which team needs attention now.
+
+The pain, told as one officer's first 72 hours with a source for each step: `docs/PROBLEM.md`. To try it on real streets today: `docs/FIELD_TEST.md`.
 
 > **Hackathon build. No real patients.** Demo cases are SYNTHETIC; the Beira 2019 replay uses REAL published dates and case counts but SIMULATED homes. Anything mocked or simulated is labelled in the code and in the UI.
 
@@ -27,13 +31,20 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 4. **Supply truth.** Every plan counts kits door by door. RingFence shows homes teams can visit next to homes that get a full kit, and writes the resupply request before teams leave. *(The Nigeria 94% vs 44% gap.)* It cannot create kits.
 5. **Approve the exact plan.** An independent checker re-verifies every plan, and the officer approves with a code bound to the plan's fingerprint.
 
+**New in version 3** (for field testing and the operations room):
+
+- **Field drill kit** (`/drill.html`): set up a practice outbreak on the real buildings around your testers, print team cards with QR sign-in codes, approve and send the plan, then read a debrief built only from what the phones sent. Runbook: `docs/FIELD_TEST.md`.
+- **Field app for walking**: distance and arrow to the next door, GPS accuracy, the phone's fix saved with each visit, a visible offline queue, keep-screen-on.
+- **Operations room** (`/ops.html`): a response clock (report → ring → plan → approved → sent → first door, from real timestamps), a day-by-day replay on the 3D map, a team board and a dispatch log. `docs/OPS_ROOM.md`.
+- **Field watch agent**: watches the teams during the response (idle teams, visits far from the door, kits running low, SICK replies not yet a case, phones not seen) and suggests one action per alert. It never acts on its own. `docs/FIELD_WATCH.md`.
+
 **What RingFence does not do:** fix late declarations, funding or lab rules; create kits or staff; claim any health outcome. It has not been used in a real response.
 
 **What we could not confirm:** we found no published tool that chooses between rings, clusters and grid cells from a capacity proof, or plans household rings door by door with a solver, but we cannot prove that none exists (comparison with Reveal, Go.Data, Mergin and Kobo: `docs/IDEA.md`). We found no official GTFCC time target for starting a ring, so the day-1 and day-2 targets, and the three light thresholds, are RingFence defaults.
 
 **What to look at first (2 minutes)**
 - **Not an LLM wrapper.** The model reads messy messages into typed cases and explains checked numbers. A CP-SAT solver makes the plan. When the rules cannot be met, it **proves which rings clash and gives the best target that can be reached today**, and an independent checker re-verifies every plan. The officer approves with a code bound to the plan's SHA-256 fingerprint. → `docs/ARCHITECTURE.md`
-- **Measured, not claimed.** 236 tests plus an 18-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); solver scaling to 12 rings; load test; 19/19 red-team attacks. → `docs/RESULTS.md`
+- **Measured, not claimed.** 272 tests plus an 18-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); solver scaling to 12 rings; load test; 19/19 red-team attacks. → `docs/RESULTS.md`
 - **Honest limits.** Synthetic cases on real buildings; 150 m and the day-2 target are RingFence defaults, not official rules; no real user has tried it yet; the Ring / Cluster / Grid thresholds are our defaults, and grid plans are shown and checked but not yet dispatched cell by cell. → `docs/LIMITATIONS.md`
 - **Who it is for.** A district health officer handling the first scattered cases of an outbreak.
 
@@ -50,7 +61,7 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 | API routes | **80+** (7 added in version 2) |
 | Outside services | **4** (Gemini, OpenStreetMap, Telegram, Twilio), each with a labelled mock |
 | Languages | **English by default**; Portuguese, French, Spanish or Swahili with one switch (System menu). Team replies are understood in all 5. Translations are RingFence's own, not native-reviewed |
-| Tests | **236** automated + **18**-step browser check + **19/19** red-team attacks defended |
+| Tests | **272** automated + **18**-step browser check + **19/19** red-team attacks defended |
 | Live model accuracy | Gemini intake **35/36** on held-out cases written after the prompt was frozen (4 more not scored: Gemini API errors); 15/16 on the original in-sample set |
 
 **Agent design patterns used**
@@ -115,7 +126,7 @@ More detail, including who decides what (LLM vs solver vs human): [docs/ARCHITEC
 - **Frontend:** plain HTML/CSS/JS, no build step; the phone app is an offline PWA
 - **Maps and data:** OpenStreetMap buildings (cached), Esri World Imagery tiles for the satellite view
 - **Messaging:** Telegram bot (free), Twilio WhatsApp sandbox (optional)
-- **Quality:** pytest (236 tests), Playwright browser check (18 steps), Ruff, pre-commit, GitHub Actions CI
+- **Quality:** pytest (272 tests), Playwright browser check (18 steps), Ruff, pre-commit, GitHub Actions CI
 
 ## Quick start (fresh clone, about 2 minutes; see the timing in `docs/LAYERS.md`)
 

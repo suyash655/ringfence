@@ -31,6 +31,21 @@ In the console, open **Teams → Phone app → Code → Create sign-in code**.
 - After 10 wrong codes from one address in 10 minutes, sign-in is refused (HTTP 429).
 - A phone session can only use `/api/field/*`. The officer API refuses it.
 
+## Walking a real street (field test)
+
+To try the app on real streets with real phones, follow `docs/FIELD_TEST.md`: the officer sets up a
+**drill** at `/drill.html` on the real buildings around the testers, prints QR team cards, and reads a
+debrief afterwards. For walking, the app also shows:
+- the distance to the next door with a large arrow (it follows the compass where the phone gives a
+  heading, otherwise it is north-up and says so), and how good the GPS fix is, in words;
+- the phone's position and accuracy saved with each visit, so the debrief can show how far from the
+  door each visit was recorded;
+- a count of visits saved offline and then sent, and a keep-screen-on switch;
+- an orange DRILL strip on drill teams, and the drill's own day (day 1 = the drill's first day).
+
+While the app is open it counts as "seen" (it reloads every 60 s), so the operations room and the
+field watch can tell an open phone from a lost one.
+
 ## Works without signal
 
 - Every tap is saved on the phone first (`localStorage`). Waiting taps are sent as a **batch** with an **idempotency key**.
@@ -92,6 +107,8 @@ Buttons are at least 44 px. Checked at 390 × 844 in headless Edge: no sideways 
 - **Not tried on a real Android or iPhone.** "Add to home screen" and GPS were not exercised on a device.
 - **Service workers and GPS need HTTPS**, except on `localhost`. A phone opening `http://<laptop-ip>:8000/field/` on the same Wi-Fi gets the app, but **no offline mode and no GPS**. For a real phone, deploy behind HTTPS (`docs/DEPLOY.md`).
 - Saved visits live in the phone's browser storage. Clearing site data, or signing out with unsent visits (the app warns first), loses them.
-- Directions are a straight line and a compass word. There are no street names or door descriptions: the data has none.
+- Directions are a straight line: a distance and an arrow (compass-following only where the phone gives a heading).
+  There are no street names or door descriptions: the data has none.
+- Compass, GPS accuracy and keep-screen-on were checked in a desktop browser only, not on a phone.
 - The kits-left count is a message to the officer. It does not change the store stock.
 - The Portuguese text was written by us and has not been reviewed by a native speaker from Beira.
