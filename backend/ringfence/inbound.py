@@ -196,7 +196,7 @@ def _handle_approval(conn, district_id, person, text, channel, eid) -> dict:
     code = APPROVE_RE.match(text).group(2).upper()
     drafts = rows(
         conn,
-        "SELECT id, digest FROM plans WHERE district_id=? AND status='draft' ORDER BY created_at DESC",
+        "SELECT id, digest FROM plans WHERE district_id=? AND status='draft' ORDER BY created_at DESC, rowid DESC",
         (district_id,),
     )
     plan = next((p for p in drafts if approvals.approval_code(p["digest"]) == code), None)

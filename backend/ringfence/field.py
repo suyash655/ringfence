@@ -178,7 +178,7 @@ def _team_plan(db, team_id: str) -> tuple[dict | None, list[dict]]:
         db,
         "SELECT id, digest, plan_json, day_index, updated_at FROM plans WHERE status='dispatched'"
         " AND district_id=(SELECT district_id FROM teams WHERE id=?)"
-        " ORDER BY created_at DESC LIMIT 1",
+        " ORDER BY created_at DESC, rowid DESC LIMIT 1",
         (team_id,),
     )
     if plan is None:

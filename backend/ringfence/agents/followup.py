@@ -121,7 +121,7 @@ def _open_assigned(conn, district_id) -> list[dict]:
     """Open buildings on each team's list in the currently dispatched plan."""
     plan = one(
         conn,
-        "SELECT plan_json FROM plans WHERE district_id=? AND status='dispatched' ORDER BY created_at DESC LIMIT 1",
+        "SELECT plan_json FROM plans WHERE district_id=? AND status='dispatched' ORDER BY created_at DESC, rowid DESC LIMIT 1",
         (district_id,),
     )
     if plan is None:
