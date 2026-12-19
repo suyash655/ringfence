@@ -96,6 +96,8 @@ shows a state that is not in the database, but it cannot show overwritten interm
 Rows from before migration 007 have no day and are counted and reported as "no recorded day".
 Play steps one day every 1.5 s (2.2 s with reduced motion, with no colour or height tweening), then
 returns to Live.
+The door history is about 300 KB for a busy district, so the page loads it every 60 s (every
+fourth refresh); the other panels refresh every 15 s.
 
 ## Team board: `GET /api/timeline/teams`
 
