@@ -64,7 +64,7 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
     team = one(conn, "SELECT * FROM teams WHERE id = ?", (team_id,))
     plan = one(
         conn,
-        "SELECT * FROM plans WHERE district_id=? AND status='dispatched' ORDER BY created_at DESC LIMIT 1",
+        "SELECT * FROM plans WHERE district_id=? AND status='dispatched' ORDER BY created_at DESC, rowid DESC LIMIT 1",
         (team["district_id"],),
     )
     allowed: set[int] = set()
