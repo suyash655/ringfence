@@ -737,8 +737,10 @@ async function panel(path, render, errorAt) {
 }
 
 let curveSig = "";
+let tick = 0, lastDoors = null; // door history (~300 KB) changes only with visits: every 4th refresh (60 s)
 async function refresh(district) {
-  const [, , rr, , , , , doors] = await Promise.all([
+  const doorsDue = tick++ % 4 === 0 || !lastDoors;
+  const [, , rr, , , , , fresh] = await Promise.all([
     panel("/api/metrics/dashboard", renderDashboard, "k-plan"),
     panel("/api/metrics/curve", (c) => { const s = JSON.stringify(c); if (s !== curveSig) { renderCurve(c); curveSig = s; } }, "curve-note"),
     panel("/api/rings", renderRings),
@@ -746,11 +748,13 @@ async function refresh(district) {
     panel("/api/strategy", renderStrategy, "s-source"),
     panel("/api/metrics/clock", renderClock, "c-note"),
     panel("/api/timeline/teams", renderTeams, "t-src"),
-    panel("/api/timeline/doors", renderScrubber, "scrub-read"),
+    doorsDue ? panel("/api/timeline/doors", renderScrubber, "scrub-read") : Promise.resolve(null),
     panel("/api/timeline/feed?limit=80", renderFeed, "f-src"),
     loadWatch(),
   ]);
   if (rr) rings = rr.items || [];
+  if (fresh) lastDoors = fresh;
+  const doors = lastDoors;
   visibleRingsSig = "";
   if (window.deck && deckgl && district) {
     const fc = await api(`/api/buildings?bbox=${district.bbox.join(",")}&limit=10000`);
