@@ -396,7 +396,7 @@ def detect_sick_unhandled(snap: dict) -> list[dict]:
 
 def detect_phone_offline(snap: dict) -> list[dict]:
     """A team with an active field-app code and doors left today whose phone has not been seen
-    (sign-in or report) for `phone_offline_min` minutes. Teams on SMS/chat only are skipped."""
+    (app open, sign-in or report) for `phone_offline_min` minutes. Teams on SMS/chat only are skipped."""
     if not snap["plan"]:
         return []
     now, tm, lim = _now(snap), _tmap(snap), snap["thresholds"]["phone_offline_min"]
