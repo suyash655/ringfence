@@ -170,3 +170,50 @@ def test_whatsapp_label_is_live_only_after_a_real_send(monkeypatch):
     monkeypatch.setattr(twilio, "send_whatsapp", lambda to, body: "SM1")
     assert channels.send("Officer", "card", to_officer=True)["status"] == "sent"
     assert channels.capabilities()["whatsapp"]["status"] == "LIVE (own phone only)"
+
+
+PHOTON_CHAMANCULO = {"features": [{"geometry": {"coordinates": [32.5521, -25.9498]}, "properties": {
+    "name": "Chamanculo", "city": "Maputo", "country": "Mozambique", "countrycode": "MZ", "osm_value": "suburb",
+    "extent": [32.54, -25.94, 32.56, -25.96]}}]}  # fmt: skip
+
+
+def test_place_search_falls_back_to_photon_when_nominatim_refuses():
+    # Render's shared address gets HTTP 629 from Nominatim on every call; the same search then goes to Photon
+    nom, nom_calls = transport([(629, {})])
+    pho, pho_calls = transport([(200, PHOTON_CHAMANCULO)])
+    out = osm.search_places("Chamanculo", client=HttpClient("nominatim", transport=nom, max_attempts=1),
+                            fallback=HttpClient("photon", transport=pho))  # fmt: skip
+    assert len(nom_calls) == 1 and len(pho_calls) == 1
+    assert out == [{"name": "Chamanculo, Maputo, Mozambique", "lat": -25.9498, "lon": 32.5521,
+                    "bbox": [-25.96, -25.94, 32.54, 32.56], "country_code": "MZ", "country": "Mozambique",
+                    "context": "Maputo, Mozambique", "kind": "suburb"}]  # fmt: skip
+    # the case-location geocoder uses the same fallback
+    pho2, _ = transport([(200, PHOTON_CHAMANCULO)])
+    got = osm.search("Chamanculo", client=HttpClient("nominatim", transport=transport([(629, {})])[0], max_attempts=1),
+                     fallback=HttpClient("photon", transport=pho2))  # fmt: skip
+    assert got[0]["lat"] == -25.9498
+
+
+def test_when_both_geocoders_fail_the_nominatim_error_is_reported():
+    nom, _ = transport([(629, {})])
+    pho, _ = transport([(503, {})])
+    with pytest.raises(ExternalAPIError, match="nominatim: HTTP 629"):
+        osm.search_places("x", client=HttpClient("nominatim", transport=nom, max_attempts=1),
+                          fallback=HttpClient("photon", transport=pho, max_attempts=1))  # fmt: skip
+
+
+def test_busy_overpass_is_tried_again_after_a_wait(monkeypatch):
+    # 19 Dec: every server busy for a moment ("at capacity" 502 from the main one, an HTML page from the
+    # mirror), then a slot frees up. Round 1 fails on both, round 2 gets the buildings.
+    waits = []
+    monkeypatch.setattr(osm.time, "sleep", waits.append)
+    way = {"type": "way", "id": 9, "geometry": [{"lat": -25.95, "lon": 32.55}, {"lat": -25.95, "lon": 32.551},
+                                                {"lat": -25.949, "lon": 32.551}]}  # fmt: skip
+    t, calls = transport([(502, {}), (200, "<html>Error: runtime error</html>"), (200, {"elements": [way]})])
+    out = osm.buildings(
+        [-25.951, 32.549, -25.949, 32.552],
+        client=HttpClient("overpass", transport=t, max_attempts=1),
+        tiles=1,
+    )
+    assert [b["id"] for b in out] == ["way/9"] and len(calls) == 3
+    assert 10 in waits  # the round wait, not just the per-request backoff
