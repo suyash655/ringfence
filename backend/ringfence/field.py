@@ -205,6 +205,7 @@ def _targets(db, ids: list[int]) -> dict[int, dict]:
 @router.get("/field/today")
 def field_today(db=Depends(get_db), me=Depends(field_user)):
     plan, mine = _team_plan(db, me["team_id"])
+    drill = _drill_of(db, me["team_id"])
     all_ids = [t for a in mine for t in a["targets"]]
     tg = _targets(db, all_ids)
     today = [tg[t] for a in mine if a["day"] == 0 for t in a["targets"] if t in tg]
@@ -240,7 +241,8 @@ def field_today(db=Depends(get_db), me=Depends(field_user)):
             "bbox": json.loads(d["bbox_json"]),
             "sop": json.loads(d["sop_json"]),
         },
-        "day_index": int(get_setting(db, "clock_day", "0")),
+        # a drill team counts days from the drill's start; everyone else follows the district clock
+        "day_index": drill["day_index"] if drill else int(get_setting(db, "clock_day", "0")),
         "plan": {
             "digest": plan["digest"][:8],
             "day_index": plan["day_index"],
@@ -261,7 +263,7 @@ def field_today(db=Depends(get_db), me=Depends(field_user)):
             "left_today": sum(t["status"] in ("pending", "assigned") for t in today),
         },
         "kits_in_store": kits["qty"] if kits else None,
-        "drill": _drill_of(db, me["team_id"]),
+        "drill": drill,
     }
 
 
@@ -269,12 +271,16 @@ def _drill_of(db, team_id: str) -> dict | None:
     """If this team belongs to a running field drill: its name and the safety rules for the phone."""
     d = one(
         db,
-        "SELECT d.id, d.name FROM drill_items i JOIN drills d ON d.id=i.drill_id"
+        "SELECT d.id, d.name, d.created_at FROM drill_items i JOIN drills d ON d.id=i.drill_id"
         " WHERE i.kind='team' AND i.ref_id=? AND d.ended_at IS NULL",
         (team_id,),
     )
     if d is None:
         return None
+    started = datetime.fromisoformat(d["created_at"].replace("Z", "+00:00")).date()
+    d["day_index"] = max(
+        0, (datetime.now(UTC).date() - started).days
+    )  # a drill runs in real time: day 1 = its first day
     return {**d, "rules": "DRILL with SYNTHETIC cases: no real patients. Walk to the building and record the "
             "visit from the street. Do not knock on doors or enter private property. Follow local rules."}  # fmt: skip
 
