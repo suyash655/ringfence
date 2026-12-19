@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from ringfence import approvals, geo
 from ringfence.app import app
+from ringfence.db import set_setting
 
 CENTRE = (-19.80884, 34.85544)  # the Munhava district centre (seed.py)
 
@@ -73,6 +74,13 @@ def test_drill_places_cases_on_real_buildings_rings_plan_and_codes(client, conn)
     phone = _phone(d["codes"][0]["code"])
     today = phone.get("/api/field/today").json()
     assert today["drill"]["name"] == d["name"] and "Do not knock" in today["drill"]["rules"]
+    # a drill runs in real time: its phones say day 1, whatever the district's scripted demo clock says
+    set_setting(conn, "clock_day", "6")
+    assert phone.get("/api/field/today").json()["day_index"] == 0
+    conn.execute(
+        "UPDATE drills SET created_at=strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 day') WHERE id=?", (d["id"],)
+    )
+    assert phone.get("/api/field/today").json()["day_index"] == 1
     # a second drill in the same district is refused while this one runs
     assert client.post("/api/drill", json={"teams": 1, "cases": 1}).status_code == 409
 
