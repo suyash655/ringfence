@@ -271,7 +271,7 @@ def activity_feed(conn: sqlite3.Connection, district_id: str, limit: int = 60) -
     for p in rows(
         conn,
         "SELECT id, created_at, status, digest, solver_status, json_extract(plan_json, '$.shape') AS shape"
-        " FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT ?",
+        " FROM plans WHERE district_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?",
         (district_id, limit),
     ):
         what = "cluster plan" if p["shape"] == "cluster" else "plan"

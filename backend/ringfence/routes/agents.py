@@ -137,7 +137,7 @@ def system_metrics(request: Request, db=Depends(get_db), user=Depends(current_us
     computed from the audit tables, so it survives restarts."""
     runs = rows(db, "SELECT agent, status, count(*) AS n, round(avg((julianday(ended_at)-julianday(started_at))*86400), 2) AS avg_s,"
                     " sum(tokens_in) AS tokens_in, sum(tokens_out) AS tokens_out FROM agent_runs WHERE district_id=? GROUP BY agent, status ORDER BY agent, status", (user["district_id"],))  # fmt: skip
-    solves = [json.loads(r["plan_json"]).get("solve_s") for r in rows(db, "SELECT plan_json FROM plans WHERE district_id=? ORDER BY created_at DESC LIMIT 50", (user["district_id"],))]  # fmt: skip
+    solves = [json.loads(r["plan_json"]).get("solve_s") for r in rows(db, "SELECT plan_json FROM plans WHERE district_id=? ORDER BY created_at DESC, rowid DESC LIMIT 50", (user["district_id"],))]  # fmt: skip
     solves = sorted(s for s in solves if isinstance(s, (int, float)))
     ok, n, _ = ledger_verify(db)
     return {
