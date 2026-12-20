@@ -1,0 +1,46 @@
+# RingFence on one AWS server (Lightsail or EC2): the app plus Caddy for automatic HTTPS.
+# HTTPS is required for the field app's offline mode and GPS on real phones.
+#
+#   cd ~/ringfence/deploy/aws
+#   cp ../../.env.example .env        # then fill it in (docs/DEPLOY_AWS.md, step 4)
+#   GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
+#
+# Data (the SQLite database and its backups) lives in the named volume ringfence-data, on the
+# server's own disk: it survives restarts and redeploys, unlike Render's free plan.
+services:
+  ringfence:
+    build:
+      context: ../..
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    image: ringfence:aws
+    env_file: .env
+    environment:
+      RINGFENCE_DB_PATH: /data/ringfence.db
+      RINGFENCE_PUBLIC_DEPLOY: "1" # refuses to start with demo secrets (docs/DEPLOY.md section 4)
+      RINGFENCE_PUBLIC_URL: https://${RINGFENCE_DOMAIN:?set RINGFENCE_DOMAIN in .env}
+      RINGFENCE_CORS_ORIGINS: https://${RINGFENCE_DOMAIN}
+    volumes:
+      - ringfence-data:/data
+    expose:
+      - "8000" # only Caddy reaches the app; nothing else is published
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on: [ringfence]
+    environment:
+      RINGFENCE_DOMAIN: ${RINGFENCE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the TLS certificates: keep them, or Let's Encrypt rate limits apply
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  ringfence-data:
+  caddy-data:
+  caddy-config:
