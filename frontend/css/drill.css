@@ -116,3 +116,7 @@ label > input, label > select, label .row { text-transform: none; letter-spacing
   .cards { grid-template-columns: 1fr 1fr; gap: 8mm; }
   .tcard { border-color: #000; }
 }
+
+/* OpenStreetMap busy: one orange word, the rest plain (DESIGN.md: a single accent, no boxes) */
+.d-busy { color: var(--signal); font-weight: 600; }
+#area-msg button { margin-left: 4px; }
