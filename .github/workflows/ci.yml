@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t ringfence:ci .
+        run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t ringfence:ci .
       - name: Start and wait for /health
         run: |
           docker run -d --name rf -p 8000:8000 -e RINGFENCE_TELEGRAM_POLL=0 ringfence:ci
@@ -53,3 +53,5 @@ jobs:
           exit 1
       - name: Console page is served
         run: curl -fsS http://127.0.0.1:8000/console.html | grep -q "RingFence"
+      - name: Health names the commit the image was built from
+        run: grep -q "\"commit\":\"${GITHUB_SHA:0:7}\"" /tmp/health.json
