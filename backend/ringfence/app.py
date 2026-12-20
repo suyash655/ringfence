@@ -134,7 +134,19 @@ def health() -> dict:
         "cpu_count": os.cpu_count(),
         "usable_cpus": round(usable_cpus(), 2),
         "time_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "commit": build_commit(),
     }
+
+
+def build_commit() -> str | None:
+    """The git commit this server runs, so anyone can see which version is live. Render sets
+    RENDER_GIT_COMMIT; other hosts (AWS, docker build --build-arg GIT_COMMIT=...) set
+    RINGFENCE_GIT_COMMIT. Only a hex SHA is shown, first 7 characters; anything else is None."""
+    for name in ("RINGFENCE_GIT_COMMIT", "RENDER_GIT_COMMIT"):
+        sha = os.getenv(name, "").strip().lower()
+        if 7 <= len(sha) <= 40 and all(c in "0123456789abcdef" for c in sha):
+            return sha[:7]
+    return None
 
 
 app.include_router(router)

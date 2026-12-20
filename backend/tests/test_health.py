@@ -41,3 +41,15 @@ def test_frontend_served():
     r = client.get("/")
     assert r.status_code == 200
     assert "RingFence" in r.text
+
+
+def test_health_shows_the_running_commit(monkeypatch):
+    monkeypatch.delenv("RINGFENCE_GIT_COMMIT", raising=False)
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+    assert client.get("/health").json()["commit"] is None
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "76c7915a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e")
+    assert client.get("/health").json()["commit"] == "76c7915"
+    monkeypatch.setenv("RINGFENCE_GIT_COMMIT", "ABCDEF1234567")  # set at build time on other hosts: wins
+    assert client.get("/health").json()["commit"] == "abcdef1"
+    monkeypatch.setenv("RINGFENCE_GIT_COMMIT", "<script>")  # never echoed: only a hex SHA is shown
+    assert client.get("/health").json()["commit"] == "76c7915"
