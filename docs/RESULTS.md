@@ -14,7 +14,7 @@ removing slivers). Cases, teams, phones and kit stock are **synthetic**. Section
 
 | What | Result | Re-run |
 |---|---|---|
-| Automated tests (API, planner, checker, approvals, agents, guardrails, clients, deploy guard, backups, Telegram, reports, warnings, scenario) | **272 passed** (2026-12-19, after the open-phone heartbeat, drill day and hours wording; 270 on 2026-12-17, after version 3: field drill kit, ops room clock and replay, field watch agent, pain-first home page; 236 on 2026-12-11, after cluster dispatch and the review fixes; 222 on 2026-12-10, after version 2: response shape, supply check, line-list import, DHIS2 export, redaction, agent trace, demo reset; 158 on 2026-12-06; 139 on 2026-12-05, 76 on 2026-12-03) | `uv run pytest` |
+| Automated tests (API, planner, checker, approvals, agents, guardrails, clients, deploy guard, backups, Telegram, reports, warnings, scenario) | **277 passed** (2026-12-20, after the commit in /health, the Photon fallback and Overpass retries; 272 on 2026-12-19, after the open-phone heartbeat, drill day and hours wording; 270 on 2026-12-17, after version 3: field drill kit, ops room clock and replay, field watch agent, pain-first home page; 236 on 2026-12-11, after cluster dispatch and the review fixes; 222 on 2026-12-10, after version 2: response shape, supply check, line-list import, DHIS2 export, redaction, agent trace, demo reset; 158 on 2026-12-06; 139 on 2026-12-05, 76 on 2026-12-03) | `uv run pytest` |
 | End-to-end check in real Edge: full officer flow, phone app sign-in, 4 pages at 375/768/1280 px, browser console | **18/18 steps, 0 console errors or warnings** (2026-12-05, MOCK-LLM) | `python scripts/e2e_check.py` (TESTING.md) |
 | Lint | clean | `uv run ruff check backend scripts` |
 
