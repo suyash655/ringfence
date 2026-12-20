@@ -1,0 +1,51 @@
+# Deploy: after CI passes on main, ask Render to deploy that commit, then wait until the live
+# /health names it. Render's own "auto-deploy on commit" never fired for this repository (one deploy
+# on 7 Dec, none for PRs #4-#8), so the deploy is triggered from here instead.
+#
+# Needs one repository secret, RENDER_DEPLOY_HOOK_URL: Render dashboard > ringfence > Settings >
+# Deploy Hook (a private URL; anyone with it can start a deploy). Without the secret this job
+# says so and stops; nothing fails.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button: deploy main again by hand
+
+concurrency:
+  group: deploy-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      SITE: https://ringfence.onrender.com
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Ask Render to deploy this commit
+        id: hook
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning title=deploy::RENDER_DEPLOY_HOOK_URL is not set: nothing deployed (see docs/DEPLOY.md)"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null  # deploys the newest commit on main, which is this one
+          echo "Deploy of ${SHA:0:7} requested."
+      - name: Wait until the live site runs it
+        if: steps.hook.outputs.skip != '1'
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS --max-time 60 "$SITE/health" | python3 -c "import sys,json; print(json.load(sys.stdin).get('commit') or '')" || true)
+            echo "check $i: live commit '${live}', want '${SHA:0:7}'"
+            [ "$live" = "${SHA:0:7}" ] && exit 0
+            sleep 15
+          done
+          echo "::error title=deploy::the live site did not switch to ${SHA:0:7} within 15 minutes (see the Render dashboard)"
+          exit 1
