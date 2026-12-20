@@ -1,0 +1,10 @@
+# Caddy gets and renews a Let's Encrypt certificate for this name by itself.
+# No domain? Use the server's static IP through sslip.io, for example 13.250.10.20.sslip.io
+{$RINGFENCE_DOMAIN} {
+	encode gzip
+	reverse_proxy ringfence:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

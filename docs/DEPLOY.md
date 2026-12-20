@@ -51,6 +51,18 @@ open http://127.0.0.1:8000
 - `RINGFENCE_SOLVER_WORKERS=1`: the free plan has 0.1 CPU. Since 10 Dec the default also reads the container's CPU quota, so it should pick 1 by itself; `/health` shows `solver_workers` and `usable_cpus` to check.
 - `GEMINI_API_KEY`: a free-tier key, pasted by the account owner. The daily per-district call cap stays on. Free-tier terms rule out real personal data: the site is synthetic-only, and redaction runs before every model call.
 - After deploying: `uv run python scripts/time_solver.py --url https://ringfence.onrender.com` and add the row to `docs/RESULTS.md` §8d.
+- **Deploys do not start by themselves.** Render's "auto-deploy on commit" is on, but it deployed
+  only once (7 Dec); PRs #4-#8 were not deployed until someone pressed **Manual Deploy → Deploy
+  latest commit** (19 Dec). `.github/workflows/deploy.yml` now does this after CI passes on main:
+  add the repository secret `RENDER_DEPLOY_HOOK_URL` (Render → ringfence → Settings → Deploy Hook;
+  keep it private) and the workflow triggers the deploy, then waits until `/health` shows the new
+  commit. Without the secret it only prints a warning.
+- **Which version is live:** `/health` → `commit` (Render sets `RENDER_GIT_COMMIT`; Docker builds
+  take `--build-arg GIT_COMMIT=...`).
+- **OpenStreetMap from Render:** Nominatim answers HTTP 629 to Render's shared address, so place
+  search falls back to Photon (same OSM data). Overpass (buildings) can be busy for hours; the
+  app tries 3 rounds, then the drill page offers **Try again**.
+- **Moving off Render:** `docs/DEPLOY_AWS.md` (one AWS server, Docker, Caddy HTTPS, data kept).
 - Keep-awake for the judging window: set the repository variable `RINGFENCE_URL` to enable `.github/workflows/keepalive.yml`, check Render's free hours first, and turn it off after judging. Facts about Hugging Face are *(verify)* against its current docs.
 
 1. **Export the files** (takes the committed code only, so `.env` and databases can't leak):

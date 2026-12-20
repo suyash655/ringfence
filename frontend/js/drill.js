@@ -15,7 +15,7 @@ async function api(path, opts = {}) {
   });
   if (r.status === 401) { showLogin(); throw new Error("login needed"); }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
-  if (!r.ok) throw new Error(data?.error?.message || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(data?.error?.message || r.statusText), { code: data?.error?.code });
   return data;
 }
 
@@ -80,14 +80,39 @@ async function search() {
 }
 
 async function setupArea(place, btn) {
-  await act(btn, "Fetching real buildings", async () => {
-    const body = { name: place.name, lat: place.lat, lon: place.lon };
-    for (const k of ["country_code", "country", "context"]) if (place[k]) body[k] = place[k];
-    const r = await api("/api/districts", { body });
-    toast(r.reused ? `Re-opened ${r.name} (already set up here)` : `${r.name}: ${r.buildings} real buildings loaded`);
-    $("results").innerHTML = "";
-    await loadAll();
-  });
+  const msg = $("area-msg");
+  const t0 = Date.now();
+  // the download can take minutes when OpenStreetMap is busy: say so, and count the seconds
+  const tick = setInterval(() => {
+    msg.textContent = `Fetching the real buildings from OpenStreetMap… ${Math.round((Date.now() - t0) / 1000)} s. `
+      + "Usually under a minute; when their server is busy RingFence keeps trying for up to about 3 minutes.";
+  }, 1000);
+  try {
+    await act(btn, "Fetching real buildings", async () => {
+      const body = { name: place.name, lat: place.lat, lon: place.lon };
+      for (const k of ["country_code", "country", "context"]) if (place[k]) body[k] = place[k];
+      let r;
+      try {
+        r = await api("/api/districts", { body });
+      } catch (e) {
+        if (e.code !== "buildings_unavailable") throw e;
+        clearInterval(tick);
+        // not a RingFence fault and not the officer's: keep the place and offer a retry, no lost search
+        msg.innerHTML = `<span class="d-busy">OpenStreetMap's building server is busy right now</span> (tried for
+          ${Math.round((Date.now() - t0) / 1000)} s). Nothing was changed. Wait a few minutes, then
+          <button type="button" id="b-retry-area">Try ${esc(place.name.split(",")[0])} again</button>.
+          Set the area up well before the testers leave.`;
+        $("b-retry-area").onclick = () => setupArea(place, $("b-retry-area"));
+        return;
+      }
+      msg.textContent = "";
+      toast(r.reused ? `Re-opened ${r.name} (already set up here)` : `${r.name}: ${r.buildings} real buildings loaded`);
+      $("results").innerHTML = "";
+      await loadAll();
+    });
+  } finally {
+    clearInterval(tick);
+  }
 }
 
 function here() {

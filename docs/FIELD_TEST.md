@@ -75,7 +75,9 @@ Be honest with yourself about what plain http gives:
 1. **Drill area** (step 1 on `/drill.html`). Search the street or neighbourhood where the testers
    meet, then **Set up drill area here**. RingFence fetches the real buildings in a 1.2 km square
    (usually under a minute, but the public OpenStreetMap server is sometimes slow: on 17 Dec it took
-   about 3 minutes for one Maputo neighbourhood). **Set the area up before the testers leave.**
+   about 3 minutes for one Maputo neighbourhood; on 19 Dec it was at capacity for hours and the page
+   said "busy right now"). The page counts the seconds while it downloads; if the server stays busy,
+   it says so, changes nothing, and offers **Try again**. **Set the area up before the testers leave.**
    Re-using a place within 300 m re-opens the same area, with no new download. A seeded demo district
    with open demo rings is refused for drills: use a fresh area.
 2. **Set up the drill** (step 2). Teams (1-4), synthetic cases (1-5), how far the cases may be
