@@ -27,6 +27,10 @@ COPY data/cache ./data/cache
 COPY data/recordings ./data/recordings
 COPY data/incidents ./data/incidents
 
+# which commit this image was built from, shown by /health (Render sets RENDER_GIT_COMMIT itself)
+ARG GIT_COMMIT=""
+ENV RINGFENCE_GIT_COMMIT=${GIT_COMMIT}
+
 # uid 1000: Hugging Face Docker Spaces run containers as uid 1000 (verify against current HF docs)
 USER ringfence
 VOLUME ["/data"]
