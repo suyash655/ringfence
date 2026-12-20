@@ -55,3 +55,35 @@ jobs:
         run: curl -fsS http://127.0.0.1:8000/console.html | grep -q "RingFence"
       - name: Health names the commit the image was built from
         run: grep -q "\"commit\":\"${GITHUB_SHA:0:7}\"" /tmp/health.json
+
+  aws-stack:
+    # Starts deploy/aws exactly as docs/DEPLOY_AWS.md does (app + Caddy, public-deploy guard on), with
+    # throwaway secrets and RINGFENCE_DOMAIN=localhost (Caddy then uses its own local CA instead of
+    # Let's Encrypt), and checks /health and the field app over HTTPS.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the AWS stack
+        working-directory: deploy/aws
+        run: |
+          {
+            echo RINGFENCE_DOMAIN=localhost
+            echo RINGFENCE_TELEGRAM_POLL=0
+            for k in RINGFENCE_APPROVAL_SECRET RINGFENCE_SESSION_SECRET RINGFENCE_DEMO_PASSWORD RINGFENCE_HASH_SALT; do
+              echo "$k=$(openssl rand -hex 16)"
+            done
+          } > .env
+          GIT_COMMIT=$GITHUB_SHA docker compose up -d --build
+      - name: Health over HTTPS names this commit
+        working-directory: deploy/aws
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsSk https://localhost/health > /tmp/h.json; then cat /tmp/h.json; break; fi
+            sleep 2
+          done
+          grep -q "\"commit\":\"${GITHUB_SHA:0:7}\"" /tmp/h.json || { docker compose logs; exit 1; }
+      - name: Field app and console are served through Caddy
+        run: |
+          curl -fsSk https://localhost/field/ | grep -qi "ringfence"
+          curl -fsSk https://localhost/console.html | grep -q "RingFence"
