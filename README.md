@@ -183,6 +183,7 @@ Step-by-step checks with the expected result for each: [TESTING.md](TESTING.md).
 | Real phones through Telegram (report QR, staff links) | [docs/TELEGRAM.md](docs/TELEGRAM.md) |
 | What is not done or not verified | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
 | Docker, secrets, backups, rollback | [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Moving to AWS (one server, HTTPS, data kept) | [docs/DEPLOY_AWS.md](docs/DEPLOY_AWS.md) |
 | Which of 33 common backend topics RingFence has, and which it leaves out on purpose | [docs/BACKEND_CHECKLIST.md](docs/BACKEND_CHECKLIST.md) |
 | Build log, layer by layer, with the bugs found | [docs/LAYERS.md](docs/LAYERS.md) |
 
