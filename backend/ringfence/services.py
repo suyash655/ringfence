@@ -101,7 +101,9 @@ def solve(snap: dict, time_limit_s: float = 20.0) -> dict:
     out = {"feasible": feasible, "plans": plans, "checks": checks}
     if not feasible:
         diag = planner.diagnose(snap)
-        diag.update(planner.prove(snap, time_limit_s=min(5.0, max(2.0, time_limit_s / 4))))
+        # Up to 10 s per proof, not a quarter of the limit: on a slow computer with 29 rings a quarter was too short to
+        # find the coverage target that IS reachable, and the officer was left with no plan at all.
+        diag.update(planner.prove(snap, time_limit_s=min(10.0, max(5.0, time_limit_s))))
         out["diagnosis"] = diag
         out["repair_options"] = planner.repair_options(snap, diag)
     return out
