@@ -94,6 +94,22 @@ def busy(conn: sqlite3.Connection, district_id: str, agent: str, minutes: int = 
     return r[0] if r else None
 
 
+def start_alone(
+    conn: sqlite3.Connection, district_id: str, agent: str, make
+) -> tuple[str | None, Run | None]:
+    """Check that no such run is in progress and register the new one in ONE write transaction, so two
+    requests at the same moment cannot both pass the check. Returns (other run id, None) or (None, run)."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        other = busy(conn, district_id, agent)
+        run = None if other else make()
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return other, run
+
+
 class Run:
     def __init__(self, conn: sqlite3.Connection, district_id: str, agent: str, trigger: str, inp: dict,
                  *, tools: set[str], prompt_version: str | None = None, limits: Limits | None = None):  # fmt: skip

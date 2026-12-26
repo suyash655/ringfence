@@ -161,7 +161,6 @@ def run_coordinator(conn: sqlite3.Connection, district_id: str, request: str, *,
 
 # ---- MOCK-LLM policy (used when no Gemini key is set; labelled MOCK in every run) ------------------
 
-_SYMPTOM = visits.SYMPTOM_RE
 _PLAN = re.compile(r"\bplan\w*|\bplane\w*|\bplano\b", re.I)
 _NEW_PLAN = re.compile(r"\b(make|create|new|re-?plan|fa[cç]a|fazer|novo|crie)\b", re.I)
 _PIN = re.compile(r"\bpins?\b|\blocat\w*|\bmap\b|\bwhere\b|\bmapa\b", re.I)
@@ -173,7 +172,7 @@ def mock_decide(p: dict) -> dict:
     req, obs = p["request"], p["observations"]
     done = {o["tool"] for o in obs}
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", req) if s.strip()]
-    reports = [s for s in sentences if _SYMPTOM.search(s)]
+    reports = [s for s in sentences if visits.ill(s)]
     recorded = {o["result"].get("case") for o in obs if o["tool"] == "record_case"}
     n_recorded = sum(1 for o in obs if o["tool"] == "record_case")
     if n_recorded < len(reports) and n_recorded < 3:

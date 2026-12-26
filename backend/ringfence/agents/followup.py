@@ -9,7 +9,7 @@ import sqlite3
 
 from ringfence import guardrails, i18n, inbound, services, visits
 from ringfence.agents.planner_agent import run_planner
-from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
+from ringfence.agents.runtime import AgentStop, Run, prompt, start_alone, ungrounded_numbers
 from ringfence.db import get_setting, new_id, now, one, rows, set_setting
 from ringfence.geo import sop as load_sop
 
@@ -33,16 +33,16 @@ SUMMARY_SCHEMA = {
 def run_next_day(
     conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer", time_limit_s: float = 20.0
 ) -> dict:
-    other = busy(conn, district_id, "followup")
-    if other:
+    _, pv = prompt("summary")
+    other, run = start_alone(conn, district_id, "followup", lambda: Run(
+        conn, district_id, "followup", trigger, {}, tools=TOOLS, prompt_version=pv))  # fmt: skip
+    if run is None:
         return {
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
             "error": "another followup run is already in progress",
         }
-    _, pv = prompt("summary")
-    run = Run(conn, district_id, "followup", trigger, {}, tools=TOOLS, prompt_version=pv)
     try:
         run.step("plan", "Advance clock -> remind teams -> update rings -> re-plan if needed -> summary")
         day = run.tool("advance_clock", {}, lambda: _advance(conn))

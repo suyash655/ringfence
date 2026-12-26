@@ -118,6 +118,27 @@ M: dict[str, dict[str, str]] = {
         "es": "{n} edificios actualizados",
         "sw": "majengo {n} yamesasishwa",
     },
+    "visit_updated_one": {
+        "en": "{n} building updated",
+        "pt": "{n} edifício atualizado",
+        "fr": "{n} bâtiment mis à jour",
+        "es": "{n} edificio actualizado",
+        "sw": "jengo {n} limesasishwa",
+    },
+    "sick_again": {
+        "en": "SICK noted again: the same case is active there",
+        "pt": "DOENTE registado de novo: o mesmo caso está ativo nesse local",
+        "fr": "MALADE noté à nouveau : le même cas est actif à cet endroit",
+        "es": "ENFERMO anotado de nuevo: el mismo caso sigue activo allí",
+        "sw": "MGONJWA imeandikwa tena: kesi ile ile iko hai hapo",
+    },
+    "sick_undone": {
+        "en": "SICK taken back at {ids}. The case stays open until the district officer closes it",
+        "pt": "DOENTE anulado em {ids}. O caso fica aberto até o responsável distrital o fechar",
+        "fr": "MALADE annulé au {ids}. Le cas reste ouvert jusqu'à ce que le responsable du district le ferme",
+        "es": "ENFERMO anulado en {ids}. El caso sigue abierto hasta que el responsable del distrito lo cierre",
+        "sw": "MGONJWA imetenguliwa kwenye {ids}. Kesi inabaki wazi hadi afisa wa wilaya aifunge",
+    },
     "visit_format": {
         "en": "Write what happened and the building number, e.g. DONE 14 15, LOCKED 16, SICK 17. "
         "To report a sick person, write the symptoms, the age and the place",

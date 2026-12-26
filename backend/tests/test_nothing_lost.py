@@ -2,6 +2,9 @@
 "applied" is said only when something was applied. (Found by using the app as a customer, 2026-12-26:
 "child 5 years watery diarrhoea near school" opened no case and was answered "0 buildings updated".)"""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from tests.test_field import _dispatched, _phone
 
@@ -145,3 +148,99 @@ def test_case_from_a_team_without_a_leader_reaches_the_officer(client, conn):
 @pytest.mark.parametrize("path", ["cases", "messages", "runs", "ledger"])
 def test_absurd_page_offset_is_refused_not_a_crash(client, path):
     assert client.get(f"/api/{path}?offset=99999999999999999999999").status_code == 422
+
+
+# ---- round 2 of the independent tester, 2026-12-27 ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("DONE 4 child 6 years watery diarrhoea at the same house", {"done": [4]}),
+        ("DONE 1. Boy 8 years watery diarrhoea near the port", {"done": [1]}),
+        ("SICK 7 child 9 years watery diarrhoea", {"sick": [7]}),
+        ("SICK 189 child vomiting and diarrhoea", {"sick": [189]}),
+        ("7 sick, girl aged 3", {"sick": [7]}),
+        ("mtoto miaka 5 anaharisha", {}),
+        ("child 7 sick", {"sick": [7]}),
+        # the documented grammar is unchanged
+        ("DONE 14 15, 16 locked, SICK 17", {"done": [14, 15], "locked": [16], "sick": [17]}),
+        ("HECHO 14 y 15", {"done": [14, 15]}),
+        ("done 14 and 15 today", {"done": [14, 15]}),
+        # two words in one clause: each number belongs to its own word
+        ("DONE 14 SICK 16", {"done": [14], "sick": [16]}),
+        ("14 done 15 locked", {"done": [14], "locked": [15]}),
+        ("not done 14", {}),
+    ],
+)
+def test_only_door_numbers_are_read_as_doors(text, want):
+    assert {k: v for k, v in visits.parse(text)["actions"].items() if v} == want
+
+
+@pytest.mark.parametrize(
+    "text", ["No diarrhoea here today", "Nobody has diarrhoea", "sem diarreia", "hakuna kuhara"]
+)
+def test_no_diarrhoea_is_not_a_report(client, text):
+    before = _cases(client)
+    assert not visits.ill(text)
+    _send(client, text)
+    client.post("/api/inbound/judge", json={"sender_id": _clinic(client), "text": text})
+    assert _cases(client) == before
+
+
+@pytest.mark.parametrize(
+    "text", ["no water, diarrhoea", "child cannot drink, watery diarrhoea", "no diarrhoea but vomiting"]
+)
+def test_when_unsure_it_is_a_report(text):
+    assert visits.ill(text)
+
+
+def _sick_cases(conn, door):
+    return rows(
+        conn, "SELECT label, status, description FROM cases WHERE location_text=?", (f"building {door}",)
+    )
+
+
+def test_one_sick_child_is_one_case_and_undo_is_told_to_the_officer(client, conn):
+    _, a = _dispatched(client, conn)
+    phone, _ = _phone(client, a["team_id"])
+    leader = one(conn, "SELECT leader_id FROM teams WHERE id=?", (a["team_id"],))["leader_id"]
+    door, before = a["targets"][0], _cases(client)
+
+    def text(t):
+        return client.post("/api/inbound/judge", json={"sender_id": leader, "text": t}).json()
+
+    text(f"SICK {door} child 9 years watery diarrhoea")
+    assert _cases(client) == before + 1
+    assert "9 years watery diarrhoea" in _sick_cases(conn, door)[0]["description"]  # nothing written is lost
+    text(f"UNDO {door}")
+    assert "closes it" in _last_reply(client)
+    c = _sick_cases(conn, door)
+    assert len(c) == 1 and c[0]["status"] == "located" and "UNDO by the team" in c[0]["description"]
+    text(f"SICK {door}")
+    assert "same case" in _last_reply(client) and "new case" not in _last_reply(client)
+    c = _sick_cases(conn, door)
+    assert len(c) == 1 and "UNDO" not in c[0]["description"]
+
+
+def test_only_one_planner_runs_at_a_time(dbpath):
+    """Three requests in the same instant: exactly one may start."""
+    from ringfence.agents.runtime import Run, start_alone
+    from ringfence.db import connect
+
+    gate = threading.Barrier(6)
+
+    def go(_):
+        c = connect(dbpath)
+        gate.wait()
+        try:
+            return start_alone(
+                c, "munhava", "planner", lambda: Run(c, "munhava", "planner", "t", {}, tools=set())
+            )
+        finally:
+            c.close()
+
+    with ThreadPoolExecutor(6) as ex:
+        got = list(ex.map(go, range(6)))
+    started = [run.id for _, run in got if run]
+    assert len(started) == 1 and all(other == started[0] for other, run in got if not run)

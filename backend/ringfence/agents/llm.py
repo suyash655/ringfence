@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 
+from ringfence import visits
 from ringfence.agents.schema import to_gemini
 from ringfence.clients import gemini
 from ringfence.privacy import redact
@@ -55,7 +56,7 @@ def complete_json(task: str, system: str, user: str, schema: dict, payload: dict
 
 # Keyword lists in English, Portuguese, French, Spanish and Swahili (RingFence's own, not native-reviewed).
 _SYMPTOMS = {
-    "watery_diarrhoea": r"diarr|diarreia|watery|aguad|loose stool|fezes l[ií]quidas|rice.?water|água de arroz"
+    "watery_diarrhoea": r"diarr|diarreia|watery|aguad|(?:loose|white|liquid) stool|fezes (?:l[ií]quidas|brancas)|rice.?water|água de arroz"
     r"|selles liquides|eau de riz|agua de arroz|kuhara|kuharisha|anaharisha|wanaharisha",
     "vomiting": r"vomit|v[oó]mit|vomi|kutapika|anatapika|kutapika",
     "dehydration": r"dehydrat|desidrat|d[ée]shydrat|deshidrat|sunken eyes|olhos fundos|yeux enfonc|upungufu wa maji",
@@ -81,7 +82,7 @@ _LOC = re.compile(
 
 def _mock_intake(p: dict) -> dict:
     t = p["message"]
-    low = t.lower()
+    low = visits._NOT_ILL.sub(" ", t).lower()  # "no diarrhoea here" is not a report
     symptoms = [k for k, rx in _SYMPTOMS.items() if re.search(rx, low)]
     m = re.search(r"(\d{1,3})\s*(?:years?|yrs?|y/?o|anos|ans|años)", low) or re.search(
         r"miaka\s*(\d{1,3})", low
