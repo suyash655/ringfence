@@ -81,7 +81,7 @@ label > input, label > select, label .row { text-transform: none; letter-spacing
 .login { border-top: 3px solid var(--ink); border-bottom: var(--hair); padding: 14px 0; margin: 10px 0; }
 
 /* printable team cards */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin: 12px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 18px; margin: 12px 0; }
 .tcard { border: 1px dashed var(--ink); padding: 14px 16px; background: #fff; break-inside: avoid; page-break-inside: avoid; }
 .tcard header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
 .tcard h3 { font: 600 30px/1.05 var(--font-display); margin: 10px 0 8px; text-transform: none; letter-spacing: .01em; }
@@ -105,7 +105,21 @@ label > input, label > select, label .row { text-transform: none; letter-spacing
   .split, .headline { grid-template-columns: 1fr; }
   .timeline { grid-template-columns: repeat(3, 1fr); }
   .safety ul { columns: 1; }
+  .d-bar { flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px; }
+  .d-main { padding: 16px 16px 60px; }
+  label.inline { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  input, select { max-width: 100%; }
   input[type=search], label.wide-in input { min-width: 0; width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .step { grid-template-columns: minmax(0, 1fr); }
+  .step-n { font-size: 30px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+  .timeline { grid-template-columns: 1fr 1fr; }
+  .tc-body { grid-template-columns: minmax(0, 1fr); }
+  .ledger { display: block; overflow-x: auto; }
 }
 
 @media print {
