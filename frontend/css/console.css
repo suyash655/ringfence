@@ -344,3 +344,8 @@ body.console .trace-steps .k-decide { font-weight: 600; }
   body.console > :is(.topbar, .steps, .cases-pin) { flex: none; }
   body.console .main { flex: 1 0 520px; height: 0; }
 }
+/* the progress strip: tighter first, then a second row. The warnings button is never cut off */
+@media (min-width: 901px) {
+  body.console section.steps { height: auto; min-height: 74px; flex-wrap: wrap; row-gap: 8px; padding-block: 8px; }
+}
+@media (max-width: 1500px) and (min-width: 901px) { body.console .steps .arrow { width: 8px; margin: 0 6px; } }
