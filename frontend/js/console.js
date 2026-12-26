@@ -69,8 +69,10 @@ function showLogin() {
   $("pw").focus();
   $("login").onsubmit = async (e) => {
     e.preventDefault();
-    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) });
-    if (!r.ok) return toast("Wrong password");
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) }).catch(() => null);
+    if (!r) return toast("RingFence cannot be reached. Check the connection and try again.");
+    if (r.status === 401) return toast("Wrong password");
+    if (!r.ok) return toast((await r.json().catch(() => null))?.error?.message || `Log-in failed (${r.status})`);
     o.classList.add("hidden");
     boot();
   };
@@ -290,6 +292,11 @@ function teamsTable(teams, plan) {
   $("teams").querySelectorAll("button[data-code]").forEach((b) => (b.onclick = () => fieldCode(b.dataset.code, b.dataset.name)));
 }
 
+// Run a dialog button; if it fails, say so in the dialog (instead of a button that does nothing).
+async function tryShow(id, fn) {
+  try { await fn(); } catch (e) { if (e.message !== "login needed" && $(id)) state($(id), "Did not work: " + e.message, true); }
+}
+
 // Field app access: a one-time code for a team leader's phone. Shown once; only its hash is stored.
 async function fieldCode(teamId, name) {
   const o = $("overlay");
@@ -299,18 +306,18 @@ async function fieldCode(teamId, name) {
     <div id="fc-out"></div></div>`;
   o.classList.remove("hidden");
   $("fc-close").onclick = () => o.classList.add("hidden");
-  $("fc-revoke").onclick = async () => {
+  $("fc-revoke").onclick = () => tryShow("fc-out", async () => {
     const r = await api(`/api/teams/${teamId}/field-code`, { method: "DELETE" });
     $("fc-out").innerHTML = `<p class="label" style="margin-top:12px">${r.revoked ? "Revoked: that phone is signed out." : "This team had no active code."}</p>`;
-  };
-  $("fc-new").onclick = async () => {
+  });
+  $("fc-new").onclick = () => tryShow("fc-out", async () => {
     const r = await api(`/api/teams/${teamId}/field-code`, { method: "POST" });
     const link = `${location.origin}/field/#code=${encodeURIComponent(r.code)}`;
     $("fc-out").innerHTML = `<p style="margin:16px 0 4px">Tell the team leader this code (shown only now):</p>
       <p class="mono" style="font-size:34px;font-weight:600;letter-spacing:.15em;margin:0">${esc(r.code)}</p>
       <p class="label">Valid until ${esc(r.expires_at.slice(0, 16).replace("T", " "))} UTC · open <span class="mono">${esc(location.origin)}/field/</span> on the phone</p>
       <div class="row" style="justify-content:flex-start"><a class="btn primary" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(link)}">Open the phone app as ${esc(name)} (judge mode)</a></div>`;
-  };
+  });
 }
 
 // "Best possible today" line and per-ring bars, from the solver's proof (planner.prove)
@@ -426,12 +433,14 @@ function decision(plan) {
   };
   if ($("d-approve")) $("d-approve").onclick = () => act("Approving", async () => {
     const code = $("d-code").value.trim().toUpperCase();
+    if (code.length !== 6) throw new Error("type the 6-character code from the approval card");
     const r = await api(`/api/plans/${plan.id}/approve`, { method: "POST", body: { code, channel: "web" } });
     toast(`Approved (${r.strength || "strong"} approval) — fingerprint ${plan.digest.slice(0, 8)}`, true);
   });
   if ($("d-dispatch")) $("d-dispatch").onclick = () => act("Dispatching", async () => {
     const r = await api(`/api/plans/${plan.id}/dispatch`, { method: "POST" });
-    toast(`Dispatched: ${r.messages_sent ?? "team"} messages (SIMULATED delivery to synthetic teams)`, true);
+    const n = r.messages?.length ?? 0;
+    toast(`Teams are out: ${n} message${n === 1 ? "" : "s"} sent (SIMULATED delivery to synthetic teams)`, true);
   });
   if ($("d-plan2")) $("d-plan2").onclick = runPlanner;
   $("d-diff").onclick = () => openPlan(plan);
@@ -441,7 +450,7 @@ function openPlan(plan) {
   const p = plan.plan;
   const rl = (id) => p.zones?.[id] ? `cluster ${p.zones[id].label}` : (S.rings || []).find((r) => r.id === id)?.label || id;
   const tn = (id) => (S.teams || []).find((t) => t.id === id)?.name || id;
-  const rows = p.assignments.map((a) => `<tr><td class="n">${a.day}</td><td>${esc(tn(a.team_id))}</td><td>${esc(rl(a.ring_id))}</td><td class="n">${a.targets.length}</td><td class="mono" style="font-size:11px">${a.targets.slice(0, 18).join(" ")}${a.targets.length > 18 ? " …" : ""}</td></tr>`).join("");
+  const rows = p.assignments.map((a) => `<tr><td class="n">${a.day + 1}</td><td>${esc(tn(a.team_id))}</td><td>${esc(rl(a.ring_id))}</td><td class="n">${a.targets.length}</td><td class="mono" style="font-size:11px">${a.targets.slice(0, 18).join(" ")}${a.targets.length > 18 ? " …" : ""}</td></tr>`).join("");
   const base = plan.checks?.baselines || {};
   $("drawer").innerHTML = `<button onclick="this.parentNode.classList.add('hidden')" style="float:right">Close</button>
     <div class="label">Plan ${esc(plan.digest.slice(0, 16))}… · ${esc(plan.status)}</div><h2>Who goes where, which day</h2>
@@ -539,7 +548,7 @@ async function ledgerTab() {
 
 function inbox(msgs) {
   S.msgs = msgs;
-  if (!msgs.length) return state($("msgs"), "No messages yet. Use “Send as” below to play a clinic, a team or the officer.");
+  if (!msgs.length) return state($("msgs"), "No messages yet. Use “Send as” above to play a clinic, a team or the officer.");
   const seen = S.seenMsgs;
   S.seenMsgs = new Set(msgs.map((m) => m.id));
   if (seen) { // a real phone message arrived since the last refresh: say so
@@ -623,7 +632,9 @@ function composer() {
     act("Sending", async () => {
       const r = await api("/api/inbound/judge", { method: "POST", body: { sender_id: $("persona").value, text } });
       $("msgtext").value = "";
-      toast(`Routed as ${r.kind || "message"} → ${r.status || (r.duplicate ? "duplicate" : "ok")}`, r.status !== "blocked");
+      if (r.status === "held" || r.case?.status === "held") return toast("Saved, not read yet: the kill switch is on. RingFence reads it when you switch it off.");
+      const words = (x) => String(x).replaceAll("_", " ");
+      toast(`Routed as ${words(r.kind || "message")} → ${words(r.status || (r.duplicate ? "duplicate" : "ok"))}`, !["blocked", "nothing_applied"].includes(r.status));
     });
   };
 }
@@ -631,12 +642,22 @@ function composer() {
 async function runPlanner() {
   await act("Planner agent working (solver up to 20 s per try)", async () => {
     const r = await api("/api/agents/planner", { method: "POST", body: { time_limit_s: 20 } });
-    toast(`Planner: ${r.action || r.status}${r.repairs?.length ? ` · ${r.repairs.length} rule repair(s) proposed` : ""}`, r.status === "succeeded");
+    if (r.action === "nothing_to_plan") return toast("Nothing to plan yet: report a case and place its pin first.");
+    if (r.status === "blocked" && r.error) return toast(`Planner did not run: ${r.error}`);
+    toast(`Planner: ${String(r.action || r.status).replaceAll("_", " ")}${r.repairs?.length ? ` · ${r.repairs.length} rule repair(s) proposed` : ""}`, r.status === "succeeded");
   });
 }
 
 // ---------- refresh loop --------------------------------------------------------------------------
 async function refresh() {
+  if (S.refreshing) { S.again = true; return S.refreshing; } // a slow server gets one round of questions, not a pile
+  S.refreshing = refreshOnce();
+  await S.refreshing;
+  S.refreshing = null;
+  if (S.again) { S.again = false; await refresh(); }
+}
+
+async function refreshOnce() {
   try {
     const [dash, rings, cases, teams, plans, runs, ledger, msgs, crv, warn, tps, scen] = await Promise.all([
       api("/api/metrics/dashboard"), api("/api/rings"), api("/api/cases?limit=200"), api("/api/teams"),
@@ -663,8 +684,13 @@ async function refresh() {
     // refresh the Runs table only while it is open and no run is expanded (an open trace stays put)
     if (!$("tab-runs").classList.contains("hidden") && !$("tab-runs").querySelector(".trace-row")) runHistory().catch(() => {});
     inbox(msgs.items);
+    S.freshAt = new Date().toISOString();
+    $("net").classList.add("hidden");
   } catch (e) {
-    if (e.message !== "login needed") toast("Refresh failed: " + e.message);
+    // one bar that stays until the next good refresh, not a new pop-up every 6 seconds: old numbers must not look live
+    if (e.message === "login needed") return;
+    $("net").innerHTML = `<b class="signal">Not updating.</b> Showing ${S.freshAt ? "the data from " + esc(hhmm(S.freshAt)) : "no data yet"}. RingFence keeps trying. <span class="muted">${esc(e.message)}</span>`;
+    $("net").classList.remove("hidden");
   }
 }
 
@@ -902,6 +928,7 @@ async function boot() {
     const [d, health, ag, people] = await Promise.all([api("/api/district"), fetch("/health").then((r) => r.json()), api("/api/agents/status"), api("/api/people")]);
     S.district = d;
     S.people = people.items;
+    refreshShape();
     $("tb-district").textContent = `${d.name} ▾`;
     $("tb-district").onclick = modalDistricts;
     {
@@ -945,12 +972,20 @@ async function boot() {
       const r = await api("/api/agents/next-day", { method: "POST", body: { time_limit_s: 20 } });
       toast(r.summary || r.error || r.status, r.status === "succeeded");
     });
-    $("btn-kill").onclick = () => act("Kill switch", () => api("/api/ops/kill-switch", { method: "POST", body: { on: !$("btn-kill").classList.contains("on") } }));
-    $("btn-logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/"; };
+    $("btn-kill").onclick = () => act("Kill switch", async () => {
+      const r = await api("/api/ops/kill-switch", { method: "POST", body: { on: !$("btn-kill").classList.contains("on") } });
+      if (r.on) toast("Kill switch ON: agents are paused. New reports are saved and read when you switch it off.");
+      else toast(r.held ? `Kill switch off. Reading ${r.held} report${r.held === 1 ? "" : "s"} that arrived meanwhile.` : "Kill switch off", true);
+    });
+    $("btn-logout").onclick = async () => {
+      const r = await fetch("/api/logout", { method: "POST" }).catch(() => null);
+      if (!r?.ok) return toast("Not logged out: RingFence cannot be reached. Try again.");
+      location.href = "/";
+    };
     await loadMap().catch((e) => state($("map-state"), "Map failed to load: " + e.message, true));
     await refresh();
     clearInterval(S.timer);
-    S.timer = setInterval(() => { if (!S.busy && document.visibilityState === "visible") refresh(); }, 6000);
+    S.timer = setInterval(() => { if (!S.busy && !S.refreshing && document.visibilityState === "visible") refresh(); }, 6000);
   } catch (e) {
     if (e.message !== "login needed") state($("decision"), "Console failed to start: " + e.message, true);
   }
@@ -1311,6 +1346,7 @@ boot();
 
 // Response shape chip (ring / cluster / grid, from the three lights). Details: /ops.html
 async function refreshShape() {
+  if (!S.district || document.getElementById("login")?.offsetParent) return; // nobody is signed in
   try {
     const r = await fetch("/api/strategy", { credentials: "same-origin" });
     if (!r.ok) return;
@@ -1321,5 +1357,4 @@ async function refreshShape() {
     chip.title = `${a.reason} Supply: ${a.supply?.homes_without_kits ?? 0} reachable homes have no kit. Open the operations room for details.`;
   } catch { /* chip is optional */ }
 }
-refreshShape();
-setInterval(refreshShape, 15000);
+setInterval(refreshShape, 15000); // the first call is in boot(), after sign-in
