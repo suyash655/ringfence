@@ -34,6 +34,8 @@ const T = {
     youAre: (d) => `You are ${d} m from this door`, atDoor: "You are at this door", northUp: "North up", compassUp: "Compass",
     compassBtn: "Use compass", wakeBtn: "Keep screen on", wakeOn: "Screen stays on", wakeNo: "This phone cannot keep the screen on from a web page. Set a longer screen timeout in the phone's settings.",
     offlineSent: (n) => `${n} saved offline, then sent`, nothingWaiting: "Synced · nothing waiting to send",
+    tooMany: "Many reports in a short time. Yours are saved and will go by themselves in a few minutes.",
+    parked: (n, team) => `${n} unsent report${n === 1 ? "" : "s"} of ${team} stay on this phone. Sign in with ${team}'s code to send them.`,
     drillRules: "DRILL · synthetic cases, no real patients · record each visit from the street: do not knock or enter",
     savedPhone: "Saved on phone. It will send when there is signal.", sent: (n) => `${n} building${n === 1 ? "" : "s"} updated`, notListed: (l) => `Not in your list: ${l}`,
     signin: "Sign in", codeHelp: "Type the 8-character team code from your district officer.", codeBad: "That code is not valid. Ask your officer for a new one.",
@@ -73,6 +75,8 @@ const T = {
     youAre: (d) => `Está a ${d} m desta porta`, atDoor: "Está nesta porta", northUp: "Norte em cima", compassUp: "Bússola",
     compassBtn: "Usar bússola", wakeBtn: "Manter ecrã ligado", wakeOn: "Ecrã fica ligado", wakeNo: "Este telefone não consegue manter o ecrã ligado a partir de uma página web. Aumente o tempo de ecrã nas definições.",
     offlineSent: (n) => `${n} guardada${n === 1 ? "" : "s"} sem rede, depois enviada${n === 1 ? "" : "s"}`, nothingWaiting: "Sincronizado · nada por enviar",
+    tooMany: "Muitos relatos em pouco tempo. Os seus estão guardados e seguem sozinhos dentro de minutos.",
+    parked: (n, team) => `${n} relato${n === 1 ? "" : "s"} por enviar de ${team} fica${n === 1 ? "" : "m"} neste telefone. Entre com o código de ${team} para enviar.`,
     drillRules: "SIMULACRO · casos sintéticos, sem doentes reais · registe cada visita da rua: não bata à porta nem entre",
     savedPhone: "Guardado no telefone. Será enviado quando houver rede.", sent: (n) => `${n} edifício${n === 1 ? "" : "s"} atualizado${n === 1 ? "" : "s"}`, notListed: (l) => `Fora da sua lista: ${l}`,
     signin: "Entrar", codeHelp: "Escreva o código da equipa (8 letras) dado pelo oficial distrital.", codeBad: "Esse código não é válido. Peça um novo ao oficial.",
@@ -229,15 +233,21 @@ const S = {
   today: LS.get("today", null), msgs: LS.get("msgs", []),
   queue: LS.get("queue", []),          // taps not yet in a batch: [{building, status, at}]
   inflight: LS.get("inflight", null),  // the batch being sent: {key, visits, help, note, stock_left}
+  extras: LS.get("extras", []),        // HELP and bag counts waiting: [{help, note} | {stock_left}]
   cases: LS.get("cases", []),          // new-case reports waiting: [{key, ...}]
+  caseDraft: LS.get("caseDraft", ""),
+  waitUntil: 0,                        // the server asked for a pause (too many reports in a short time)
+  parked: LS.get("parked", {}),        // unsent reports of another team that used this phone: {team_id: {...}}
   lastSent: LS.get("lastSent", null), online: navigator.onLine, sending: false,
   gpsErr: null, gpsWatch: null, heading: null, navTarget: null, lastNav: 0,  // live GPS + compass for "you are N m from this door"
   wakeWanted: LS.get("wake", false), wakeLock: null,
   // Remembered on the phone so a first visit shows the sign-in form without asking the server (no 401 noise).
   signedIn: LS.get("signedIn", LS.get("today", null) !== null),
 };
-const save = () => { LS.set("queue", S.queue); LS.set("inflight", S.inflight); LS.set("cases", S.cases); };
-const pendingVisits = () => S.queue.length + (S.inflight?.visits.length || 0) + (S.inflight && !S.inflight.visits.length ? 1 : 0) + S.cases.length;
+const save = () => { LS.set("queue", S.queue); LS.set("inflight", S.inflight); LS.set("extras", S.extras); LS.set("cases", S.cases); };
+// doors (a changed answer is still one door) + HELP / bag counts + new cases
+const pendingVisits = () => new Set([...(S.inflight?.visits || []), ...S.queue].map((v) => v.building)).size
+  + (S.inflight && !S.inflight.visits.length ? 1 : 0) + S.extras.length + S.cases.length;
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? { credentials: "same-origin" } :
@@ -288,40 +298,57 @@ const allTargets = () => (S.today ? [...S.today.today, ...S.today.revisit] : [])
 
 // ---------- sending -------------------------------------------------------------------------------------
 async function flush() {
-  if (S.sending || !S.signedIn) return;
+  if (S.sending || !S.signedIn || Date.now() < S.waitUntil) return;
   if (!S.inflight && S.queue.length) { S.inflight = { key: newKey("r"), visits: S.queue.splice(0, 60) }; save(); }
+  if (!S.inflight && S.extras.length) { S.inflight = { key: newKey("r"), visits: [], ...S.extras.shift() }; save(); }
   if (!S.inflight && !S.cases.length) return renderSync();
   S.sending = true; renderSync();
+  let held = null; // a refused door report must not hold back a report of a sick person
   try {
     if (S.inflight) {
       const b = S.inflight;
-      let r;
+      let r = null;
       try { r = await api("/api/field/report", b); } catch (e) {
-        if (e.status === 429) { b.key = newKey("r"); save(); throw e; } // blocked = nothing applied; retry later with a new key
-        if (e.status >= 400 && e.status < 500 && e.status !== 401) { toast(e.message, false); S.inflight = null; save(); }
-        throw e;
+        if (e.status === 429) { b.key = newKey("r"); save(); throw e; } // blocked = nothing applied; new key, and a pause below
+        // refused for a reason the officer can fix (e.g. no team leader): say so, keep the visits, try again
+        if (e.status === 409) { toast(e.message, false); held = e; }
+        else {
+          if (e.status >= 400 && e.status < 500 && e.status !== 401) { toast(e.message, false); S.inflight = null; save(); }
+          throw e;
+        }
       }
-      S.inflight = null; save();
-      const off = new Set(b.visits.filter((v) => v.offline).map((v) => v.building)).size;
+      if (r) { S.inflight = null; save();
+      const refused = new Set((r.rejected || []).map((x) => x.building));
+      const off = new Set(b.visits.filter((v) => v.offline && !refused.has(v.building)).map((v) => v.building)).size;
       if (off) LS.set("offlineSynced", LS.get("offlineSynced", 0) + off);
       if (!r.duplicate) {
         const n = (r.applied || []).length;
         if (b.visits.length) toast(L.sent(n) + ((r.rejected || []).length ? " · " + L.notListed(r.rejected.map((x) => x.building).join(" ")) : ""), !(r.rejected || []).length);
         else if (b.help) toast(L.helpSent);
-      }
+      } }
     }
     while (S.cases.length) {
       const c = S.cases[0];
-      const r = await api("/api/field/case", c);
+      let r;
+      try { r = await api("/api/field/case", c); } catch (e) {
+        if (e.status !== 400 && e.status !== 422) throw e;
+        // refused as written: hand the words back to the leader, and let the reports behind it through
+        S.cases.shift(); save();
+        S.caseDraft = c.description; LS.set("caseDraft", c.description);
+        toast(e.message, false);
+        continue;
+      }
       S.cases.shift(); save();
       if (r.label) toast(L.caseSent(r.label, r.status));
     }
+    if (held) throw held;
     S.lastSent = new Date().toISOString(); LS.set("lastSent", S.lastSent);
     S.online = true;
-    if (S.queue.length) { S.sending = false; return flush(); }
+    if (S.queue.length || S.extras.length) { S.sending = false; return flush(); }
     await loadToday();
   } catch (e) {
     if (!e.status) S.online = false; // network error: keep everything, try again later
+    if (e.status === 429) { S.waitUntil = Date.now() + 60000; toast(tx("tooMany"), false); }
   } finally { S.sending = false; renderSync(); }
 }
 
@@ -332,6 +359,9 @@ async function loadToday() {
     if (!LS.get("lang", null) && T[d.team.language]) L = T[d.team.language];
     LS.set("today", d); LS.set("msgs", m.items);
   } catch (e) { if (!e.status) S.online = false; }
+  // The refresh runs by itself every minute: never pull a form away from someone who is typing in it.
+  const at = document.activeElement;
+  if (S.signedIn && $("f-main").contains(at) && /^(TEXTAREA|INPUT|SELECT)$/.test(at.tagName)) return renderSync();
   render();
 }
 
@@ -393,10 +423,34 @@ function renderLogin() {
   $("lg").onsubmit = (e) => { e.preventDefault(); signIn($("lg-code").value); };
 }
 
+// A phone can be handed to another team with reports still waiting. They belong to the team that made
+// them: keep them aside on the phone, and send them when that team signs in here again.
+function switchTeam({ team_id: id }) {
+  const old = S.today?.team;
+  if (!id) return;
+  if (old && old.id !== id) {
+    const n = pendingVisits();
+    if (n) {
+      S.parked[old.id] = { queue: [...(S.inflight?.visits || []), ...S.queue], cases: S.cases,
+        extras: [...S.extras, ...(S.inflight && !S.inflight.visits.length ? [{ help: S.inflight.help, note: S.inflight.note, stock_left: S.inflight.stock_left }] : [])] };
+      toast(tx("parked", n, old.name), false);
+    }
+    Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], today: null, msgs: [] });
+    LS.del("today");
+  }
+  const back = S.parked[id];
+  if (back) {
+    S.queue = [...back.queue, ...S.queue]; S.extras = [...back.extras, ...S.extras]; S.cases = [...back.cases, ...S.cases];
+    delete S.parked[id];
+  }
+  LS.set("parked", S.parked); save();
+}
+
 async function signIn(code) {
   try {
-    await api("/api/field/login", { code });
+    const who = await api("/api/field/login", { code });
     S.signedIn = true;
+    switchTeam(who);
     await loadToday();
     flush();
   } catch (e) {
@@ -496,7 +550,7 @@ function record(building, status) {
   S.queue.push(v);
   LS.set("lastBuilding", building);
   save();
-  if (!navigator.onLine) toast(L.savedPhone);
+  if (!navigator.onLine || !S.online) toast(L.savedPhone);
   go("today");
   flush();
 }
@@ -634,7 +688,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function renderCase() {
   $("f-title").textContent = L.newcase;
   const mode = S.caseMode;
-  const opts = allTargets().map((t) => `<option value="${t.building}">${esc(L.building(t.building))} · ${esc(t.ring)}</option>`).join("");
+  const opts = allTargets().map((t) => `<option value="${t.building}"${t.building === S.caseBuilding ? " selected" : ""}>${esc(L.building(t.building))} · ${esc(t.ring)}</option>`).join("");
   const gpsLine = S.gps ? (S.gps.acc <= 50 ? L.gpsGot(S.gps.acc) : L.gpsBad(S.gps.acc)) : "";
   $("f-main").innerHTML = `<div class="screen"><p class="note synth-note">${esc(L.synth)}</p><div class="lbl">${esc(L.caseWhat)}</div>
     <textarea id="c-desc" maxlength="500" placeholder="${esc(L.casePh)}">${esc(S.caseDraft || "")}</textarea>
@@ -642,9 +696,12 @@ function renderCase() {
     <div class="seg"><button data-m="list" class="${mode === "list" ? "on" : ""}">${I.home}${esc(L.onList)}</button><button data-m="gps" class="${mode === "gps" ? "on" : ""}">${I.pin}${esc(L.myGps)}</button></div>
     <div style="margin-top:10px">${mode === "list" ? `<select id="c-b" aria-label="${esc(L.onList)}">${opts}</select>` :
       `<button class="btn-x" id="c-gps" type="button">${I.pin}${esc(L.gpsGet)}</button><p class="note" id="c-gps-s">${esc(gpsLine)}</p>`}</div>
-    <div class="lbl">${esc(L.placeWords)}</div><input type="text" id="c-place" maxlength="200" placeholder="${esc(L.place)}">
+    <div class="lbl">${esc(L.placeWords)}</div><input type="text" id="c-place" maxlength="200" placeholder="${esc(L.place)}" value="${esc(S.casePlace || "")}">
     <button class="btn-x primary" id="c-send">${I.send}${esc(L.sendCase)}</button></div>`;
-  $("c-desc").oninput = (e) => (S.caseDraft = e.target.value);
+  // Every redraw (GPS found, list/GPS switch, the refresh each minute) keeps the place and the building.
+  $("c-place").oninput = (e) => { S.casePlace = e.target.value; };
+  if ($("c-b")) $("c-b").onchange = (e) => { S.caseBuilding = +e.target.value; };
+  $("c-desc").oninput = (e) => { S.caseDraft = e.target.value; LS.set("caseDraft", S.caseDraft); };
   $("f-main").querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { S.caseMode = b.dataset.m; renderCase(); }));
   if ($("c-gps")) $("c-gps").onclick = () => locate((ok) => { if (!ok) toast(L.gpsNo, false); renderCase(); });
   $("c-send").onclick = () => {
@@ -653,8 +710,8 @@ function renderCase() {
     const c = { key: newKey("c"), description: desc, place: $("c-place").value.trim() || null };
     if (mode === "list" && $("c-b")?.value) c.building = +$("c-b").value;
     if (mode === "gps" && S.gps) Object.assign(c, { lat: S.gps.lat, lon: S.gps.lon, accuracy_m: S.gps.acc });
-    S.cases.push(c); save(); S.caseDraft = "";
-    if (!navigator.onLine) toast(L.caseQueued);
+    S.cases.push(c); save(); S.caseDraft = S.casePlace = ""; S.caseBuilding = null; LS.del("caseDraft");
+    if (!navigator.onLine || !S.online) toast(L.caseQueued);
     go("today");
     flush();
   };
@@ -664,7 +721,7 @@ function renderHelp() {
   $("f-title").textContent = L.help;
   const bag = LS.get("bag", 0);
   $("f-main").innerHTML = `<div class="screen"><p class="note synth-note">${esc(L.synth)}</p>
-    <textarea id="h-note" maxlength="300" placeholder="${esc(L.helpPh)}"></textarea>
+    <textarea id="h-note" maxlength="300" placeholder="${esc(L.helpPh)}">${esc(S.helpNote || "")}</textarea>
     <button class="btn-x primary" id="h-send">${I.help}${esc(L.askHelp)}</button>
     <div class="lbl">${esc(L.officerSays)}</div>
     ${S.msgs.filter((m) => m.direction === "out").slice(0, 3).map((m) => `<div class="msgbox"><div class="from">${esc(m.party)} · ${esc(new Date(m.created_at).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }))}</div><p>${esc(m.body)}</p></div>`).join("") || `<p class="note">${esc(L.noMsg)}</p>`}
@@ -678,22 +735,28 @@ function renderHelp() {
   const setBag = (n) => { n = Math.max(0, Math.min(999, n)); LS.set("bag", n); $("b-n").textContent = n; };
   $("b-minus").onclick = () => setBag(LS.get("bag", 0) - 1);
   $("b-plus").onclick = () => setBag(LS.get("bag", 0) + 1);
-  $("h-send").onclick = () => queueExtra({ help: true, note: $("h-note").value.trim() || null });
+  $("h-note").oninput = (e) => { S.helpNote = e.target.value; };
+  $("h-send").onclick = () => { queueExtra({ help: true, note: $("h-note").value.trim() || null }); $("h-note").value = S.helpNote = ""; };
   $("b-send").onclick = () => queueExtra({ stock_left: LS.get("bag", 0) });
   $("h-out").onclick = async () => {
     const n = pendingVisits();
     if (n && !confirm(L.signoutWarn(n))) return;
     await fetch("/api/field/logout", { method: "POST" }).catch(() => {});
-    ["queue", "inflight", "cases", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced"].forEach(LS.del);
-    Object.assign(S, { queue: [], inflight: null, cases: [], today: null, msgs: [], lastSent: null, signedIn: false });
+    ["queue", "inflight", "extras", "cases", "caseDraft", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced"].forEach(LS.del);
+    Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], caseDraft: "", casePlace: "", caseBuilding: null, helpNote: "", today: null, msgs: [], lastSent: null, signedIn: false });
     render();
   };
 }
 
-// HELP and the bag count travel as their own small batch (after any visits waiting in the queue)
+// HELP and the bag count travel as their own small batch, after any visits waiting. Saved on the phone
+// at the tap, like a visit, so a call for help survives no signal and a closed app.
 function queueExtra(extra) {
-  const go2 = () => { S.inflight = { key: newKey("r"), visits: [], ...extra }; save(); toast(navigator.onLine ? L.sync.sending : L.savedPhone); flush(); };
-  if (S.inflight || S.queue.length) { flush().then(() => (S.inflight ? setTimeout(() => queueExtra(extra), 3000) : go2())); } else go2();
+  if (extra.stock_left !== undefined) S.extras = S.extras.filter((x) => x.stock_left === undefined); // newest count wins
+  if (!S.extras.some((x) => x.help && extra.help && x.note === extra.note)) S.extras.push(extra);
+  save();
+  toast(navigator.onLine && S.online ? L.sync.sending : L.savedPhone);
+  renderSync();
+  flush();
 }
 
 // ---------- boot -------------------------------------------------------------------------------------
