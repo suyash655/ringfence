@@ -12,7 +12,7 @@ demo start, backing up first). Details in `README.md` and `docs/DEMO.md`.
 
 ## Automated tests
 
-**1. Unit and API tests (277, about 3-6 minutes):**
+**1. Unit and API tests (317, about 4-9 minutes):**
 
 ```powershell
 uv run pytest
@@ -22,7 +22,7 @@ Covers intake, rings, the solver and checker, approvals and fingerprints, dispat
 field app API, A2A, Telegram parsing, guardrails and red-team cases, warnings, reports, and deploy guards.
 Note: the run rewrites `docs/results/redteam.json`; `git checkout -- docs/results/redteam.json` undoes it.
 
-**2. End-to-end check in a real browser (18 steps, about 2 minutes):**
+**2. End-to-end check in a real browser (20 steps, about 2 minutes):**
 
 ```powershell
 pip install playwright        # once, in any throwaway venv (not a project dependency)
@@ -32,11 +32,12 @@ python scripts/e2e_check.py --project-python <python of the RingFence env>
 It uses the installed Microsoft Edge and starts its own server on a throwaway database, so your
 demo database is never touched. It walks: landing → console log-in → vague clinic report (asks for a
 pin) → pin → ring → solver plan → approve with the code → dispatch → team reply → injection attempt →
-phone sign-in code → daily report → health page → phone app (first visit, sign in, reload). It then
+phone sign-in code → daily report → health page → phone app (first visit, sign in, reload, reopen
+with no signal, visits saved in two tabs). It then
 opens every page at 375, 768 and 1280 px wide and fails on sideways scrolling, and it fails on **any**
 browser console error or warning, uncaught page error, or failed request (HTTP 4xx/5xx).
 
-Last run 2026-12-05: 18/18 passed, 0 console errors or warnings.
+Last run 2026-12-27: 20/20 passed, 0 console errors or warnings.
 
 These are two commands, not one: the browser check needs Playwright, which is kept out of the
 project's dependencies so the app itself stays small.
