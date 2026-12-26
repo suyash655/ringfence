@@ -19,7 +19,7 @@ import json
 import re
 import sqlite3
 
-from ringfence import geo, services
+from ringfence import geo, services, visits
 from ringfence.agents.runtime import AgentStop, Limits, Run, prompt, ungrounded_numbers, wrap_untrusted
 from ringfence.db import rows
 
@@ -161,11 +161,7 @@ def run_coordinator(conn: sqlite3.Connection, district_id: str, request: str, *,
 
 # ---- MOCK-LLM policy (used when no Gemini key is set; labelled MOCK in every run) ------------------
 
-_SYMPTOM = re.compile(
-    r"diarr|diarreia|watery|aguad|rice.?water|água de arroz|vomit|v[oó]mit|vomi|desidrat|dehydrat"
-    r"|d[ée]shydrat|deshidrat|kuhara|kuharisha|anaharisha|tapika",
-    re.I,
-)
+_SYMPTOM = visits.SYMPTOM_RE
 _PLAN = re.compile(r"\bplan\w*|\bplane\w*|\bplano\b", re.I)
 _NEW_PLAN = re.compile(r"\b(make|create|new|re-?plan|fa[cç]a|fazer|novo|crie)\b", re.I)
 _PIN = re.compile(r"\bpins?\b|\blocat\w*|\bmap\b|\bwhere\b|\bmapa\b", re.I)

@@ -1,0 +1,147 @@
+"""What a team leader texts must never be lost: a sick person becomes a case, doors become visits, and
+"applied" is said only when something was applied. (Found by using the app as a customer, 2026-12-26:
+"child 5 years watery diarrhoea near school" opened no case and was answered "0 buildings updated".)"""
+
+import pytest
+from tests.test_field import _dispatched, _phone
+
+from ringfence import visits
+from ringfence.db import one, rows
+
+
+def _leader(client) -> str:
+    return next(p["id"] for p in client.get("/api/people").json()["items"] if p["role"] == "chw")
+
+
+def _send(client, text: str) -> dict:
+    r = client.post("/api/inbound/judge", json={"sender_id": _leader(client), "text": text})
+    assert r.status_code == 202, r.text
+    return r.json()
+
+
+def _cases(client) -> int:
+    return len(client.get("/api/cases?limit=200").json()["items"])
+
+
+def _last_reply(client) -> str:
+    return next(
+        m["body"] for m in client.get("/api/messages?limit=5").json()["items"] if m["direction"] == "out"
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "child 5 years watery diarrhoea near school",
+        "Criança de 5 anos com diarreia aquosa perto da escola",
+        "sick child with watery diarrhoea near the market",  # SICK is also a door keyword
+    ],
+)
+def test_leader_text_about_a_sick_person_opens_a_case(client, text):
+    before = _cases(client)
+    r = _send(client, text)
+    assert r["kind"] == "case_report" and r["status"] == "case_created", r
+    assert _cases(client) == before + 1
+
+
+def test_leader_text_with_doors_and_a_sick_person_does_both(client):
+    before = _cases(client)
+    r = _send(client, "STOCK 4, child 5 years watery diarrhoea, near school")
+    assert r["kind"] == "visit_report" and r["status"] == "applied"
+    assert r["case"]["status"] == "case_created"
+    assert _cases(client) == before + 1
+
+
+@pytest.mark.parametrize("text", ["aaaaaaaaaa", "ok thanks", "DONE", "done 999999999"])
+def test_text_that_changes_nothing_is_not_called_applied(client, text):
+    before = _cases(client)
+    r = _send(client, text)
+    assert r["status"] == "nothing_applied" and _cases(client) == before
+    assert "DONE 14 15" in _last_reply(client)  # the reply shows how to write it
+
+
+def test_help_and_stock_alone_still_count(client):
+    assert _send(client, "HELP")["status"] == "applied"
+    assert _send(client, "STOCK 12")["status"] == "applied"
+
+
+def test_case_words_keeps_the_place_and_drops_the_doors():
+    assert visits.case_words("DONE 184 185, child 5 watery diarrhoea, near school, LOCKED 186") == (
+        "child 5 watery diarrhoea, near school"
+    )
+    assert visits.case_words("DONE 14, SICK 17") == ""
+
+
+# ---- found by the independent tester on 2026-12-26 --------------------------------------------------
+
+
+def _clinic(client) -> str:
+    return next(p["id"] for p in client.get("/api/people").json()["items"] if p["role"] == "clinic")
+
+
+def test_reports_sent_while_the_kill_switch_is_on_are_read_afterwards(client, conn):
+    before = _cases(client)
+    assert client.post("/api/ops/kill-switch", json={"on": True}).json() == {"on": True, "held": 0}
+    sent = []
+    for sender, text in [
+        (_clinic(client), "Boy 7 with watery diarrhoea and vomiting since last night, near the market"),
+        (_leader(client), "STOCK 5, child 3 years watery diarrhoea, near school"),
+    ]:
+        sent.append(client.post("/api/inbound/judge", json={"sender_id": sender, "text": text}).json())
+    assert sent[0]["status"] == "held" and sent[1]["case"]["status"] == "held"
+    assert _cases(client) == before  # paused means paused
+    assert "saved" in _last_reply(client)  # the sender is told
+    assert client.post("/api/ops/kill-switch", json={"on": False}).json() == {"on": False, "held": 2}
+    assert _cases(client) == before + 2
+    assert client.post("/api/ops/kill-switch", json={"on": False}).json()["held"] == 0
+    assert _cases(client) == before + 2  # and only once
+
+
+def test_refused_retries_do_not_extend_the_rate_limit(client, conn, monkeypatch):
+    monkeypatch.setenv("RINGFENCE_RATE_CHW", "3")
+    assert [_send(client, "STOCK 1")["status"] for _ in range(5)] == ["applied"] * 3 + ["blocked"] * 2
+    # ten minutes later the three accepted ones are old; the refused ones are recent and must not count
+    conn.execute("UPDATE events SET received_at='2020-01-01T00:00:00Z' WHERE status='processed'")
+    assert _send(client, "STOCK 1")["status"] == "applied"
+
+
+def test_visits_recorded_offline_survive_a_new_plan(client, conn):
+    plan, a = _dispatched(client, conn)
+    phone, _ = _phone(client, a["team_id"])
+    door, taken = a["targets"][0], a["targets"][1]
+    # the officer sends a new plan that no longer lists this team's doors
+    conn.execute("UPDATE plans SET status='superseded' WHERE id=?", (plan["id"],))
+    conn.execute(
+        "INSERT INTO plans(id, district_id, day_index, status, digest, plan_json, solver_status, checks_json)"
+        " SELECT 'plan_newer', district_id, 1, 'dispatched', digest, json_set(plan_json, '$.assignments', json('[]')),"
+        " solver_status, checks_json FROM plans WHERE id=?",
+        (plan["id"],),
+    )
+    conn.execute("UPDATE targets SET status='done' WHERE id=?", (taken,))
+    r = phone.post(
+        "/api/field/report",
+        json={"key": "late-0001-abcd", "visits": [{"building": door, "status": "done"}, {"building": taken, "status": "locked"}]},
+    ).json()  # fmt: skip
+    assert [x["building"] for x in r["applied"]] == [door]
+    assert r["rejected"] == [{"building": taken, "reason": "already done under a newer plan"}]
+    assert one(conn, "SELECT status FROM targets WHERE id=?", (taken,))["status"] == "done"
+    # a door this team was never sent is still refused
+    listed = {t for x in plan["plan"]["assignments"] if x["team_id"] == a["team_id"] for t in x["targets"]}
+    other = next(t["id"] for t in rows(conn, "SELECT id FROM targets") if t["id"] not in listed)
+    r = phone.post("/api/field/report", json={"key": "late-0002-abcd", "visits": [{"building": other, "status": "done"}]}).json()  # fmt: skip
+    assert not r["applied"]
+
+
+def test_case_from_a_team_without_a_leader_reaches_the_officer(client, conn):
+    phone, _ = _phone(client, "team_a")
+    conn.execute("UPDATE teams SET leader_id=NULL WHERE id='team_a'")
+    r = phone.post(
+        "/api/field/case", json={"key": "case-0009-abcd", "description": "child with watery diarrhoea"}
+    )
+    assert r.status_code == 201, r.text
+    assert any("NEW CASE" in m["body"] for m in client.get("/api/messages?limit=20").json()["items"])
+
+
+@pytest.mark.parametrize("path", ["cases", "messages", "runs", "ledger"])
+def test_absurd_page_offset_is_refused_not_a_crash(client, path):
+    assert client.get(f"/api/{path}?offset=99999999999999999999999").status_code == 422

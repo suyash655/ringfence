@@ -35,6 +35,14 @@ KEYWORDS = {
 }  # fmt: skip
 MAX_NUMBERS = 60
 
+# Words that mean "a person has cholera-like illness" (English, Portuguese, French, Spanish, Swahili).
+# A team leader's text with one of these is a case report, not (only) a door list.
+SYMPTOM_RE = re.compile(
+    r"diarr|diarreia|watery|aguad|rice.?water|água de arroz|vomit|v[oó]mit|vomi|desidrat|dehydrat"
+    r"|d[ée]shydrat|deshidrat|kuhara|kuharisha|anaharisha|tapika",
+    re.I,
+)
+
 
 def parse(text: str) -> dict:
     out: dict[str, list[int]] = {}
@@ -58,6 +66,24 @@ def parse(text: str) -> dict:
     return {"actions": out, "stock_left": stock, "help": help_, "unrecognised": unknown[:10]}
 
 
+def has_doors(text: str) -> bool:
+    """True if the reply says something about doors, kits or HELP ("DONE 14", "STOCK 3", "HELP")."""
+    p = parse(text)
+    return bool(p["help"] or p["stock_left"] is not None or any(p["actions"].values()))
+
+
+def case_words(text: str) -> str:
+    """The part of a team reply that describes a sick person: clauses with a symptom word and no door
+    keyword, joined ("DONE 184, child 5 years watery diarrhoea" -> "child 5 years watery diarrhoea").
+    Clauses that follow it without a keyword or a symptom are kept: they usually say where."""
+    out: list[str] = []
+    for clause in re.split(r"[,;\n]+", text):
+        door = any(w in KEYWORDS for w in re.findall(r"[^\W\d_]+", clause.lower()))
+        if SYMPTOM_RE.search(clause) or (out and not door):
+            out.append(clause.strip())
+    return ", ".join(out)
+
+
 def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
     """Apply a team's reply. Only buildings assigned to this team's ring(s) can be changed."""
     parsed = parse(text)
@@ -72,6 +98,20 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
         for a in json.loads(plan["plan_json"])["assignments"]:
             if a["team_id"] == team_id:
                 allowed.update(a["targets"])
+    # Doors from an EARLIER plan this team was sent: a phone without signal can report them after the
+    # officer has sent a new plan. The visit happened, so it counts, unless the door is already done.
+    earlier: set[int] = set()
+    for old in rows(
+        conn,
+        "SELECT plan_json FROM plans WHERE district_id=? AND status='superseded'"
+        " AND id IN (SELECT plan_id FROM ledger WHERE kind='dispatch')",
+        (team["district_id"],),
+    ):
+        for a in json.loads(old["plan_json"])["assignments"]:
+            if a["team_id"] == team_id:
+                earlier.update(a["targets"])
+    earlier -= allowed
+    allowed |= earlier
     applied, rejected, sick_targets = [], [], []
     kit_delta = 0
     # one query for every building number in the reply (at most MAX_NUMBERS per keyword)
@@ -86,6 +126,9 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
             t = found.get(n)
             if t is None or n not in allowed:
                 rejected.append({"building": n, "reason": "not in this team's dispatched list"})
+                continue
+            if n in earlier and t["status"] == "done" and action != "done":
+                rejected.append({"building": n, "reason": "already done under a newer plan"})
                 continue
             if t["status"] != "done" and action == "done":
                 kit_delta += t["households"]  # kits go out once per building, not per report

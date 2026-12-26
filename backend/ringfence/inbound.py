@@ -1,7 +1,8 @@
 """Inbound messages from any channel -> one event envelope -> routed by sender role.
 
   officer + "APPROVE <code>"  -> approval reply (validated against the plan fingerprint)
-  team leader (chw)           -> visit report (deterministic keyword parser)
+  team leader (chw)           -> visit report (deterministic keyword parser); a text about a sick
+                                 person is a case report; a text with both is handled as both
   clinic / unknown            -> case report (Intake agent, Layer 5)
 Every message first passes guardrails.guard_input (size, hidden chars, rate limit, PII, injection flags).
 Message text is DATA. It is stored, parsed and shown, never executed as an instruction.
@@ -15,7 +16,7 @@ import re
 import sqlite3
 
 from ringfence import approvals, channels, guardrails, i18n, services, treatment, visits
-from ringfence.db import dumps, new_id, now, one, rows
+from ringfence.db import dumps, get_setting, new_id, now, one, rows
 from ringfence.seed import phone_hash
 
 APPROVE_RE = re.compile(r"^\s*(approve|aprovar|aprovo)\s+([a-z2-7]{6})\s*$", re.I)
@@ -123,7 +124,8 @@ def _classify(role: str, text: str) -> str:
     if role == "officer":
         return "approval_reply" if APPROVE_RE.match(text) else "command"
     if role == "chw":
-        return "visit_report"
+        about_person = visits.SYMPTOM_RE.search(text) and not visits.has_doors(text)
+        return "case_report" if about_person else "visit_report"
     return "case_report"
 
 
@@ -176,10 +178,23 @@ def receive(conn: sqlite3.Connection, district_id: str, *, channel: str, sender_
         return {"event_id": eid, "kind": kind, "status": "blocked", "reason": verdict.get("reason")}
 
     result: dict = {"event_id": eid, "kind": kind, "role": role}
+    if kind == "case_report" and _paused(conn):
+        return {**result, **_hold(conn, district_id, eid, person)}
     if kind == "approval_reply":
         result.update(_handle_approval(conn, district_id, person, text, channel, eid))
     elif kind == "visit_report":
         result.update(_handle_visit(conn, district_id, person, text, eid))
+        sick_person = visits.case_words(text)
+        if sick_person and _paused(conn):
+            result["case"] = _hold(conn, district_id, eid, person)
+            if result["status"] == "nothing_applied":
+                result["status"] = "held"
+            return result
+        if sick_person and "case_report" in _handlers:
+            c = _handlers["case_report"](conn, district_id, eid, sick_person, person)  # type: ignore[operator]
+            result["case"] = c
+            if result["status"] == "nothing_applied":
+                result["status"] = c["status"]
     elif kind == "case_report" and "case_report" in _handlers:
         result.update(_handlers["case_report"](conn, district_id, eid, text, person))  # type: ignore[operator]
     elif kind == "command" and "command" in _handlers:
@@ -190,6 +205,62 @@ def receive(conn: sqlite3.Connection, district_id: str, *, channel: str, sender_
         "UPDATE events SET status='processed', processed_at=? WHERE id=? AND status='new'", (now(), eid)
     )
     return result
+
+
+# ---- kill switch: agents are paused, but a report of a sick person is never dropped ----------------
+HELD = "held: kill switch is on"
+
+
+def _paused(conn) -> bool:
+    return get_setting(conn, "kill_switch", "off") == "on"
+
+
+def _hold(conn, district_id, eid, person) -> dict:
+    conn.execute("UPDATE events SET status='new', error=? WHERE id=?", (HELD, eid))
+    sender = person or {"name": "Unknown sender", "role": "unknown"}
+    reply(conn, district_id, sender, i18n.t(i18n.district_lang(conn, district_id), "held"), event_id=eid)
+    return {"status": "held"}
+
+
+def held_count(conn, district_id: str) -> int:
+    return one(
+        conn,
+        "SELECT count(*) AS n FROM events WHERE district_id=? AND status='new' AND error=?",
+        (district_id, HELD),
+    )["n"]
+
+
+def release_held(conn) -> int:
+    """Read the case reports that arrived while the kill switch was on, oldest first. Each one is
+    claimed first, so two releases at once cannot open a case twice. Stops if the switch goes on again."""
+    done = 0
+    for e in rows(conn, "SELECT * FROM events WHERE status='new' AND error=? ORDER BY rowid", (HELD,)):
+        if _paused(conn):
+            break
+        if not conn.execute(
+            "UPDATE events SET status='processed', processed_at=?, error=NULL WHERE id=? AND status='new' AND error=?",
+            (now(), e["id"], HELD),
+        ).rowcount:
+            continue
+        person = one(
+            conn,
+            "SELECT * FROM people WHERE phone_hash=? AND district_id=? AND deleted_at IS NULL",
+            (e["sender_hash"], e["district_id"]),
+        )
+        text = json.loads(e["payload_json"])["text"]
+        if e["kind"] == "visit_report":
+            text = visits.case_words(text)
+        try:
+            res = _handlers["case_report"](conn, e["district_id"], e["id"], text, person)  # type: ignore[operator]
+            if res.get("status") == "blocked":  # switched on again in the middle of this one
+                conn.execute("UPDATE events SET status='new', error=? WHERE id=?", (HELD, e["id"]))
+                break
+            done += 1
+        except Exception as ex:  # noqa: BLE001 (one bad report must not stop the others)
+            conn.execute(
+                "UPDATE events SET status='failed', error=? WHERE id=?", (f"after pause: {ex}"[:300], e["id"])
+            )
+    return done
 
 
 def _handle_approval(conn, district_id, person, text, channel, eid) -> dict:
@@ -252,9 +323,12 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
             parts.append(i18n.t(lang, "sick_no_point"))
     if res["help"]:
         parts.append(i18n.t(lang, "visit_help"))
+    counted = bool(res["applied"] or res["help"] or res["stock_left"] is not None)
+    if not counted:
+        parts.append(i18n.t(lang, "visit_format"))
     reply(conn, district_id, {**person, "role": "chw"}, " · ".join(parts), event_id=eid)
     return {
-        "status": "applied",
+        "status": "applied" if counted else "nothing_applied",
         "team": team["name"],
         **{k: res[k] for k in ("applied", "rejected", "sick_targets", "kits_used", "unrecognised")},
     }

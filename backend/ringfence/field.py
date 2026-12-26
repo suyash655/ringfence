@@ -153,7 +153,7 @@ def field_login(body: FieldLogin, request: Request, response: Response, db=Depen
         raise api_error(429, "too_many_attempts", "too many wrong codes; wait 10 minutes")
     acc = one(
         db,
-        "SELECT fa.id, t.name FROM field_access fa JOIN teams t ON t.id=fa.team_id"
+        "SELECT fa.id, fa.team_id, t.name FROM field_access fa JOIN teams t ON t.id=fa.team_id"
         " WHERE fa.code_hash=? AND fa.revoked_at IS NULL AND fa.expires_at > ?",
         (code_hash(normalise_code(body.code)), now()),
     )
@@ -164,7 +164,7 @@ def field_login(body: FieldLogin, request: Request, response: Response, db=Depen
     response.set_cookie(
         FIELD_COOKIE, make_session(acc["id"]), httponly=True, samesite="strict", max_age=CODE_DAYS * 86400
     )
-    return {"team": acc["name"]}
+    return {"team": acc["name"], "team_id": acc["team_id"]}
 
 
 @router.post("/field/logout")
@@ -450,7 +450,7 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
     )  # fmt: skip
     case = services.create_case(db, me["district_id"], description=f"Field report by {me['team_name']}: {v['text']}",
                                 location_text=where, lat=lat, lon=lon, age_band=None, event_id=eid)  # fmt: skip
-    inbound._store_message(db, me["district_id"], "in", "web", me["leader_name"],
+    inbound._store_message(db, me["district_id"], "in", "web", me["leader_name"] or me["team_name"],
                            f"NEW CASE from field app ({case['label']}, {'located' if lat is not None else 'needs a pin'}): {v['text']}",
                            "received", eid)  # fmt: skip
     return {"label": case["label"], "status": case["status"], "location": where, "flags": v.get("flags", [])}
