@@ -22,7 +22,7 @@ import sqlite3
 from datetime import UTC, datetime
 
 from ringfence import guardrails
-from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
+from ringfence.agents.runtime import AgentStop, Run, prompt, start_alone, ungrounded_numbers
 from ringfence.db import get_setting, one, rows
 from ringfence.geo import sop as load_sop
 from ringfence.seed import phone_hash
@@ -597,14 +597,12 @@ def _word(run: Run, alerts: list[dict], has_plan: bool) -> tuple[dict, str]:
 def run_fieldwatch(conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer",
                    at: datetime | None = None) -> dict:  # fmt: skip
     """Snapshot -> detectors -> ranked, worded alerts. Returns the field-watch API shape."""
-    other = busy(conn, district_id, AGENT)
-    if other:
+    _, pv = prompt("fieldwatch")
+    other, run = start_alone(conn, district_id, AGENT, lambda: Run(
+        conn, district_id, AGENT, trigger, {"at": _iso(at) if at else None}, tools=TOOLS, prompt_version=pv))  # fmt: skip
+    if run is None:
         return {**empty(), "run_id": other, "status": "blocked", "error": "another field watch run is already in progress",
                 "summary": "Field watch is already running; try again in a moment."}  # fmt: skip
-    _, pv = prompt("fieldwatch")
-    run = Run(
-        conn, district_id, AGENT, trigger, {"at": _iso(at) if at else None}, tools=TOOLS, prompt_version=pv
-    )
     try:
         run.step("plan", "Snapshot -> 6 fixed detectors -> model ranks and words the alerts (number-checked)"
                          " -> the officer decides. Read-only: no approve, dispatch, message or plan tool.")  # fmt: skip

@@ -15,7 +15,7 @@ import json
 import sqlite3
 
 from ringfence import approvals, inbound, planner, services
-from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
+from ringfence.agents.runtime import AgentStop, Run, prompt, start_alone, ungrounded_numbers
 
 MAX_REPAIRS = 3
 AUTO = {"lower_floor", "extend_deadline"}  # rule-only changes; anything else needs a human
@@ -44,18 +44,18 @@ def repair_schema(ids: list[str]) -> dict:
 
 def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer",
                 time_limit_s: float = 20.0, request_approval: bool = True, shape: str = "ring") -> dict:  # fmt: skip
-    other = busy(conn, district_id, "planner")
-    if other:
+    _, pv_r = prompt("repair")
+    _, pv_e = prompt("explain")
+    other, run = start_alone(conn, district_id, "planner", lambda: Run(
+        conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s, "shape": shape}, tools=TOOLS,
+        prompt_version=f"{pv_r},{pv_e}"))  # fmt: skip
+    if run is None:
         return {
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
             "error": "another planner run is already in progress",
         }
-    _, pv_r = prompt("repair")
-    _, pv_e = prompt("explain")
-    run = Run(conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s, "shape": shape}, tools=TOOLS,
-              prompt_version=f"{pv_r},{pv_e}")  # fmt: skip
     try:
         run.step(
             "plan",

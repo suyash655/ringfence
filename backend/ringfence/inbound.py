@@ -124,7 +124,7 @@ def _classify(role: str, text: str) -> str:
     if role == "officer":
         return "approval_reply" if APPROVE_RE.match(text) else "command"
     if role == "chw":
-        about_person = visits.SYMPTOM_RE.search(text) and not visits.has_doors(text)
+        about_person = visits.ill(text) and not visits.has_doors(text)
         return "case_report" if about_person else "visit_report"
     return "case_report"
 
@@ -184,7 +184,7 @@ def receive(conn: sqlite3.Connection, district_id: str, *, channel: str, sender_
         result.update(_handle_approval(conn, district_id, person, text, channel, eid))
     elif kind == "visit_report":
         result.update(_handle_visit(conn, district_id, person, text, eid))
-        sick_person = visits.case_words(text)
+        sick_person = visits.case_words(text, sick_doors_done=bool(result.get("sick_targets")))
         if sick_person and _paused(conn):
             result["case"] = _hold(conn, district_id, eid, person)
             if result["status"] == "nothing_applied":
@@ -248,8 +248,8 @@ def release_held(conn) -> int:
             (e["sender_hash"], e["district_id"]),
         )
         text = json.loads(e["payload_json"])["text"]
-        if e["kind"] == "visit_report":
-            text = visits.case_words(text)
+        if e["kind"] == "visit_report":  # the doors (and any SICK door) were handled when it arrived
+            text = visits.case_words(text, sick_doors_done=True) or visits.case_words(text)
         try:
             res = _handlers["case_report"](conn, e["district_id"], e["id"], text, person)  # type: ignore[operator]
             if res.get("status") == "blocked":  # switched on again in the middle of this one
@@ -291,28 +291,49 @@ def _handle_approval(conn, district_id, person, text, channel, eid) -> dict:
     return {"status": "approved", "plan_id": plan["id"]}
 
 
+UNDONE = " · UNDO by the team: ask them before closing"
+
+
 def _handle_visit(conn, district_id, person, text, eid) -> dict:
     team = one(conn, "SELECT * FROM teams WHERE leader_id=? AND deleted_at IS NULL", (person["id"],))
     if team is None:
         return {"status": "rejected", "reason": "sender leads no team"}
     res = visits.apply_report(conn, team["id"], text)
-    sick_at = []
+    sick_at, new_cases = [], 0
+    said = visits.sick_words(text)
+    for tid in res["undone_sick"]:
+        conn.execute(
+            "UPDATE cases SET description = description || ?, updated_at=? WHERE district_id=? AND location_text=?"
+            " AND description LIKE 'SICK reported%' AND status NOT IN ('closed','rejected') AND instr(description, ?) = 0",
+            (UNDONE, now(), district_id, f"building {tid}", UNDONE),
+        )
     for tid in res["sick_targets"]:
         b = one(
             conn,
             "SELECT b.lat, b.lon, t.ring_id FROM targets t JOIN buildings b ON b.id=t.building_id WHERE t.id=?",
             (tid,),
         )
-        services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}", location_text=f"building {tid}",
-                             lat=b["lat"], lon=b["lon"], age_band=None, event_id=eid)  # fmt: skip
+        # SICK, UNDO, SICK on one door is one person: take the UNDO mark off instead of opening a second case
+        again = conn.execute(
+            "UPDATE cases SET description = replace(description, ?, ''), updated_at=? WHERE district_id=? AND location_text=?"
+            " AND status NOT IN ('closed','rejected') AND instr(description, ?) > 0",
+            (UNDONE, now(), district_id, f"building {tid}", UNDONE),
+        ).rowcount
+        if not again:
+            new_cases += 1
+            services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}" + (f": {said}" if said else ""),
+                                 location_text=f"building {tid}", lat=b["lat"], lon=b["lon"], age_band=None, event_id=eid)  # fmt: skip
         sick_at.append((b["lat"], b["lon"]))
     lang = i18n.district_lang(conn, district_id)
-    parts = [i18n.t(lang, "visit_updated", n=len(res["applied"]))]
+    n = len(res["applied"])
+    parts = [i18n.t(lang, "visit_updated_one" if n == 1 else "visit_updated", n=n)]
+    if res["undone_sick"]:
+        parts.append(i18n.t(lang, "sick_undone", ids=" ".join(map(str, res["undone_sick"]))))
     if res["rejected"]:
         ids = " ".join(str(r["building"]) for r in res["rejected"][:8])
         parts.append(i18n.t(lang, "visit_not_in_list", n=len(res["rejected"]), ids=ids))
     if res["sick_targets"]:
-        parts.append(i18n.t(lang, "visit_sick"))
+        parts.append(i18n.t(lang, "visit_sick" if new_cases else "sick_again"))
         tp = treatment.nearest(conn, district_id, *sick_at[0]) if sick_at else None
         if tp:
             src = "OpenStreetMap" if tp["source"] == "osm" else i18n.t(lang, "tp_officer")
