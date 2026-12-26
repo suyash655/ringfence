@@ -120,6 +120,8 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
                             "rationale": choice["rationale"], "proposed_by": "agent"})  # fmt: skip
             run.step("decide", f"Repair {len(repairs)}: {opt['text']}", repairs[-1])
             snap = planner.apply_option(snap, opt)
+            # a lower target: start from the plan the proof step already found for it
+            snap["start"] = solved.get("start") if opt["id"] == "lower_floor" else None
 
         evaluation = run.tool("evaluate", {"runs": "sim"}, lambda: services.evaluate(snap, solved))
         if evaluation["veto"]["vetoed"]:
