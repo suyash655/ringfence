@@ -207,3 +207,34 @@ def test_too_few_kits_for_the_cases_own_homes_blames_the_right_rule(conn):
         time_limit_s=3,
     )
     assert fixed["feasible"]  # with those kits the cases' own homes can be visited on day 1
+
+
+def test_out_of_time_never_leaves_the_officer_without_a_plan(conn, monkeypatch):
+    # Seen on a busy computer in the demo week: the proof step had found a plan for the lower target, the
+    # next solve started from nothing, ran out of time, and the officer got "no options".
+    from ringfence import agents
+
+    _ringed(conn)
+    conn.execute("UPDATE stock SET qty=60 WHERE item='hygiene_kit'")
+    real = planner._stage1
+
+    def slow_computer(snap, limit, workers, hint, slack):
+        return real(snap, limit, workers, hint, slack) if hint and "x" in hint else {"status": "UNKNOWN"}
+
+    monkeypatch.setattr(planner, "_stage1", slow_computer)
+    monkeypatch.setattr(planner, "plan_greedy", lambda s: planner._empty_plan(s, "greedy"))
+    res = agents.run_planner(conn, "munhava", time_limit_s=3)
+    assert res["action"] == "plan_ready" and [r["id"] for r in res["repairs"]] == ["lower_floor"], res
+
+
+def test_no_plan_in_time_still_offers_a_next_step(conn, monkeypatch):
+    _ringed(conn)
+    snap = services.snapshot(conn, "munhava", {"floor_pct_by_day2": 0.1})
+    monkeypatch.setattr(planner, "_stage1", lambda *a: {"status": "UNKNOWN"})
+    monkeypatch.setattr(planner, "plan_greedy", lambda s: planner._empty_plan(s, "greedy"))
+    solved = services.solve(snap, time_limit_s=1)
+    assert not solved["feasible"] and solved["diagnosis"]["proof_status"] == "possible"
+    assert next(o for o in solved["repair_options"] if o["id"] == "lower_floor")["change"] == {
+        "floor_pct_by_day2": 0.05
+    }
+    assert "start" not in solved["diagnosis"]  # what is saved with the plan stays plain JSON
