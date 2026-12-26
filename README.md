@@ -152,7 +152,7 @@ On first start, an empty database gets the labelled DEMO starting state on its o
 
 Start from a fresh demo (`scripts/demo.ps1`, or `uv run python scripts/demo_reset.py --stage` with the server stopped).
 
-1. **Landing page `/`.** The problem in one screen. Flip **Map / Satellite**: the footprints are real buildings in Munhava, Beira.
+1. **Landing page `/`.** The problem in one screen, on real building footprints in Munhava, Beira. (The **Map / Satellite** switch is on the console map.)
 2. **Console `/console.html`** (password `ringfence-demo`). Rings R1 and R2, the seven-step progress bar (report → pin → ring → plan → approve → teams out → homes reached), and the **⚠ warnings** chip the app raises on its own.
 3. **A vague report.** Inbox (judge mode): **Clinic: case, vague place** → Send. The app asks for an exact pin instead of guessing. **Place pin**, then click the map: ring R3 appears.
 4. **Plan (agent).** The solver plans door by door, **proves** the default target cannot be met, and shows the repair; the checker re-verifies it.

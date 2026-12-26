@@ -231,8 +231,27 @@ def main() -> int:
                         raise RuntimeError("signed out after reload")
                     return "signed in, still signed in after reload"
 
+                def phone_offline():
+                    """No signal: ask for help, close the app, open it again, get signal back."""
+                    quiet = len(noise)
+                    ctx.set_offline(True)
+                    ph.click("[data-view=help]")
+                    ph.fill("#h-note", "e2e: need backup")
+                    ph.click("#h-send")
+                    ph.wait_for_selector(".toast-f", timeout=5000)
+                    ph.goto("about:blank")
+                    ph.goto(base + "/field/")
+                    ph.wait_for_selector("#f-tabs button", timeout=15000)
+                    if "1" not in ph.locator("#f-sync").inner_text():
+                        raise RuntimeError("the help request was lost when the app was closed")
+                    ctx.set_offline(False)
+                    ph.wait_for_selector("#f-sync.ok", timeout=30000)
+                    del noise[quiet:]  # failed requests are expected while there is no signal
+                    return "reopened with no signal, help request kept and sent"
+
                 step("phone app: first visit", phone_fresh)
                 step("phone app: sign in with code", phone_today)
+                step("phone app: close and reopen offline", phone_offline)
                 ctx.close()
 
             # ---- layout: no sideways scrolling ------------------------------------------------------
