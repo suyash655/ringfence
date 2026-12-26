@@ -97,7 +97,9 @@ def guard_input(conn: sqlite3.Connection, district_id: str, event_id: str, role:
         )
     if sender_hash:
         limit = int(os.getenv(f"RINGFENCE_RATE_{role.upper()}", LIMITS.get(role, 3)))
-        n = one(conn, "SELECT count(*) AS n FROM events WHERE sender_hash=? AND received_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now', ?)",
+        # Refused messages do not count: a phone that keeps retrying would otherwise lock itself out for good.
+        n = one(conn, "SELECT count(*) AS n FROM events WHERE sender_hash=? AND received_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now', ?)"
+                " AND NOT (status='blocked' AND ifnull(error,'') LIKE 'rate limit%')",
                 (sender_hash, f"-{WINDOW_MIN} minutes"))["n"]  # fmt: skip
         if n >= limit:
             _record(
