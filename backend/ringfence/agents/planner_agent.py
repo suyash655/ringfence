@@ -85,7 +85,12 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
                                                   "best_floor_pct", "best_floor_max_pct", "per_ring_best",
                                                   "index_blocked_by", "index_kits_needed", "kits_available")}  # fmt: skip
                 proof["rules"] = dict(snap["rules"])
-            run.step("observe", f"INFEASIBLE under current rules: kits short {diag['kits_short_by']}, "
+            verdict = (
+                "INFEASIBLE under current rules"
+                if cp["solver_status"] == "INFEASIBLE"
+                else "No plan found in time (NOT proven impossible)"
+            )
+            run.step("observe", f"{verdict}: kits short {diag['kits_short_by']}, "
                      f"capacity short {diag['capacity_short_by']} households by day {diag['deadline_day']}", diag)  # fmt: skip
             options = [o for o in solved["repair_options"] if o["id"] in AUTO]
             manual = [o for o in solved["repair_options"] if o["id"] not in AUTO]
