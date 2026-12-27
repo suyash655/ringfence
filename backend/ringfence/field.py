@@ -433,7 +433,11 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
             (body.building, me["district_id"]),
         )
         if b:
-            lat, lon, where = b["lat"], b["lon"], f"building {body.building}"
+            lat, lon, where = (
+                b["lat"],
+                b["lon"],
+                f"building {body.building}" + (f" · {where}" if where else ""),
+            )
     if lat is None and body.lat is not None and body.lon is not None:
         s, w, n, e = json.loads(
             one(db, "SELECT bbox_json FROM districts WHERE id=?", (me["district_id"],))["bbox_json"]

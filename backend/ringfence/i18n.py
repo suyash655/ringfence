@@ -125,6 +125,13 @@ M: dict[str, dict[str, str]] = {
         "es": "{n} edificio actualizado",
         "sw": "jengo {n} limesasishwa",
     },
+    "numbers_not_used": {
+        "en": "Numbers NOT used, please check: {ids}. Write one word and its buildings, e.g. DONE 14 15",
+        "pt": "Números NÃO usados, verifique: {ids}. Escreva uma palavra e os seus edifícios, ex.: FEITO 14 15",
+        "fr": "Numéros NON utilisés, à vérifier : {ids}. Écrivez un mot et ses bâtiments, ex. : FAIT 14 15",
+        "es": "Números NO usados, revise: {ids}. Escriba una palabra y sus edificios, ej.: HECHO 14 15",
+        "sw": "Namba HAZIJATUMIKA, tafadhali angalia: {ids}. Andika neno moja na majengo yake, mfano KAMILI 14 15",
+    },
     "sick_again": {
         "en": "SICK noted again: the same case is active there",
         "pt": "DOENTE registado de novo: o mesmo caso está ativo nesse local",

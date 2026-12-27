@@ -30,6 +30,11 @@ class AgentPlanIn(BaseModel):
     shape: Literal["ring", "cluster"] = "ring"
 
 
+class NextDayIn(AgentPlanIn):
+    # the day the officer sees on screen: two clicks (or two officers) at once must not skip a day
+    from_day: int | None = Field(default=None, ge=0)
+
+
 @router.get("/guardrails/summary")
 def guardrail_summary(db=Depends(get_db), user=Depends(current_user)):
     from ringfence import guardrails
@@ -107,10 +112,12 @@ def agent_coordinator(body: IntakeIn, db=Depends(get_db), user=Depends(current_u
 
 
 @router.post("/agents/next-day", status_code=201)
-def agent_next_day(body: AgentPlanIn, db=Depends(get_db), user=Depends(current_user)):
+def agent_next_day(body: NextDayIn, db=Depends(get_db), user=Depends(current_user)):
     from ringfence.agents import run_next_day
 
-    return run_next_day(db, user["district_id"], trigger="web", time_limit_s=body.time_limit_s)
+    return run_next_day(
+        db, user["district_id"], trigger="web", time_limit_s=body.time_limit_s, from_day=body.from_day
+    )
 
 
 @router.get("/agents/fieldwatch")
