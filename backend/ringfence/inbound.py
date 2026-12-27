@@ -325,6 +325,14 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
             services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}" + (f": {said[tid]}" if said.get(tid) else ""),
                                  location_text=f"building {tid}", lat=b["lat"], lon=b["lon"], age_band=None, event_id=eid)  # fmt: skip
         sick_at.append((b["lat"], b["lon"]))
+    # SICK for a door that is not on the team's list ("SICK 200"): the officer finds out where. With symptoms
+    # in the text the intake agent opens the case (visits.case_words).
+    off_list = {r["building"] for r in res["rejected"]}
+    for tid in visits.parse(text)["actions"].get("sick", []):
+        if tid in off_list and not visits.case_words(text, opened=set(res["sick_targets"])):
+            new_cases += 1
+            services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}, which is not on its list. Ask the team where"
+                                 + (f": {said[tid]}" if said.get(tid) else ""), location_text=f"building {tid}?", lat=None, lon=None, age_band=None, event_id=eid)  # fmt: skip
     lang = i18n.district_lang(conn, district_id)
     n = len(res["applied"])
     parts = [i18n.t(lang, "visit_updated_one" if n == 1 else "visit_updated", n=n)]
@@ -333,7 +341,7 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
     if res["rejected"]:
         ids = " ".join(str(r["building"]) for r in res["rejected"][:8])
         parts.append(i18n.t(lang, "visit_not_in_list", n=len(res["rejected"]), ids=ids))
-    if res["sick_targets"]:
+    if res["sick_targets"] or new_cases:
         parts.append(i18n.t(lang, "visit_sick" if new_cases else "sick_again"))
         tp = treatment.nearest(conn, district_id, *sick_at[0]) if sick_at else None
         if tp:

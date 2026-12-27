@@ -221,3 +221,121 @@ def test_a_text_that_is_not_understood_is_asked_about(text, numbers):
 def test_a_door_nobody_visited_is_never_marked(text, doors, named):
     p = fieldtext.parse(text)
     assert (p["actions"], p["unsure"]) == (doors, named)
+
+
+# The tester's third list (round 5), mostly traps: times, counts, questions, corrections. 56 of 72 were fully right.
+# A door it expects and the reader does not understand may stay unmarked, but then the reply names it.
+TESTER_3 = [
+    ('DONE 5 6 at 7 pm', {'done': [5, 6]}, {}),
+    ('did 8 and 9, will do 10 tomorrow', {'done': [8, 9]}, {}),
+    ('tomorrow 11 and 12', {}, {}),
+    ('did you mean 13 or 14?', {}, {}),
+    ('should we go to 15?', {}, {}),
+    ('done 16 but 17 not yet', {'done': [16]}, {}),
+    ('all done except 18 and 19', {}, {}),
+    ('done 20 to 25 except 22 and 23', {'done': [20, 21, 24, 25]}, {}),
+    ('DONE 26, except the baby aged 12', {'done': [26]}, {}),
+    ('27 done, 28 ok but 29 locked', {'done': [27, 28], 'locked': [29]}, {}),
+    ('30 not ok, child vomiting', {}, {'sick': [30]}),
+    ('man 31 years, not sick, DONE 32', {'done': [32]}, {}),
+    ('is 33 done?', {}, {}),
+    ('have not done 34 35', {}, {}),
+    ('DONE 36 on 27/12', {'done': [36]}, {}),
+    ('still 8 doors to go, done 37', {'done': [37]}, {}),
+    ('meeting at 9 ok', {}, {}),
+    ('will be back at 10 ok?', {}, {}),
+    ('kits 12 ok', {}, {}),
+    ('DONE 38 39 wait no 39 is locked', {'done': [38], 'locked': [39]}, {}),
+    ('DONE 40 to 44 not 42', {'done': [40, 41, 43, 44]}, {}),
+    ('Done 45. Tomorrow 46 47 48.', {'done': [45]}, {}),
+    ('done with 13 of 20 houses', {}, {}),
+    ('team of 14 ok, done 49', {'done': [49]}, {}),
+    ('10 to 14 are for team C', {}, {}),
+    ('DONE 50 and 51 but come back to 52 at 13', {'done': [50, 51]}, {}),
+    ('SICK 41, aged 42', {'sick': [41]}, {}),
+    ('feito 5 a 9 menos a 7', {'done': [5, 6, 8, 9]}, {}),
+    ('amanhã faço 10 e 11', {}, {}),
+    ('já posso ir à 12?', {}, {}),
+    ('feito 13, falta 14 e 15', {'done': [13]}, {}),
+    ('às 16 ok', {}, {}),
+    ('fiz a 17 e a 18 às 19h', {'done': [17, 18]}, {}),
+    ('todas menos 20 e 21', {}, {}),
+    ('bebé de 22 meses está bem, feito 23', {'done': [23]}, {}),
+    ('não feito 24 25', {}, {}),
+    ('feito 26, a 27 ainda não', {'done': [26]}, {}),
+    ('volto no dia 28, ok', {}, {}),
+    ('doente na 29, homem de 30 anos', {'sick': [29]}, {}),
+    ('fait 5 à 9 sauf 7', {'done': [5, 6, 8, 9]}, {}),
+    ('demain je fais 10 et 11', {}, {}),
+    ('rdv à 12h ok', {}, {}),
+    ('est-ce que 13 est fait ?', {}, {}),
+    ('fait 14 et 15, pas 16', {'done': [14, 15]}, {}),
+    ('fait 17, reste 18 19 20', {'done': [17]}, {}),
+    ('enfant de 21 mois va bien, fait 22', {'done': [22]}, {}),
+    ('pas encore fait 23', {}, {}),
+    ('fini à 16h30, 24 et 25 ok', {'done': [24, 25]}, {}),
+    ('tout est fait sauf 26', {}, {}),
+    ('malade au 27, femme de 28 ans', {'sick': [27]}, {}),
+    ('hecho 5 al 9 menos 7', {'done': [5, 6, 8, 9]}, {}),
+    ('mañana hago la 10 y la 11', {}, {}),
+    ('¿ya está hecha la 12?', {}, {}),
+    ('hecho 13, falta la 14', {'done': [13]}, {}),
+    ('la 15 y la 16 listas, la 17 no', {'done': [15, 16]}, {}),
+    ('a las 18 ok', {}, {}),
+    ('hice la 19 pero no la 20', {'done': [19]}, {}),
+    ('todavía no hice la 21 ni la 22', {}, {}),
+    ('llego a las 10, listo 23', {'done': [23]}, {}),
+    ('tengo 24 kits, todo ok', {}, {}),
+    ('enferma en la 25, mujer de 26 años, y la 27 hecha', {'sick': [25], 'done': [27]}, {}),
+    ('nimemaliza 5 hadi 9 isipokuwa 7', {'done': [5, 6, 8, 9]}, {}),
+    ('kesho nitaenda 10 na 11', {}, {}),
+    ('je, 12 imekamilika?', {}, {}),
+    ('tayari 13, bado 14 na 15', {'done': [13]}, {}),
+    ('saa 16 sawa', {}, {}),
+    ('nimefika 17 lakini hakuna mtu', {'locked': [17]}, {}),
+    ('sijamaliza 18 19', {}, {}),
+    ('mtoto wa miezi 20 ni mzima, tayari 21', {'done': [21]}, {}),
+    ('nyumba 22 sawa, 23 sawa, 24 imefungwa', {'done': [22, 23], 'locked': [24]}, {}),
+    ('kamili 25 na 26 saa 10', {'done': [25, 26]}, {}),
+    ('mgonjwa 27, mwanamke miaka 28', {'sick': [27]}, {}),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("text", "doors", "may"), TESTER_3)
+def test_the_testers_traps(text, doors, may):
+    p = fieldtext.parse(text)
+    got = {(k, n) for k, v in p["actions"].items() for n in v}
+    want = {(k, n) for k, v in doors.items() for n in v}
+    assert got <= want | {(k, n) for k, v in may.items() for n in v}  # never a door nobody visited
+    assert {n for _, n in want - got} <= set(p["unsure"])  # never a door dropped in silence
+
+
+@pytest.mark.parametrize(
+    ("text", "doors"),
+    [
+        ("DONE 14 is locked", {}), ("DONE 14 15 is locked", {"done": [14]}), ("10 ok", {}), ("house 9 ok", {"done": [9]}),
+        ("24 and 25 ok", {"done": [24, 25]}), ("done 5. is 6 locked? sick 7?", {"done": [5], "sick": [7]}),
+        ("feito 13 de 20", {}), ("at 14 nobody home", {"locked": [14]}), ("child at 14 sick", {"sick": [14]}),
+        ("can I go home, DONE 14", {"done": [14]}), ("done 5 6, is 7 on my list", {"done": [5, 6]}),
+    ],
+)  # fmt: skip
+def test_ok_questions_and_corrections(text, doors):
+    assert fieldtext.parse(text)["actions"] == doors
+
+
+@pytest.mark.parametrize(
+    ("text", "doors", "named"),
+    [
+        ("14 done at 9", {"done": [14]}, [9]), ("14 15 done at 9", {"done": [14, 15]}, [9]),
+        ("14 done at 9, 15 locked", {"done": [14], "locked": [15]}, [9]), ("14 locked back at 16", {"locked": [14]}, [16]),
+        ("14 done 15", {}, [14, 15]), ("14 done 3 boys", {"done": [14]}, []), ("14 done 15 done 16", {"done": [14, 15]}, [16]),
+        ("9 done 10 ok", {"done": [9, 10]}, []), ("team 3 done 14 15", {"done": [14, 15]}, [3]),
+        ("boss 14 done at 9", {}, [14, 9]), ("14 sick 15", {"sick": [14]}, [15]), ("DONE 14, 15 LOCKED 16", {"done": [14, 15], "locked": [16]}, []),
+        ("11 locked at 9 ok", {"locked": [11]}, [9]),
+        ("done 14 or 15", {}, [14, 15]), ("done 14 now 15", {"done": [14]}, [15]), ("cannot get 14 done", {}, [14]),
+        ("done today 14 15", {"done": [14, 15]}, []), ("14 will be done tomorrow", {}, [14]), ("please mark 14 as done", {}, [14]),
+    ],
+)  # fmt: skip
+def test_numbers_on_both_sides_of_the_word(text, doors, named):
+    p = fieldtext.parse(text)
+    assert (p["actions"], p["unsure"]) == (doors, named)
