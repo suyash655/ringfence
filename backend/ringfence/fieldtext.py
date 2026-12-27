@@ -17,14 +17,16 @@ import unicodedata
 KEYWORDS = {
     word: kind
     for kind, words in {
-        "done": "done finished visited complete completed feito feita feitos feitas pronto visitado visitada"
-        " fait faite faits faites termine terminee fini visite hecho hecha hechos hechas listo terminado"
-        " kamili imekamilika zimekamilika tayari",
+        "done": "done finished visited complete completed feito feita feitos feitas pronto pronta prontos prontas"
+        " concluido concluida visitado visitada visitei acabei acabamos terminei terminamos fiz fizemos"
+        " fait faite faits faites termine terminee termines terminees fini finie finis finies visite visitee"
+        " hecho hecha hechos hechas hice hicimos listo lista listos listas terminado visitamos acabe"
+        " kamili imekamilika zimekamilika tayari nimemaliza tumemaliza nimetembelea tumetembelea",
         "partial": "partial partly parcial partiel partielle nusu",
         "locked": "locked closed fechado fechada fechados fechadas ferme fermee fermes fermees cerrado cerrada"
-        " cerrados cerradas imefungwa zimefungwa fungwa",
-        "refused": "refused recusou recusado recusada refuse refusee rechazo rechazado rechazada amekataa"
-        " wamekataa kataa",
+        " cerrados cerradas trancado trancada shut imefungwa zimefungwa fungwa",
+        "refused": "refused recusou recusaram recusado recusada refuse refusee refusent rechazo rechazaron rechazado"
+        " rechazada amekataa wamekataa kataa",
         "sick": "sick doente doentes malade malades enfermo enferma enfermos enfermas mgonjwa wagonjwa",
         "undo": "undo desfazer annuler deshacer tendua",
         "stock": "stock",
@@ -44,13 +46,16 @@ def _set(words: str) -> set[str]:
 
 
 # ---- words, all without accents -----------------------------------------------------------------------
-_JOIN = _set("and e et y na ou or is was are were esta est foi ni all both todos todas tous building buildings"
+_JOIN = _set("the c and e et y na ou or is was are were esta est foi ni all both todos todas tous building buildings"
              " edificio edificios batiment batiments jengo majengo number numero nr num")  # fmt: skip
-_HOUSE = _set("house home door casa porta maison porte puerta nyumba mlango building edificio batiment jengo")
+_HOUSE = _set(
+    "houses homes doors casas portas maisons portes puertas house home door casa porta maison porte puerta nyumba mlango building edificio batiment jengo"
+)
 _AT = _set("at in em en au aux a la le chez kwenye katika no na")
 _NEG = _set("not no nobody none never without isn wasn didn hasn haven aren weren nao nem nunca ninguem nenhum"
             " nenhuma sem pas personne aucun aucune sans jamais nadie ningun ninguno ninguna sin nunca"
             " hakuna hamna bado sio si except excepto exceto sauf menos isipokuwa")  # fmt: skip
+_YET = _set("yet encore todavia ainda aun")
 _PERSON = _set("child kid boy girl man woman baby infant toddler patient person mother father mum dad son daughter"
                " crianca menino menina homem mulher bebe filho filha mae pai enfant garcon fille homme femme mere"
                " pere nino nina hombre mujer hijo hija madre padre mtoto mvulana msichana mwanaume mwanamke mama"
@@ -86,13 +91,13 @@ _MONTH = (
     r"|julai|agosti|septemba|oktoba|novemba|desemba)\b"
 )
 _COUNTED = (  # "5 people", "200 m", "3 kits": a number that counts something
-    r"(?:m|km|cm|mts?|met(?:er|re|ro)s?|mita|people|persons?|pessoas?|personnes?|personas?|gens|watu|children|kids"
+    r"(?:m|km|cm|mts?|met(?:er|re|ro)s?|mita|people|persons?|pessoas?|personnes|personas?|gens|watu|children|kids"
     r"|criancas|enfants|ninos|watoto|adult[aeo]?s?|members?|households?|famil(?:y|ies|ias?|les?)|houses|homes|doors"
     r"|casas|portas|maisons|portes|puertas|days?|dias?|jours?|siku|weeks?|semanas?|semaines?|wiki|times?|vezes"
     r"|fois|veces|mara|minutes?|mins?|minutos?|dakika|hours?|hrs?|horas?|heures?|lit(?:er|re|ro)s?|lita|ml"
     r"|percent|cases?|casos?|cas|kits?|cholera|colera)\b"
 )
-_UNIT_AGE = r"(?:years?|yrs?|yo|y/o|y(?!\s*\d)|months?|mths?|mos?|anos?|ans?|mes(?:es)?|mois|miezi|miaka)\b"
+_UNIT_AGE = r"(?:years?|yrs?|yo|y/o|months?|mths?|mos?|anos?|ans?|mes(?:es)?|mois|miezi|miaka)\b"
 _LEFT = r"(?:left|remain\w*|rest[ae]\w*|sobra\w*|queda\w*|zimebaki|imebaki|zilizobaki)"
 _CLEAN = [
     # kits left, said in different ways -> "stock n"; kits used or given say nothing about the stock
@@ -101,9 +106,13 @@ _CLEAN = [
     (rf"\b(\d+)\s*kits?\s*{_LEFT}\b(?!\W{{0,3}}\d)", r" stock \1 "),
     (r"^\W*(\d+)\s*kits?\W*$", r" stock \1 "),
     (r"\bkits?\W{1,3}(\d+)\b", r" stock \1 "),
+    (r"\b(done|finished|completed) with\b", r" \1 "),
+    (r"\b(?:la|au)\s+(\d+)\s*:?\s*personne\b(?=\s*(?:$|[,;.\n]))", r" \1 locked "),  # "la 8 personne" = nobody at 8
     # nobody at home = locked
     (r"\b(?:nobody|no one|no body|noone|not)\s+(?:is\s+|was\s+)?(?:at\s+|in\s+)?home\b|\bninguem em casa\b"
-     r"|\bnadie en (?:la )?casa\b|\bpersonne a la maison\b|\bhakuna mtu\b", " locked "),
+     r"|\bnadie en (?:la )?casa\b|\bpersonne a la maison\b|\bhakuna mtu\b"
+     r"|\b(?:nobody|no one)\s+(?:answers?|answered|opens?|opened)\b|\bno answer\b|\bninguem (?:atende|abre|responde)\b"
+     r"|\bno hay nadie\b|\bnadie (?:abre|responde|contesta)\b|\bpersonne ne repond\b|\bil n'y a personne\b", " locked "),
     # phone numbers, dates, times, "2nd"
     (r"\b(?:call|phone|tel|telephone|whatsapp|mobile|contact|ligar?|ligue|appele[rz]?|llam\w*|piga|simu)\b[^,;\n\d]*\+?\d[\d \-]{5,}\d", " ~ "),
     (r"\+?\b\d{7,}\b", " ~ "),
@@ -112,15 +121,15 @@ _CLEAN = [
     (r"\b(?:dia|date|data|fecha|tarehe|day|jour|siku ya)\W{1,2}\d{1,2}\b", " ~ "),
     (rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:de\s+|of\s+)?{_MONTH}|\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b", " ~ "),
     (r"\b\d{1,2}\s*[:h]\s*\d{2}\b(?:\s*[ap]\.?m\b\.?)?|\b\d{1,2}(?:\.\d{2})?\s*(?:[ap]\.?m\b\.?|h\b|hs\b|o'?clock)", " ~ "),
-    (r"\b(?:saa|as|a las|alle)\s+\d{1,2}\b(?=\s*(?:$|[,;.\n]|da |de la |ya |asubuhi|jioni))", " ~ "),
+    (r"\b(?:saa|as|a las|alle)\s+\d{1,2}\b(?=\s*(?:$|[,;.\n]|da |de la |ya |y |asubuhi|jioni))", " ~ "),
     (r"\b\d+(?:st|nd|rd|th)\b", " ~ "),
     # ages
-    (rf"\b\d{{1,3}}\s*-?\s*{_UNIT_AGE}(?:\s*old\b)?", " ~ "),
+    (rf"\b\d{{1,3}}\s*-?\s*{_UNIT_AGE}(?:\s*old\b)?|\b\d{{1,3}}y\b|\b\d{{1,3}}\s*y\s*old\b", " ~ "),  # "5 y 6" is Spanish "and"
     (r"\b(?:aged?|age of|idade|edad|umri|miaka|miezi|under|over|below|above|menos de|moins de|chini ya)\s*(?:wa |de |of |:)?\s*\d{1,3}\b", " ~ "),
     # things that are counted
     (rf"\b\d+(?:[.,]\d+)?\s*(?:{_COUNTED}|%)", " ~ "),
     # ranges: "14-16", "14 to 16"
-    (r"\b(\d+)\s*(?:-|–|\bto\b|\bate\b|\bhasta\b|\bau\b|\bhadi\b|\bthrough\b|\ba\b)\s*(\d+)\b", r" \1>\2 "),
+    (r"\b(\d+)\s*(?:-|–|\bto\b|\bate\b|\bhasta\b|\bau\b|\bhadi\b|\bthrough\b|\bal?\b)\s*(?:la |the |casa |house |nyumba )?(\d+)\b", r" \1>\2 "),
 ]  # fmt: skip
 _CLEAN_RE = [(re.compile(rx), to) for rx, to in _CLEAN]
 _CLAUSES = re.compile(r"[,;\n]+|\.(?!\d)|(?<!\d)\.")
@@ -150,6 +159,17 @@ def _elements(clause: str) -> list[tuple[str, object]]:
     toks = _TOKENS.findall(clause)
     for i, w in enumerate(toks):
         nxt = toks[i + 1] if i + 1 < len(toks) else ""
+        if (
+            w in ("ok", "okay")
+            and "?" not in clause
+            and out
+            and out[-1][0] == "num"
+            and not (len(out) > 1 and out[-2][0] == "person")
+            and next(k for k, _ in out if k in ("num", "kw")) == "num"
+            and (not nxt or nxt[0].isdigit() or nxt in _JOIN | _HOUSE)
+        ):  # "9 ok 10 ok 11 locked": the word comes after its number. In "DONE 9 10 ok" it adds nothing.
+            out.append(("kw", "done"))
+            continue
         if ">" in w:
             a, b = (int(x) for x in w.split(">"))
             out.append(("num", list(range(a, b + 1))) if 0 < b - a <= MAX_RANGE else ("odd", [a, b]))
@@ -233,6 +253,24 @@ def _before(els: list, start: int, end: int) -> tuple[list[int], list[int]]:
     return doors, unused
 
 
+def _excluded(els: list) -> list[int]:
+    """Numbers right after a "not" or "except": "10 to 14 except 12", "but not in 13", and the one right
+    before a "not (yet)" that ends the clause: "4 done 5 not yet"."""
+    out: list[int] = []
+    end = [(k, v) for k, v in els if not isinstance(v, str) or v not in _YET]
+    if len(end) > 1 and end[-1][0] == "neg" and end[-2][0] == "num":
+        out.append(end[-2][1][-1])
+    on = False
+    for kind, v in els:
+        if kind == "neg":
+            on = True
+        elif kind == "num" and on:
+            out += v  # type: ignore[operator]
+        elif kind not in _BESIDE and kind != "num":
+            on = False
+    return out
+
+
 def _read(text: str) -> list[dict]:
     """Every clause: {raw, doors: [(word, number)], stock, help, unused, ill, person, person_sick, door_word}."""
     raws = _split(text)
@@ -246,12 +284,20 @@ def _read(text: str) -> list[dict]:
         c["ill"] = bool(_SYMPTOM_RE.search(without_denials(raw)))
         c["person"] = any(k == "person" for k, _ in els)
         c["another"] = any(v in _ANOTHER for k, v in els if k == "other")
+        c["not"] = _excluded(els)
+        c["undo_bare"] = False
         c["door_word"] = False
         c["person_sick"] = False
         out.append(c)
         if not kws:
             doors, unused, whole = _after(els, 0, len(els))
-            beside = doors if els and els[0][0] in ("num", "join") and not (c["ill"] or c["person"]) else []
+            beside = (
+                doors
+                if els
+                and (els[0][0] in ("num", "join", "house") or els[0][1] in ("la", "na"))
+                and not (c["ill"] or c["person"])
+                else []
+            )
             if whole and beside and all(k in _BESIDE or k == "num" for k, _ in els):
                 if carry:
                     c["doors"] = [(carry, n) for n in beside]
@@ -317,6 +363,7 @@ def _read(text: str) -> list[dict]:
             elif neg:
                 c["unused"] += doors
             else:
+                c["undo_bare"] = c["undo_bare"] or (kind == "undo" and not doors)
                 c["door_word"] = c["door_word"] or kind != "sick" or bool(doors)
                 c["doors"] += [(kind, n) for n in doors]
                 if kind == "sick" and not doors and c["person"]:  # "my child is sick": a person, no door
@@ -353,7 +400,18 @@ def parse(text: str) -> dict:
     """{actions: {word: [building, ...]}, stock_left, help, unsure: [numbers not used], unrecognised}."""
     clauses = _read(text)
     actions: dict[str, list[int]] = {}
+    taken_back: list[int] = []
+    last: list[tuple[str, int]] = []
     for c in clauses:
+        if c[
+            "undo_bare"
+        ]:  # "DONE 9 UNDO": which door? Not guessed: nothing is changed, and the reply says so
+            back = [n for kind, n in c["doors"] or last if kind != "sick"]
+            taken_back += back
+            c["doors"] = [(k, n) for k, n in c["doors"] if n not in back]
+            for nums in actions.values():
+                nums[:] = [n for n in nums if n not in back]
+        last = c["doors"] or last
         for kind, n in c["doors"]:
             # the last word about a door counts; a SICK is only taken back by UNDO, never by DONE
             for other, nums in actions.items():
@@ -362,8 +420,16 @@ def parse(text: str) -> dict:
             nums = actions.setdefault(kind, [])
             if n not in nums and len(nums) < MAX_NUMBERS:
                 nums.append(n)
+    for i, c in enumerate(clauses):  # "10 to 14 except 12": 12 was not visited
+        for n in c["not"]:
+            if any(d == n and k != "sick" for x in clauses[: i + 1] for k, d in x["doors"]):
+                taken_back.append(n)
+                for kind, nums in actions.items():
+                    if kind != "sick" and n in nums:
+                        nums.remove(n)
     used = {n for nums in actions.values() for n in nums}
     unsure = [n for c in clauses if not (c["ill"] or c["person_sick"]) for n in c["unused"] if n not in used]
+    unsure += [n for n in taken_back if n not in used]
     words = [w for w in _TOKENS.findall(fold(text)) if w[0].isalpha() and w not in KEYWORDS and len(w) > 2]
     return {
         "actions": {k: v for k, v in actions.items() if v},

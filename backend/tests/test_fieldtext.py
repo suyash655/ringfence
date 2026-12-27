@@ -89,3 +89,135 @@ def test_a_strange_text_is_read_fast(text):
     t = time.perf_counter()
     fieldtext.parse(text), fieldtext.case_words(text), fieldtext.ill(text)
     assert time.perf_counter() - t < 2
+
+
+# The tester's second list (2026-12-27, round 4), written without seeing how the reader works on them: 65 of 86
+# were fully right at the time. Third value: a door that MAY also be marked (a sick person named with a door).
+# ASKED: the reader does not understand these, so the reply must name them.
+TESTER_2 = [
+    ('done 5 6 7 nobody home 8', {'done': [5, 6, 7], 'locked': [8]}, {}),
+    ('Finished 12 and 13. 14 refused', {'done': [12, 13], 'refused': [14]}, {}),
+    ('hi boss 9 ok 10 ok 11 locked', {'done': [9, 10], 'locked': [11]}, {}),
+    ('DONE 3 . DONE 4 . the lady in 5 said come back tomorrow', {'done': [3, 4]}, {}),
+    ('All houses from 18 to 22 done', {'done': [18, 19, 20, 21, 22]}, {}),
+    ('completed 15,16, 17 was locked', {'done': [15, 16], 'locked': [17]}, {}),
+    ('15 & 16 done, gate closed at 17', {'done': [15, 16], 'locked': [17]}, {}),
+    ('done with 23, 3 kids there', {'done': [23]}, {}),
+    ('SICK 6 grandmother very weak vomiting since 2 days', {'sick': [6]}, {}),
+    ('house 12: two children with watery diarrhoea, 2 and 4 years', {}, {'sick': [12]}),
+    ('man at 19 has rice water stool, send ambulance', {}, {'sick': [19]}),
+    ('11 done. 12 done. 13 sick baby 9 months loose stools', {'done': [11, 12], 'sick': [13]}, {}),
+    ('DONE 44 45 46 47 48 49 50 51', {'done': [44, 45, 46, 47, 48, 49, 50, 51]}, {}),
+    ('done 10 to 14 except 12', {'done': [10, 11, 13, 14]}, {}),
+    ('not finished 21 yet will go 4 pm', {}, {}),
+    ('DONE 26 next house 27 tomorrow', {'done': [26]}, {}),
+    ('Refused: 28, 29. Done: 30, 31', {'refused': [28, 29], 'done': [30, 31]}, {}),
+    ('5 kits left done 52 53', {'done': [52, 53]}, {}),
+    ('kits 12 done 54', {'done': [54]}, {}),
+    ('the mother at 55 is sick but children ok', {'sick': [55]}, {}),
+    ('everybody healthy at 56 done', {'done': [56]}, {}),
+    ('undo 44 sorry wrong door, done 45', {'undo': [44], 'done': [45]}, {}),
+    ('SICK 1 and also sick 2', {'sick': [1, 2]}, {}),
+    ('team B day 2: done 3 4 5', {'done': [3, 4, 5]}, {}),
+    ('we are 4 today, done 16 17', {'done': [16, 17]}, {}),
+    ('door 8 locked door 9 locked door 10 done', {'locked': [8, 9], 'done': [10]}, {}),
+    ('DONE 21.22.23', {'done': [21, 22, 23]}, {}),
+    ('Ok done 29 30 pls send more kits, 2 left', {'done': [29, 30]}, {}),
+    ('DONE 44 / LOCKED 45 / SICK 46 / STOCK 4', {'done': [44], 'locked': [45], 'sick': [46]}, {}),
+    ('45 done 46 sick boy 10yrs vomiting + diarrhoea 47 locked', {'done': [45], 'sick': [46], 'locked': [47]}, {}),
+    ('acabei 5 e 6', {'done': [5, 6]}, {}),
+    ('casas 7, 8 e 9 prontas', {'done': [7, 8, 9]}, {}),
+    ('10 feito 11 feito 12 ninguém em casa', {'done': [10, 11], 'locked': [12]}, {}),
+    ('fechado 13, volto às 15', {'locked': [13]}, {}),
+    ('na casa 14 a senhora está doente, vomita muito', {'sick': [14]}, {}),
+    ('feito 16 e 17, faltam 3 casas', {'done': [16, 17]}, {}),
+    ('recusaram na 18', {'refused': [18]}, {}),
+    ('feito 19 20 21 às 14h30', {'done': [19, 20, 21]}, {}),
+    ('menino de 3 anos com diarreia na 22', {}, {'sick': [22]}),
+    ('DOENTE 24, bebé de 8 meses, fezes líquidas', {'sick': [24]}, {}),
+    ('feito 28 a 31', {'done': [28, 29, 30, 31]}, {}),
+    ('restam 7 kits. feito 44', {'done': [44]}, {}),
+    ("5 et 6 c'est fait", {'done': [5, 6]}, {}),
+    ('fini la 7, la 8 personne', {'done': [7], 'locked': [8]}, {}),
+    ('fait 9 10 11, 12 fermé', {'done': [9, 10, 11], 'locked': [12]}, {}),
+    ('malade au 13, vieux monsieur, il vomit depuis hier', {'sick': [13]}, {}),
+    ("14 refuse d'ouvrir", {'refused': [14]}, {}),
+    ('fait 15 à 18', {'done': [15, 16, 17, 18]}, {}),
+    ('visité 20 à 16h', {'done': [20]}, {}),
+    ('la fille du 21 a la diarrhée, 6 ans', {}, {'sick': [21]}),
+    ('fermé 22 et 23, je repasse demain 8h', {'locked': [22, 23]}, {}),
+    ('MALADE 24 et 26, deux cas de diarrhée', {'sick': [24, 26]}, {}),
+    ('il reste 9 kits, fait 27 28', {'done': [27, 28]}, {}),
+    ('annuler 27', {'undo': [27]}, {}),
+    ('ya hice la 5 y la 6', {'done': [5, 6]}, {}),
+    ('listo 7 8 9, la 10 cerrada', {'done': [7, 8, 9], 'locked': [10]}, {}),
+    ('en la 11 no hay nadie', {'locked': [11]}, {}),
+    ('hecho 12 a las 3 de la tarde', {'done': [12]}, {}),
+    ('señora enferma en la 13 con vómitos', {'sick': [13]}, {}),
+    ('rechazaron en la 14', {'refused': [14]}, {}),
+    ('visitada 15, visitada 16, todos sanos', {'done': [15, 16]}, {}),
+    ('niña 4 años con diarrea en casa 17', {}, {'sick': [17]}),
+    ('hechas de la 18 a la 21', {'done': [18, 19, 20, 21]}, {}),
+    ('no terminé la 22', {}, {}),
+    ('ENFERMO 23 hombre 50 años no para de vomitar', {'sick': [23]}, {}),
+    ('quedan 6 kits, hecho 24', {'done': [24]}, {}),
+    ('cerrado 26 27 vuelvo el 28', {'locked': [26, 27]}, {}),
+    ('nimemaliza 5 na 6', {'done': [5, 6]}, {}),
+    ('nyumba 7 na 8 zimekamilika', {'done': [7, 8]}, {}),
+    ('9 imefungwa, 10 imefungwa', {'locked': [9, 10]}, {}),
+    ('mgonjwa nyumba 11, mama anatapika sana', {'sick': [11]}, {}),
+    ('tayari 12 13 14 saa 4', {'done': [12, 13, 14]}, {}),
+    ('mtoto wa miaka 3 anaharisha nyumba 16', {}, {'sick': [16]}),
+    ('amekataa 17', {'refused': [17]}, {}),
+    ('hakuna mtu 18', {'locked': [18]}, {}),
+    ('bado sijaenda 19', {}, {}),
+    ('kamili 20 hadi 23', {'done': [20, 21, 22, 23]}, {}),
+    ('vifaa vimebaki 8, kamili 24', {'done': [24]}, {}),
+    ('mzee nyumba 26 anaumwa tumbo na kuharisha', {}, {'sick': [26]}),
+]  # fmt: skip
+ASKED = [
+    ('went to 20 twice, nobody answers', [20]),
+    ('d0ne 14', [14]),
+    ('doen 18 19', [18, 19]),
+    ('tudo bem na 23, ninguém doente, feito', [23]),
+    ('ainda não fiz a 26, só a 27', [27]),
+    ('pas de malade au 19, fait', [19]),
+    ('hakuna mgonjwa 15, kamili', [15]),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("text", "doors", "may"), TESTER_2)
+def test_the_testers_second_list(text, doors, may):
+    got = fieldtext.parse(text)["actions"]
+    got = {k: sorted(v) for k, v in got.items()}
+    assert got in (doors, {**doors, **may})
+
+
+@pytest.mark.parametrize(("text", "numbers"), ASKED)
+def test_a_text_that_is_not_understood_is_asked_about(text, numbers):
+    p = fieldtext.parse(text)
+    assert p["actions"] == {} and set(numbers) <= set(p["unsure"])
+
+
+@pytest.mark.parametrize(
+    ("text", "doors", "named"),
+    [
+        ("fait 5 6, le 12", {"done": [5, 6]}, [12]),  # the 12th, a date
+        ("hecho 2 a las 10 y 4", {"done": [2]}, [4]),  # at ten past, not doors 2 to 10
+        ("done 14 with 2", {"done": [14]}, [2]),
+        ("kamili 4, 5 bado", {"done": [4]}, [5]),
+        ("done 4 5 not yet", {"done": [4]}, [5]),
+        ("fait 4, 5 pas encore", {"done": [4]}, [5]),
+        ("done 5 6 nobody sick", {"done": [5, 6]}, []),
+        ("11 locked 9 ok", {"locked": [11], "done": [9]}, []),
+        ("boy 14 ok", {}, []),  # his age
+        ("is 14 ok?", {}, [14]),
+        ("DONE 9 UNDO", {}, [9]),
+        ("DONE 9, SICK 10, UNDO", {"done": [9], "sick": [10]}, []),
+        ("fait 14, 8 personne", {"done": [14]}, [8]),
+        ("I did not go to 15. DONE 15", {"done": [15]}, []),
+    ],
+)  # fmt: skip
+def test_a_door_nobody_visited_is_never_marked(text, doors, named):
+    p = fieldtext.parse(text)
+    assert (p["actions"], p["unsure"]) == (doors, named)
