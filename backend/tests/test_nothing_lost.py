@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from tests.test_field import _dispatched, _phone
 
-from ringfence import visits
+from ringfence import services, visits
 from ringfence.db import one, rows
 
 
@@ -289,3 +289,41 @@ def test_the_reply_names_the_numbers_it_did_not_use(client, conn):
         r["id"]: r["status"] for r in rows(conn, "SELECT id, status FROM targets WHERE id IN (?,?)", (x, y))
     }
     assert got[x] == "done" and got[y] != "done"
+
+
+# ---- round 4 of the independent tester, 2026-12-27 ---------------------------------------------------
+
+
+def test_reports_of_one_team_are_never_stored_under_another(client, conn):
+    _, a = _dispatched(client, conn)
+    phone, _ = _phone(client, a["team_id"])
+    other = one(conn, "SELECT id FROM teams WHERE id<>? ORDER BY id", (a["team_id"],))["id"]
+    n = one(conn, "SELECT count(*) n FROM events")["n"]
+    for path, body in (("report", {"key": "help-0001-abcd", "help": True, "note": "car broke down"}),
+                       ("case", {"key": "case-0011-abcd", "description": "child watery diarrhoea", "place": "well"})):  # fmt: skip
+        r = phone.post(f"/api/field/{path}", json={**body, "team_id": other})
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "wrong_team")
+        assert one(conn, "SELECT count(*) n FROM events")["n"] == n
+        assert phone.post(f"/api/field/{path}", json={**body, "team_id": a["team_id"]}).status_code < 300
+        n = one(conn, "SELECT count(*) n FROM events")["n"]
+
+
+@pytest.mark.parametrize(
+    ("proof", "words"), [("not_proven", "more time"), ("impossible", "more teams or kits")]
+)
+def test_the_planner_never_stops_without_a_next_step(client, conn, monkeypatch, proof, words):
+    """A slow computer: no plan, and no rule change the agent may propose."""
+    _dispatched(client, conn)
+    real = services.solve
+
+    def nothing_found(snap, time_limit_s=20.0):
+        out = real(snap, time_limit_s=time_limit_s)
+        out["plans"]["cpsat"]["solver_status"] = "UNKNOWN"
+        diag = {"proof_status": proof, "kits_short_by": 0, "capacity_short_by": 0, "deadline_day": 3}
+        return {**out, "feasible": False, "diagnosis": diag, "repair_options": []}
+
+    monkeypatch.setattr(services, "solve", nothing_found)
+    r = client.post("/api/agents/planner", json={"time_limit_s": 1}).json()
+    assert r["action"] == "escalated" and words in r["manual_options"][0]["text"]
+    plan = client.get(f"/api/plans/{r['plan_id']}").json()
+    assert words in plan["checks"]["repair_options"][0]["text"]  # what the officer's screen lists

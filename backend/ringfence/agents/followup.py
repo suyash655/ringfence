@@ -50,7 +50,7 @@ def run_next_day(
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
-            "error": "another followup run is already in progress",
+            "error": "the next day is already being prepared; wait a moment",
         }
     try:
         today = int(get_setting(conn, "clock_day", "0"))

@@ -54,7 +54,7 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
-            "error": "another planner run is already in progress",
+            "error": "another plan is already being made; wait until it is ready",
         }
     try:
         run.step(
@@ -96,6 +96,12 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
             manual = [o for o in solved["repair_options"] if o["id"] not in AUTO]
             if len(repairs) >= MAX_REPAIRS or not options:
                 why = "repair limit reached" if options else "no rule-only repair exists"
+                if not manual:  # never stop without a next step
+                    manual = [{"id": "more_time", "change": {}, "manual": True, "needs": "about two minutes",
+                               "text": "Plan again with more time: no plan was finished, and none was proven impossible"
+                               if diag.get("proof_status") != "impossible"
+                               else "Ask for more teams or kits: today's cannot meet even the lowered target"}]  # fmt: skip
+                    solved["repair_options"] = [*solved["repair_options"], *manual]
                 run.step(
                     "decide",
                     f"Stop: {why}. Escalate to the officer with the manual options.",
