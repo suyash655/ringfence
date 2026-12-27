@@ -301,7 +301,93 @@ TESTER_3 = [
 ]  # fmt: skip
 
 
-@pytest.mark.parametrize(("text", "doors", "may"), TESTER_3)
+# The tester's fourth list (round 6), half of it ordinary reports. 71 of 81 were fully right.
+TESTER_4 = [
+    ('DONE 5, 6, 7, 8', {'done': [5, 6, 7, 8]}, {}),
+    ('finished 9 10 and 11', {'done': [9, 10, 11]}, {}),
+    ('12 is done, 13 is locked', {'done': [12], 'locked': [13]}, {}),
+    ('14 and 15 completed, nobody at 16', {'done': [14, 15], 'locked': [16]}, {}),
+    ('visited 17 18 19 all good', {'done': [17, 18, 19]}, {}),
+    ('LOCKED 20 21', {'locked': [20, 21]}, {}),
+    ('22 refused to open', {'refused': [22]}, {}),
+    ('DONE 23. LOCKED 24. SICK 26', {'done': [23], 'locked': [24], 'sick': [26]}, {}),
+    ('we did 27 and 28 this morning', {'done': [27, 28]}, {}),
+    ('DONE 29 30 31, 5 kits left', {'done': [29, 30, 31]}, {}),
+    ('old man at 44 has watery diarrhoea', {}, {'sick': [44]}),
+    ('DONE 45 46 47 finished at 3:15 pm', {'done': [45, 46, 47]}, {}),
+    ('48 done 49 done 50 locked', {'done': [48, 49], 'locked': [50]}, {}),
+    ('FEITO 5, 6 e 7', {'done': [5, 6, 7]}, {}),
+    ('casa 8 feita e casa 9 feita', {'done': [8, 9]}, {}),
+    ('10 fechada, 11 recusou', {'locked': [10], 'refused': [11]}, {}),
+    ('terminei 12 13 14 às 10h20', {'done': [12, 13, 14]}, {}),
+    ('DOENTE 15, mulher de 40 anos com diarreia', {'sick': [15]}, {}),
+    ('visitei a 16 e a 17', {'done': [16, 17]}, {}),
+    ('feito 18 até 21', {'done': [18, 19, 20, 21]}, {}),
+    ('FAIT 5, 6 et 7', {'done': [5, 6, 7]}, {}),
+    ('maison 8 faite, maison 9 fermée', {'done': [8], 'locked': [9]}, {}),
+    ('10 refusé, 11 fait', {'refused': [10], 'done': [11]}, {}),
+    ('terminé 12 13 14 à 15h', {'done': [12, 13, 14]}, {}),
+    ('MALADE 16, enfant de 4 ans diarrhée', {'sick': [16]}, {}),
+    ("j'ai fait la 17 et la 18", {'done': [17, 18]}, {}),
+    ('fait de 19 à 22', {'done': [19, 20, 21, 22]}, {}),
+    ('HECHO 5, 6 y 7', {'done': [5, 6, 7]}, {}),
+    ('casa 8 hecha, casa 9 cerrada', {'done': [8], 'locked': [9]}, {}),
+    ('10 rechazó, 11 hecho', {'refused': [10], 'done': [11]}, {}),
+    ('terminé 12 13 14 a las 4', {'done': [12, 13, 14]}, {}),
+    ('ENFERMO 15, niña de 3 años con diarrea', {'sick': [15]}, {}),
+    ('ya visité la 16 y la 17', {'done': [16, 17]}, {}),
+    ('hecho del 18 al 21', {'done': [18, 19, 20, 21]}, {}),
+    ('KAMILI 5, 6 na 7', {'done': [5, 6, 7]}, {}),
+    ('nyumba 8 imekamilika, nyumba 9 imefungwa', {'done': [8], 'locked': [9]}, {}),
+    ('10 amekataa, 11 kamili', {'refused': [10], 'done': [11]}, {}),
+    ('nimemaliza 12 13 14 saa 5 asubuhi', {'done': [12, 13, 14]}, {}),
+    ('MGONJWA 15, mtoto miaka 3 anaharisha', {'sick': [15]}, {}),
+    ('tumemaliza nyumba 16 na 17', {'done': [16, 17]}, {}),
+    ('kamili 18 mpaka 21', {'done': [18, 19, 20, 21]}, {}),
+    ('are 5 and 6 done already?', {}, {}),
+    ('who did 7?', {}, {}),
+    ('lunch at 12 ok', {}, {}),
+    ('DONE 8 at 9.30', {'done': [8]}, {}),
+    ('back by 10, done 11', {'done': [11]}, {}),
+    ('visited 13 houses today', {}, {}),
+    ('only 14 more to do', {}, {}),
+    ('DONE 15 sorry not 15 but 16', {'done': [16]}, {}),
+    ('DONE 17 18, correction: 18 refused', {'done': [17], 'refused': [18]}, {}),
+    ('do not mark 19 as done', {}, {}),
+    ('please check 20 tomorrow', {}, {}),
+    ('20 people at 21, all fine, done', {'done': [21]}, {}),
+    ('if 22 is done can I go home?', {}, {}),
+    ('phone 23 44 45 46 if urgent', {}, {}),
+    ('we gave 24 kits, ok', {}, {}),
+    ('DONE 26, 3 of 5 people home', {'done': [26]}, {}),
+    ('no one sick at 19, DONE 19', {'done': [19]}, {}),
+    ('a 5 está feita?', {}, {}),
+    ('almoço às 12 ok', {}, {}),
+    ('feito 13 das 20 casas', {}, {}),
+    ('feito 14 15, não, a 15 está fechada', {'done': [14], 'locked': [15]}, {}),
+    ('vou fazer 16 e 17 depois', {}, {}),
+    ('não consegui fazer a 18', {}, {}),
+    ('la 5 est faite ?', {}, {}),
+    ('pause à 12 ok', {}, {}),
+    ('fait 13 maisons sur 20', {}, {}),
+    ('fait 14 15, non, 15 est fermée', {'done': [14], 'locked': [15]}, {}),
+    ('je ferai 16 et 17 demain', {}, {}),
+    ('on est 18 ok', {}, {}),
+    ('¿hecho 5 y 6?', {}, {}),
+    ('reunión a las 12 ok', {}, {}),
+    ('hechas 13 de 20 casas', {}, {}),
+    ('hecho 14 15, no, la 15 está cerrada', {'done': [14], 'locked': [15]}, {}),
+    ('voy a hacer 16 y 17 luego', {}, {}),
+    ('5 na 6 zimekamilika?', {}, {}),
+    ('mkutano saa 12 sawa', {}, {}),
+    ('nimemaliza nyumba 13 kati ya 20', {}, {}),
+    ('kamili 14 15, hapana, 15 imefungwa', {'done': [14], 'locked': [15]}, {}),
+    ('nitafanya 16 na 17 baadaye', {}, {}),
+    ('bado sijamaliza 18', {}, {}),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("text", "doors", "may"), TESTER_3 + TESTER_4)
 def test_the_testers_traps(text, doors, may):
     p = fieldtext.parse(text)
     got = {(k, n) for k, v in p["actions"].items() for n in v}
@@ -339,3 +425,25 @@ def test_ok_questions_and_corrections(text, doors):
 def test_numbers_on_both_sides_of_the_word(text, doors, named):
     p = fieldtext.parse(text)
     assert (p["actions"], p["unsure"]) == (doors, named)
+
+
+@pytest.mark.parametrize(
+    ("text", "doors", "named"),
+    [
+        ("DONE 8 at 9.30", {"done": [8]}, [9, 30]), ("DONE 8 at 10.15", {"done": [8]}, [10, 15]), ("fait 8 à 9.30", {"done": [8]}, [9, 30]),
+        ("DONE 8 at 9 30", {"done": [8]}, [9, 30]), ("DONE 11 12.30", {"done": [11]}, [12, 30]), ("DONE 8 27.12", {"done": [8]}, [27, 12]),
+        ("9.30 DONE 8", {"done": [8]}, [9, 30]), ("DONE 14.15", {"done": [14, 15]}, []), ("DONE 21.22.23", {"done": [21, 22, 23]}, []),
+        ("DONE 8, temp 38.5", {"done": [8]}, [38, 5]), ("DONE 9.30", {}, [9, 30]),
+        ("done from 18 to 21", {"done": [18, 19, 20, 21]}, []), ("feito de 18 a 21", {"done": [18, 19, 20, 21]}, []),
+        ("feito da 18 à 21", {"done": [18, 19, 20, 21]}, []), ("fait du 18 au 21", {"done": [18, 19, 20, 21]}, []),
+        ("hecho del 18 al 21", {"done": [18, 19, 20, 21]}, []), ("kamili kuanzia 18 hadi 21", {"done": [18, 19, 20, 21]}, []),
+        ("kamili 18 mpaka 21", {"done": [18, 19, 20, 21]}, []), ("we worked from 8 to 12, done 14", {"done": [14]}, [8, 9, 10, 11, 12]),
+    ],
+)  # fmt: skip
+def test_a_dot_can_be_a_time_and_a_range_can_be_long(text, doors, named):
+    p = fieldtext.parse(text)
+    assert (p["actions"], p["unsure"]) == (doors, named)
+
+
+def test_hours_after_the_doors_are_not_doors():
+    assert fieldtext.parse("DONE 14 from 9 to 11")["actions"] == {"done": [14]}
