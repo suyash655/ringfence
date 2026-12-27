@@ -244,3 +244,48 @@ def test_only_one_planner_runs_at_a_time(dbpath):
         got = list(ex.map(go, range(6)))
     started = [run.id for _, run in got if run]
     assert len(started) == 1 and all(other == started[0] for other, run in got if not run)
+
+
+# ---- round 3 of the independent tester, 2026-12-27 ---------------------------------------------------
+
+
+def test_two_next_day_requests_move_one_day(client, conn):
+    r = [
+        client.post("/api/agents/next-day", json={"time_limit_s": 1, "from_day": 0}).json() for _ in range(2)
+    ]
+    assert [x["action"] for x in r] == ["next_day", "already_done"] and "already day 1" in r[1]["summary"]
+    assert one(conn, "SELECT value FROM ops_settings WHERE key='clock_day'")["value"] == "1"
+
+
+def test_next_day_waits_for_a_plan_being_made(client, conn):
+    from ringfence.agents.runtime import Run
+
+    Run(conn, "munhava", "planner", "t", {}, tools=set())
+    r = client.post("/api/agents/next-day", json={"time_limit_s": 1}).json()
+    assert r["status"] == "blocked" and "plan is being made" in r["error"]
+    assert (one(conn, "SELECT value FROM ops_settings WHERE key='clock_day'") or {"value": "0"})[
+        "value"
+    ] == "0"
+
+
+def test_the_officer_sees_the_leaders_own_words_about_the_place(client, conn):
+    _, a = _dispatched(client, conn)
+    phone, _ = _phone(client, a["team_id"])
+    door = a["targets"][0]
+    phone.post("/api/field/case", json={"key": "case-0010-abcd", "description": "child 4 years watery diarrhoea",
+                                        "building": door, "place": "by the well"})  # fmt: skip
+    c = one(conn, "SELECT location_text, status FROM cases ORDER BY rowid DESC LIMIT 1")
+    assert c == {"location_text": f"building {door} · by the well", "status": "located"}
+
+
+def test_the_reply_names_the_numbers_it_did_not_use(client, conn):
+    _, a = _dispatched(client, conn)
+    _phone(client, a["team_id"])
+    leader = one(conn, "SELECT leader_id FROM teams WHERE id=?", (a["team_id"],))["leader_id"]
+    x, y = a["targets"][:2]
+    client.post("/api/inbound/judge", json={"sender_id": leader, "text": f"DONE {x} but not {y}"})
+    assert f"NOT used, please check: {y}" in _last_reply(client)
+    got = {
+        r["id"]: r["status"] for r in rows(conn, "SELECT id, status FROM targets WHERE id IN (?,?)", (x, y))
+    }
+    assert got[x] == "done" and got[y] != "done"

@@ -184,7 +184,7 @@ def receive(conn: sqlite3.Connection, district_id: str, *, channel: str, sender_
         result.update(_handle_approval(conn, district_id, person, text, channel, eid))
     elif kind == "visit_report":
         result.update(_handle_visit(conn, district_id, person, text, eid))
-        sick_person = visits.case_words(text, sick_doors_done=bool(result.get("sick_targets")))
+        sick_person = visits.case_words(text, opened=set(result.get("sick_targets") or ()))
         if sick_person and _paused(conn):
             result["case"] = _hold(conn, district_id, eid, person)
             if result["status"] == "nothing_applied":
@@ -249,7 +249,7 @@ def release_held(conn) -> int:
         )
         text = json.loads(e["payload_json"])["text"]
         if e["kind"] == "visit_report":  # the doors (and any SICK door) were handled when it arrived
-            text = visits.case_words(text, sick_doors_done=True) or visits.case_words(text)
+            text = visits.case_words(text, opened=True) or visits.case_words(text)
         try:
             res = _handlers["case_report"](conn, e["district_id"], e["id"], text, person)  # type: ignore[operator]
             if res.get("status") == "blocked":  # switched on again in the middle of this one
@@ -291,7 +291,7 @@ def _handle_approval(conn, district_id, person, text, channel, eid) -> dict:
     return {"status": "approved", "plan_id": plan["id"]}
 
 
-UNDONE = " · UNDO by the team: ask them before closing"
+UNDONE = "UNDO by the team, ask them before closing · "
 
 
 def _handle_visit(conn, district_id, person, text, eid) -> dict:
@@ -300,10 +300,11 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
         return {"status": "rejected", "reason": "sender leads no team"}
     res = visits.apply_report(conn, team["id"], text)
     sick_at, new_cases = [], 0
-    said = visits.sick_words(text)
+    # {door: what the leader wrote about the person there}, when it says more than "SICK 17"
+    said = {n: w for n, w in visits.people(text)[0].items() if visits.parse(w)["unrecognised"]}
     for tid in res["undone_sick"]:
         conn.execute(
-            "UPDATE cases SET description = description || ?, updated_at=? WHERE district_id=? AND location_text=?"
+            "UPDATE cases SET description = ? || description, updated_at=? WHERE district_id=? AND location_text=?"
             " AND description LIKE 'SICK reported%' AND status NOT IN ('closed','rejected') AND instr(description, ?) = 0",
             (UNDONE, now(), district_id, f"building {tid}", UNDONE),
         )
@@ -321,7 +322,7 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
         ).rowcount
         if not again:
             new_cases += 1
-            services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}" + (f": {said}" if said else ""),
+            services.create_case(conn, district_id, description=f"SICK reported by {team['name']} at building {tid}" + (f": {said[tid]}" if said.get(tid) else ""),
                                  location_text=f"building {tid}", lat=b["lat"], lon=b["lon"], age_band=None, event_id=eid)  # fmt: skip
         sick_at.append((b["lat"], b["lon"]))
     lang = i18n.district_lang(conn, district_id)
@@ -345,11 +346,13 @@ def _handle_visit(conn, district_id, person, text, eid) -> dict:
     if res["help"]:
         parts.append(i18n.t(lang, "visit_help"))
     counted = bool(res["applied"] or res["help"] or res["stock_left"] is not None)
+    if res["unsure"]:
+        parts.append(i18n.t(lang, "numbers_not_used", ids=" ".join(map(str, res["unsure"][:12]))))
     if not counted:
         parts.append(i18n.t(lang, "visit_format"))
     reply(conn, district_id, {**person, "role": "chw"}, " · ".join(parts), event_id=eid)
     return {
         "status": "applied" if counted else "nothing_applied",
         "team": team["name"],
-        **{k: res[k] for k in ("applied", "rejected", "sick_targets", "kits_used", "unrecognised")},
+        **{k: res[k] for k in ("applied", "rejected", "sick_targets", "kits_used", "unsure", "unrecognised")},
     }
