@@ -241,6 +241,7 @@ const S = {
   cases: LS.get("cases", []),          // new-case reports waiting: [{key, ...}]
   caseDraft: LS.get("caseDraft", ""), casePlace: LS.get("casePlace", ""),
   waitUntil: 0,                        // the server asked for a pause (too many reports in a short time)
+  owner: LS.get("owner", null) || (LS.get("today", null)?.team ?? null),
   parked: LS.get("parked", {}),        // unsent reports of another team that used this phone: {team_id: {...}}
   lastSent: LS.get("lastSent", null), online: navigator.onLine, sending: false,
   gpsErr: null, gpsWatch: null, heading: null, navTarget: null, lastNav: 0,  // live GPS + compass for "you are N m from this door"
@@ -250,7 +251,8 @@ const S = {
 };
 // The app can be open in two tabs. What waits to be sent lives in the phone's storage, not in one tab's
 // memory: every change reads it first, so a tab never writes over what the other one saved.
-const WAITING = { queue: () => [], inflight: () => null, extras: () => [], cases: () => [], parked: () => ({}) };
+const WAITING = { queue: () => [], inflight: () => null, extras: () => [], cases: () => [], parked: () => ({}),
+  owner: () => null };  // the team whose reports these are: {id, name}
 const reread = () => { for (const k in WAITING) S[k] = LS.get(k, WAITING[k]()); };
 const change = (fn) => { reread(); const out = fn(); for (const k in WAITING) LS.set(k, S[k]); return out; };
 // doors (a changed answer is still one door) + HELP / bag counts + new cases
@@ -262,7 +264,7 @@ async function api(path, body) {
     { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   if (r.status === 401 && !path.endsWith("/login")) { S.signedIn = false; LS.set("signedIn", false); render(); }
-  if (!r.ok) { const e = new Error(data?.error?.message || r.statusText); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(data?.error?.message || r.statusText); e.status = r.status; e.code = data?.error?.code; throw e; }
   return data;
 }
 
@@ -326,6 +328,7 @@ async function flush() {
     }
   } catch (e) {
     if (!e.status) S.online = false; // network error: keep everything, try again later
+    if (e.code === "wrong_team") await loadToday();
     if (e.status === 429) { S.waitUntil = Date.now() + 60000; toast(tx("tooMany"), false); }
   } finally { S.sending = false; renderSync(); }
 }
@@ -342,9 +345,10 @@ async function sendNext() {
   if (S.inflight) {
     const b = S.inflight;
     let r = null;
-    try { r = await api("/api/field/report", b); } catch (e) {
+    try { r = await api("/api/field/report", { ...b, team_id: S.owner?.id }); } catch (e) {
       if (e.status === 429) { change(() => { if (S.inflight?.key === b.key) S.inflight.key = newKey("r"); }); throw e; } // blocked = nothing applied; new key, and a pause below
       // refused for a reason the officer can fix (e.g. no team leader): say so, keep the visits, try again
+      if (e.code === "wrong_team") throw e; // the phone was handed over: flush() puts these aside
       if (e.status === 409) { toast(e.message, false); held = e; }
       else {
         if (e.status >= 400 && e.status < 500 && e.status !== 401) { toast(e.message, false); answered(b); }
@@ -367,7 +371,7 @@ async function sendNext() {
     const c = S.cases[0];
     const done = () => change(() => { S.cases = S.cases.filter((x) => x.key !== c.key); });
     let r;
-    try { r = await api("/api/field/case", c); } catch (e) {
+    try { r = await api("/api/field/case", { ...c, team_id: S.owner?.id }); } catch (e) {
       if (e.status !== 400 && e.status !== 422) throw e;
       // refused as written: hand the words back to the leader, and let the reports behind it through
       done();
@@ -386,6 +390,7 @@ async function sendNext() {
 async function loadToday() {
   try {
     const [d, m] = await Promise.all([api("/api/field/today"), api("/api/field/messages")]);
+    switchTeam({ team_id: d.team.id, name: d.team.name }); // whoever is signed in now: never mix two teams
     S.today = d; S.msgs = m.items; S.online = true; S.signedIn = true; LS.set("signedIn", true);
     if (!LS.get("lang", null) && T[d.team.language]) L = T[d.team.language];
     LS.set("today", d); LS.set("msgs", m.items);
@@ -456,10 +461,10 @@ function renderLogin() {
 
 // A phone can be handed to another team with reports still waiting. They belong to the team that made
 // them: keep them aside on the phone, and send them when that team signs in here again.
-function switchTeam({ team_id: id }) {
-  const old = S.today?.team;
+function switchTeam({ team_id: id, name }) {
   if (!id) return;
   change(() => {
+    const old = S.owner || S.today?.team;
     if (old && old.id !== id) {
       const n = pendingVisits();
       if (n) {
@@ -472,10 +477,12 @@ function switchTeam({ team_id: id }) {
     }
     const back = S.parked[id];
     if (back) {
-      S.inflight = back.inflight || null; // empty until now: this team has just signed in
+      if (S.inflight && back.inflight) S.queue = [...back.inflight.visits, ...S.queue];
+      else S.inflight = S.inflight || back.inflight || null;
       S.queue = [...back.queue, ...S.queue]; S.extras = [...back.extras, ...S.extras]; S.cases = [...back.cases, ...S.cases];
       delete S.parked[id];
     }
+    S.owner = { id, name: name || (S.owner?.id === id ? S.owner.name : "") };
   });
 }
 
@@ -780,8 +787,8 @@ function renderHelp() {
     const n = pendingVisits();
     if (n && !confirm(L.signoutWarn(n))) return;
     LS.set("logoutDue", true); // without signal the server is told as soon as there is one
-    ["queue", "inflight", "extras", "cases", "caseDraft", "casePlace", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced"].forEach(LS.del);
-    Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], caseDraft: "", casePlace: "", caseBuilding: null, helpNote: "", today: null, msgs: [], lastSent: null, signedIn: false });
+    ["queue", "inflight", "extras", "cases", "caseDraft", "casePlace", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced", "owner"].forEach(LS.del);
+    Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], caseDraft: "", casePlace: "", caseBuilding: null, helpNote: "", today: null, msgs: [], lastSent: null, signedIn: false, owner: null });
     logoutDue();
     render();
   };
