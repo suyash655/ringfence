@@ -319,6 +319,13 @@ class FieldReport(BaseModel):
     stock_left: int | None = Field(default=None, ge=0, le=10000)
     help: bool = False
     note: str | None = Field(default=None, max_length=300)
+    team_id: str | None = Field(default=None, max_length=64, description="the team that made these reports")
+
+
+def _same_team(team_id: str | None, me: dict) -> None:
+    """A phone can change hands with reports still waiting. They are never stored under another team."""
+    if team_id and team_id != me["team_id"]:
+        raise api_error(409, "wrong_team", "these reports were made by another team; sign in with its code")
 
 
 def report_text(visits: list[Visit], stock_left: int | None, help_: bool) -> str:
@@ -341,6 +348,7 @@ def report_text(visits: list[Visit], stock_left: int | None, help_: bool) -> str
 
 @router.post("/field/report")
 def field_report(body: FieldReport, db=Depends(get_db), me=Depends(field_user)):
+    _same_team(body.team_id, me)
     if not me["leader_id"]:
         # Without a leader the report would be read as an anonymous case report, not visit results.
         raise api_error(409, "no_leader", "this team has no leader; ask the district officer to assign one")
@@ -402,6 +410,7 @@ class FieldCase(BaseModel):
     lon: float | None = Field(default=None, ge=-180, le=180)
     accuracy_m: float | None = Field(default=None, ge=0, le=100000)
     place: str | None = Field(default=None, max_length=200)
+    team_id: str | None = Field(default=None, max_length=64)
 
 
 GPS_MAX_ERROR_M = 50
@@ -412,6 +421,7 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
     """A team leader reports a suspected case they met. Location: a building number from the
     district, or the phone's GPS if it is precise (<= 50 m) and inside the district. Otherwise
     the case 'needs a pin' and the officer places it. The officer always draws the ring."""
+    _same_team(body.team_id, me)
     ext = "fieldcase-" + body.key
     dup = one(db, "SELECT id FROM events WHERE channel='web' AND external_id=?", (ext,))
     if dup:
