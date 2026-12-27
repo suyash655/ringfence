@@ -327,3 +327,13 @@ def test_the_planner_never_stops_without_a_next_step(client, conn, monkeypatch, 
     assert r["action"] == "escalated" and words in r["manual_options"][0]["text"]
     plan = client.get(f"/api/plans/{r['plan_id']}").json()
     assert words in plan["checks"]["repair_options"][0]["text"]  # what the officer's screen lists
+
+
+def test_a_sick_person_at_a_door_not_on_the_list_is_never_lost(client, conn):
+    _, a = _dispatched(client, conn)
+    leader = one(conn, "SELECT leader_id FROM teams WHERE id=?", (a["team_id"],))["leader_id"]
+    for text in ("SICK 9999, aged 42", "SICK 9999 watery diarrhoea child 3 years"):
+        n = one(conn, "SELECT count(*) n FROM cases")["n"]
+        client.post("/api/inbound/judge", json={"sender_id": leader, "text": text})
+        got = rows(conn, "SELECT status, description FROM cases ORDER BY rowid DESC LIMIT 2")
+        assert one(conn, "SELECT count(*) n FROM cases")["n"] == n + 1 and got[0]["status"] == "needs_pin"

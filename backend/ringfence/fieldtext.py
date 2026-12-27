@@ -46,13 +46,13 @@ def _set(words: str) -> set[str]:
 
 
 # ---- words, all without accents -----------------------------------------------------------------------
-_JOIN = _set("the c and e et y na ou or is was are were esta est foi ni all both todos todas tous building buildings"
+_JOIN = _set("the c and e et y na is was are were esta est foi ni all both todos todas tous building buildings"
              " edificio edificios batiment batiments jengo majengo number numero nr num")  # fmt: skip
 _HOUSE = _set(
     "houses homes doors casas portas maisons portes puertas house home door casa porta maison porte puerta nyumba mlango building edificio batiment jengo"
 )
 _AT = _set("at in em en au aux a la le chez kwenye katika no na")
-_NEG = _set("not no nobody none never without isn wasn didn hasn haven aren weren nao nem nunca ninguem nenhum"
+_NEG = _set("not no nobody none never without isn wasn didn hasn haven aren weren cannot couldn unable nao nem nunca ninguem nenhum"
             " nenhuma sem pas personne aucun aucune sans jamais nadie ningun ninguno ninguna sin nunca"
             " hakuna hamna bado sio si except excepto exceto sauf menos isipokuwa")  # fmt: skip
 _YET = _set("yet encore todavia ainda aun")
@@ -121,19 +121,28 @@ _CLEAN = [
     (r"\b(?:dia|date|data|fecha|tarehe|day|jour|siku ya)\W{1,2}\d{1,2}\b", " ~ "),
     (rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:de\s+|of\s+)?{_MONTH}|\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b", " ~ "),
     (r"\b\d{1,2}\s*[:h]\s*\d{2}\b(?:\s*[ap]\.?m\b\.?)?|\b\d{1,2}(?:\.\d{2})?\s*(?:[ap]\.?m\b\.?|h\b|hs\b|o'?clock)", " ~ "),
-    (r"\b(?:saa|as|a las|alle)\s+\d{1,2}\b(?=\s*(?:$|[,;.\n]|da |de la |ya |y |asubuhi|jioni))", " ~ "),
+    (r"\b(?:saa|as|a las|alle)\s+\d{1,2}\b(?=\s*(?:$|[,;.\n]|da |de la |ya |y |asubuhi|jioni|ok|sawa|hech|feit|kamili))", " ~ "),
     (r"\b\d+(?:st|nd|rd|th)\b", " ~ "),
     # ages
     (rf"\b\d{{1,3}}\s*-?\s*{_UNIT_AGE}(?:\s*old\b)?|\b\d{{1,3}}y\b|\b\d{{1,3}}\s*y\s*old\b", " ~ "),  # "5 y 6" is Spanish "and"
     (r"\b(?:aged?|age of|idade|edad|umri|miaka|miezi|under|over|below|above|menos de|moins de|chini ya)\s*(?:wa |de |of |:)?\s*\d{1,3}\b", " ~ "),
+    (r"\b(\d+)\s+(?:or|ou|o)\s+(\d+)\b", r" \1<\2 "),  # "14 or 15": which one?
+    # "13 of 20 houses": a count, not door 13
+    (rf"\b(\d+)\s*(?:of|out of|de|des|dos|das|sur|kati ya)\s*(?:the |las |los |les )?(\d+)\b(?:\s*{_COUNTED})?", r" \1<\2 "),
+    # "14 done 3 boys", but "SICK 14 girls vomiting" is door 14
+    (r"(\d\s+[^\W\d]+\s+)\d+\s+(?:boys|girls|men|women|babies)\b", r"\1 ~ "),
     # things that are counted
     (rf"\b\d+(?:[.,]\d+)?\s*(?:{_COUNTED}|%)", " ~ "),
     # ranges: "14-16", "14 to 16"
     (r"\b(\d+)\s*(?:-|–|\bto\b|\bate\b|\bhasta\b|\bau\b|\bhadi\b|\bthrough\b|\bal?\b)\s*(?:la |the |casa |house |nyumba )?(\d+)\b", r" \1>\2 "),
 ]  # fmt: skip
 _CLEAN_RE = [(re.compile(rx), to) for rx, to in _CLEAN]
-_CLAUSES = re.compile(r"[,;\n]+|\.(?!\d)|(?<!\d)\.")
-_TOKENS = re.compile(r"\d+>\d+|\d+|[^\W\d_]+|[~()]")
+# A question reports nothing: "is 28 done?", "est-ce que 13 est fait", "¿ya está hecha la 12?"
+_QUESTION = re.compile(
+    r"\?|^\W*(?:is|are|was|were|has|should|shall|can|could|may|must|do|does|did (?:you|we|i|they)|est-ce|devo|posso)\b"
+)
+_CLAUSES = re.compile(r"(?<=\?)\s+|[,;\n]+|\.(?!\d)|(?<!\d)\.")
+_TOKENS = re.compile(r"\d+[<>]\d+|\d+|[^\W\d_]+|[~()]")
 
 
 def fold(text: str) -> str:
@@ -152,6 +161,26 @@ def ill(text: str) -> bool:
     return bool(_SYMPTOM_RE.search(without_denials(text))) or any(c["person_sick"] for c in _read(text))
 
 
+_OK = _set("ok okay sawa")
+
+
+def _ok_is_done(toks: list[str], i: int, out: list) -> bool:
+    """ "9 ok 10 ok 11 locked", "house 9 ok" and "24 and 25 ok" mean done. "10 ok", "meeting at 9 ok" and
+    "team of 14 ok" do not say it is a door, and in "DONE 9 10 ok" the ok adds nothing."""
+    nxt = toks[i + 1] if i + 1 < len(toks) else ""
+    if not out or out[-1][0] != "num" or (nxt and not nxt[0].isdigit() and nxt not in _JOIN | _HOUSE):
+        return False
+    kinds = [k for k, _ in out]
+    if next(k for k in kinds if k in ("num", "kw")) != "num":
+        return False
+    pairs = sum(1 for a, b in zip(toks, toks[1:], strict=False) if a[0].isdigit() and b in _OK)
+    if len(out) > 1 and out[-2][0] == "kw":  # "11 locked 9 ok"
+        return True
+    if pairs > 1:
+        return len(out) < 2 or not (out[-2][0] in ("at", "person") or out[-2][1] in ("of", "de", "as", "las"))
+    return set(kinds) <= {"num", "join", "house"} and ("house" in kinds or kinds.count("num") > 1)
+
+
 # ---- one clause ------------------------------------------------------------------------------------------
 def _elements(clause: str) -> list[tuple[str, object]]:
     """The cleaned clause as (class, value): kw, num, join, house, at, neg, person, soft, other."""
@@ -159,18 +188,12 @@ def _elements(clause: str) -> list[tuple[str, object]]:
     toks = _TOKENS.findall(clause)
     for i, w in enumerate(toks):
         nxt = toks[i + 1] if i + 1 < len(toks) else ""
-        if (
-            w in ("ok", "okay")
-            and "?" not in clause
-            and out
-            and out[-1][0] == "num"
-            and not (len(out) > 1 and out[-2][0] == "person")
-            and next(k for k, _ in out if k in ("num", "kw")) == "num"
-            and (not nxt or nxt[0].isdigit() or nxt in _JOIN | _HOUSE)
-        ):  # "9 ok 10 ok 11 locked": the word comes after its number. In "DONE 9 10 ok" it adds nothing.
+        if w in _OK and _ok_is_done(toks, i, out):
             out.append(("kw", "done"))
             continue
-        if ">" in w:
+        if "<" in w:
+            out.append(("odd", [int(x) for x in w.split("<")]))
+        elif ">" in w:
             a, b = (int(x) for x in w.split(">"))
             out.append(("num", list(range(a, b + 1))) if 0 < b - a <= MAX_RANGE else ("odd", [a, b]))
         elif w.isdigit():
@@ -228,12 +251,12 @@ def _after(els: list, start: int, end: int) -> tuple[list[int], list[int], bool]
                 unused += v
         elif kind == "odd":
             unused += v
-        elif kind == "neg" or kind not in _BESIDE:
+        elif kind == "neg" or kind not in _BESIDE or (kind == "soft" and doors):  # "done 14 now 15"
             whole = False
     return doors, unused, whole
 
 
-def _before(els: list, start: int, end: int) -> tuple[list[int], list[int]]:
+def _before(els: list, start: int, end: int, word: object = "") -> tuple[list[int], list[int]]:
     """(doors, unused numbers) in els[start:end] for a word that follows its numbers, read from the right."""
     doors: list[int] = []
     unused: list[int] = []
@@ -242,7 +265,9 @@ def _before(els: list, start: int, end: int) -> tuple[list[int], list[int]]:
         kind, v = els[i]
         if kind == "num":
             house = i > start and els[i - 1][0] == "house"
-            if whole or (house and not doors):
+            # "meeting at 9 done": a time?
+            clock = word == "done" and i > start and els[i - 1] == ("at", "at") and v[0] <= 24
+            if (whole or (house and not doors)) and not clock:
                 doors = v + doors
             else:
                 unused = v + unused
@@ -251,6 +276,24 @@ def _before(els: list, start: int, end: int) -> tuple[list[int], list[int]]:
         elif kind not in _BESIDE and kind != "neg":
             whole = False
     return doors, unused
+
+
+def _order(els: list, kws: list[int]) -> str:
+    """Numbers on both sides of the word. "after": the word follows its numbers ("14 done at 9", "14 done
+    15 done 16"). "ask": nobody can tell ("14 done 15"). "": the word comes first ("team 3 done 14 15")."""
+    front = _before(els, 0, kws[0])[0]
+    if not front or els[kws[0]][1] not in DOOR_KINDS:
+        return ""
+    if len(kws) > 1:
+        every = all(_before(els, a + 1, b)[0] for a, b in zip(kws, kws[1:], strict=False))
+        return "after" if every else ""
+    starts = all(k in _BESIDE or k == "num" for k, _ in els[: kws[0]])
+    first = next(i for i in range(kws[0] + 1, len(els)) if els[i][0] == "num")
+    if els[first - 1] in (("at", "at"), ("at", "a")):
+        return "after" if starts else "ask"
+    if els[kws[0]][1] == "sick":  # a sick person is never only asked about
+        return "after" if starts else ""
+    return "ask" if starts else ""
 
 
 def _excluded(els: list) -> list[int]:
@@ -317,14 +360,21 @@ def _read(text: str) -> list[dict]:
         tail = _after(els, kws[-1] + 1, len(els))
         lead = any(k in ("num", "odd") for k, _ in els[: kws[0]])
         whole = True
-        if lead and not tail[0]:  # "14 done 15 locked": every word follows its numbers
+        order = _order(els, kws) if lead and tail[0] and not carry else ""
+        if order == "ask":
+            front = _before(els, 0, kws[0])
+            c["unused"] += front[1] + front[0] + tail[0] + tail[1]
+            carry = None
+        elif order == "after" or (
+            lead and not tail[0]
+        ):  # "14 done 15 locked": every word follows its numbers
             start = 0
             for j, i in enumerate(kws):
-                doors, unused = _before(els, start, i)
+                doors, unused = _before(els, start, i, els[i][1])
                 segs.append((els[i][1], negated[j], doors))
                 c["unused"] += unused
                 start = i + 1
-            c["unused"] += tail[1]
+            c["unused"] += tail[0] + tail[1]
             if waiting and not negated[0] and els[kws[0]][1] in DOOR_KINDS:
                 for w, n in waiting:
                     w["doors"].append((els[kws[0]][1], n))
@@ -343,7 +393,21 @@ def _read(text: str) -> list[dict]:
                 segs.append((els[i][1], negated[j], doors))
                 c["unused"] += unused
             # "DONE 14 15 locked": is 15 done or locked? Ask.
+            again = _before(els, kws[-2] + 1, kws[-1])[0][-1:] if len(kws) > 1 else []
+            said = [n for k, v in els[:-1] if k == "num" for n in v].count(again[0]) if again else 0  # type: ignore[attr-defined]
             if (
+                again
+                and not segs[-1][2]
+                and not segs[-1][1]
+                and segs[-1][0] in ("locked", "refused", "partial")
+            ):
+                if again[0] in segs[-2][2]:
+                    segs[-2][2].remove(again[0])
+                if said > 1:  # "DONE 30 31 wait no 31 is locked": corrected in the same sentence
+                    segs[-1][2].append(again[0])
+                else:  # "DONE 14 is locked"
+                    c["unused"].append(again[0])
+            elif (
                 len(segs) > 1
                 and not segs[-1][2]
                 and not segs[-1][1]
@@ -373,6 +437,10 @@ def _read(text: str) -> list[dict]:
         waiting = []
     for w, n in waiting:
         w["unused"].append(n)
+    for c in out:
+        if _QUESTION.search(fold(c["raw"])):  # nothing is marked, but a SICK in a question is still a SICK
+            c["unused"] += [n for kind, n in c["doors"] if kind != "sick"]
+            c["doors"] = [(kind, n) for kind, n in c["doors"] if kind == "sick"]
     return out
 
 
