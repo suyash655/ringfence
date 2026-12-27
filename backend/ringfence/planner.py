@@ -193,7 +193,8 @@ def plan_cpsat(
             plan = _empty_plan(snap, "cpsat")
             plan.update(
                 {
-                    "solver_status": stage1["status"],
+                    # with slack the model is stricter than the real rules, so "infeasible" proves nothing then
+                    "solver_status": "UNKNOWN" if slack else stage1["status"],
                     "solve_s": round(time.perf_counter() - t0, 2),
                     "bound": None,
                 }

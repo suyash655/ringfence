@@ -367,19 +367,20 @@ function decision(plan) {
     const short = d.kits_short_by > 0 || d.capacity_short_by > 0;
     const rings = (d.conflict_rings || []).join(", ");
     const idxClash = (d.conflict_rules || []).includes("index_day1");
-    let h2, why;
+    let h2, why, slow = false;
     if (d.proof_status === "impossible" && idxClash) {
       h2 = `Proven impossible: the cases' own homes in ${esc(rings)} can't all be visited on day 1.`;
       why = d.index_blocked_by === "kits"
         ? `These homes alone need <b>${d.index_kits_needed}</b> kits; <b>${d.kits_available}</b> are in stock. The solver proved this; it is not an estimate.`
         : "There are more of these homes than teams can reach on day 1. The solver proved this; it is not an estimate.";
     } else if (d.proof_status === "impossible") {
-      h2 = `Proven impossible: ${esc(rings)} can't all reach ${target}% by day ${day}.`;
+      h2 = `Proven impossible: ${rings ? esc(rings) : "the rings"} can't all reach ${target}% by day ${day}.`;
       why = short ? [d.kits_short_by ? `Kits short by <b>${d.kits_short_by}</b>` : "", d.capacity_short_by ? `team time short by <b>${d.capacity_short_by}</b> homes` : ""].filter(Boolean).join("; ") + "."
         : "In total there are enough kits and team hours, but these rings compete for the same teams on the same days, and a building can't be split.";
     } else if (d.proof_status === "not_proven" || p.solver_status === "UNKNOWN") {
       h2 = `No plan found within the time limit. This is not proven impossible.`;
-      why = "Run the planner again: it gets more time.";
+      why = "Planning again from here gives the solver twice the time (40 s per try).";
+      slow = true;
     } else {
       h2 = short ? `Today's kits and teams can't cover every ring by day ${day}.` : `No plan meets every rule by day ${day}.`;
       why = "";
@@ -390,7 +391,7 @@ function decision(plan) {
       (opts.length ? `<p class="muted">Ways out. The repair agent may propose a rule change, which you approve with the plan; anything that needs outside help is only listed:</p>
       <ul>${opts.map((o) => `<li>${esc(o.text)} <span class="muted">(${esc(o.needs)})</span></li>`).join("")}</ul>` : "") + `
       <div class="approve-row"><button class="primary" id="d-plan">Plan with the repair agent</button></div>`;
-    $("d-plan").onclick = runPlanner;
+    $("d-plan").onclick = () => runPlanner(slow ? 40 : 20);
     return;
   }
   let title = ex?.headline || `${p.assignments?.length || 0} team-days · ${p.households || 0} households (est.) · ${p.kits_used || 0} kits`;
@@ -647,9 +648,10 @@ function composer() {
   };
 }
 
-async function runPlanner() {
-  await act("Planner agent working (solver up to 20 s per try)", async () => {
-    const r = await api("/api/agents/planner", { method: "POST", body: { time_limit_s: 20 } });
+async function runPlanner(seconds) {
+  const limit = typeof seconds === "number" ? seconds : 20; // as a click handler it gets the event
+  await act(`Planner agent working (solver up to ${limit} s per try)`, async () => {
+    const r = await api("/api/agents/planner", { method: "POST", body: { time_limit_s: limit } });
     if (r.action === "nothing_to_plan") return toast("Nothing to plan yet: report a case and place its pin first.");
     if (r.status === "blocked" && r.error) return toast(`Planner did not run: ${r.error}`);
     toast(`Planner: ${String(r.action || r.status).replaceAll("_", " ")}${r.repairs?.length ? ` · ${r.repairs.length} rule repair(s) proposed` : ""}`, r.status === "succeeded");

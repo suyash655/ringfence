@@ -46,7 +46,7 @@ class Limits:
     max_steps: int = 40
     max_llm_calls: int = 6
     max_tokens: int = int(os.getenv("RINGFENCE_MAX_TOKENS_PER_RUN", "20000"))
-    timeout_s: float = 120.0
+    timeout_s: float = 300.0  # room for "plan again with more time" (40 s per try) on a slow computer
     schema_retries: int = 2
 
 
