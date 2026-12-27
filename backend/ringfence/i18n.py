@@ -17,6 +17,13 @@ LANG_NAMES = {"en": "English", "pt": "Portuguese", "fr": "French", "es": "Spanis
 REVIEW_NOTE = "Translations are RingFence's own, not reviewed by native speakers."
 
 M: dict[str, dict[str, str]] = {
+    "held": {
+        "en": "Received and saved. RingFence is paused by the district officer; your report is read as soon as it is switched back on.",
+        "pt": "Recebido e guardado. O RingFence está em pausa por ordem do responsável distrital; o seu relato será lido assim que for retomado.",
+        "fr": "Reçu et enregistré. RingFence est mis en pause par le responsable du district ; votre message sera lu dès la reprise.",
+        "es": "Recibido y guardado. El responsable del distrito ha pausado RingFence; su mensaje se leerá en cuanto se reanude.",
+        "sw": "Imepokelewa na kuhifadhiwa. Afisa wa wilaya amesimamisha RingFence kwa muda; ripoti yako itasomwa mara itakaporejeshwa.",
+    },
     "not_a_case": {
         "en": "Thanks. This does not look like a report of acute watery diarrhoea, so no case was opened. "
         "If someone has watery diarrhoea, send the age and the exact home location.",
@@ -111,12 +118,59 @@ M: dict[str, dict[str, str]] = {
         "es": "{n} edificios actualizados",
         "sw": "majengo {n} yamesasishwa",
     },
+    "visit_updated_one": {
+        "en": "{n} building updated",
+        "pt": "{n} edifício atualizado",
+        "fr": "{n} bâtiment mis à jour",
+        "es": "{n} edificio actualizado",
+        "sw": "jengo {n} limesasishwa",
+    },
+    "numbers_not_used": {
+        "en": "Numbers NOT used, please check: {ids}. Write one word and its buildings, e.g. DONE 14 15",
+        "pt": "Números NÃO usados, verifique: {ids}. Escreva uma palavra e os seus edifícios, ex.: FEITO 14 15",
+        "fr": "Numéros NON utilisés, à vérifier : {ids}. Écrivez un mot et ses bâtiments, ex. : FAIT 14 15",
+        "es": "Números NO usados, revise: {ids}. Escriba una palabra y sus edificios, ej.: HECHO 14 15",
+        "sw": "Namba HAZIJATUMIKA, tafadhali angalia: {ids}. Andika neno moja na majengo yake, mfano KAMILI 14 15",
+    },
+    "sick_again": {
+        "en": "SICK noted again: the same case is active there",
+        "pt": "DOENTE registado de novo: o mesmo caso está ativo nesse local",
+        "fr": "MALADE noté à nouveau : le même cas est actif à cet endroit",
+        "es": "ENFERMO anotado de nuevo: el mismo caso sigue activo allí",
+        "sw": "MGONJWA imeandikwa tena: kesi ile ile iko hai hapo",
+    },
+    "sick_undone": {
+        "en": "SICK taken back at {ids}. The case stays open until the district officer closes it",
+        "pt": "DOENTE anulado em {ids}. O caso fica aberto até o responsável distrital o fechar",
+        "fr": "MALADE annulé au {ids}. Le cas reste ouvert jusqu'à ce que le responsable du district le ferme",
+        "es": "ENFERMO anulado en {ids}. El caso sigue abierto hasta que el responsable del distrito lo cierre",
+        "sw": "MGONJWA imetenguliwa kwenye {ids}. Kesi inabaki wazi hadi afisa wa wilaya aifunge",
+    },
+    "visit_format": {
+        "en": "Write what happened and the building number, e.g. DONE 14 15, LOCKED 16, SICK 17. "
+        "To report a sick person, write the symptoms, the age and the place",
+        "pt": "Escreva o que aconteceu e o número do edifício, ex.: FEITO 14 15, FECHADO 16, DOENTE 17. "
+        "Para comunicar uma pessoa doente, escreva os sintomas, a idade e o local",
+        "fr": "Écrivez ce qui s'est passé et le numéro du bâtiment, ex. : FAIT 14 15, FERMÉ 16, MALADE 17. "
+        "Pour signaler un malade, écrivez les symptômes, l'âge et le lieu",
+        "es": "Escriba qué pasó y el número del edificio, ej.: HECHO 14 15, CERRADO 16, ENFERMO 17. "
+        "Para avisar de una persona enferma, escriba los síntomas, la edad y el lugar",
+        "sw": "Andika kilichotokea na namba ya jengo, mf.: KAMILI 14 15, IMEFUNGWA 16, MGONJWA 17. "
+        "Kuripoti mgonjwa, andika dalili, umri na mahali",
+    },
     "visit_not_in_list": {
         "en": "{n} not in your list: {ids}",
         "pt": "{n} fora da sua lista: {ids}",
         "fr": "{n} hors de votre liste : {ids}",
         "es": "{n} fuera de su lista: {ids}",
         "sw": "{n} hayako kwenye orodha yako: {ids}",
+    },
+    "sick_where": {
+        "en": "SICK {ids} noted: a case was opened, but this door is not on your list. Tell the officer where it is",
+        "pt": "DOENTE {ids} registado: foi aberto um caso, mas esta porta não está na sua lista. Diga ao responsável onde fica",
+        "fr": "MALADE {ids} noté : un cas a été ouvert, mais cette porte n'est pas sur votre liste. Dites au responsable où elle est",
+        "es": "ENFERMO {ids} anotado: se abrió un caso, pero esta puerta no está en su lista. Diga al responsable dónde está",
+        "sw": "MGONJWA {ids} imepokelewa: kesi imefunguliwa, lakini mlango huu haupo kwenye orodha yako. Mwambie afisa ulipo",
     },
     "visit_sick": {
         "en": "SICK noted: a new case was logged there and the officer was asked to ring it and re-plan",

@@ -15,7 +15,7 @@ import sqlite3
 from ringfence import i18n, inbound, services
 from ringfence.agents.runtime import AgentStop, Run, prompt, wrap_untrusted
 from ringfence.clients import osm
-from ringfence.clients.http import ExternalAPIError
+from ringfence.clients.http import ExternalAPIError, ReplayMissing
 from ringfence.geo import metres
 
 SCHEMA = {
@@ -140,8 +140,10 @@ def geocode(
     q = f"{location_text}, {context}" if context else location_text
     try:
         res = osm.search(q, mode=mode, limit=3)
-    except ExternalAPIError as e:  # includes ReplayMissing
-        return {"found": False, "precise": False, "reason": f"geocoder: {e}", "mode": mode}
+    except ReplayMissing:
+        return {"found": False, "precise": False, "reason": "this demo has no saved map answer for that place", "mode": mode}  # fmt: skip
+    except ExternalAPIError as e:
+        return {"found": False, "precise": False, "reason": f"place search unavailable: {e}", "mode": mode}
     s, w, n, e = bbox
     for r in res:
         inside = s <= r["lat"] <= n and w <= r["lon"] <= e

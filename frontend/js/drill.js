@@ -50,8 +50,10 @@ function showLogin() {
   box.classList.remove("hidden");
   $("lf").onsubmit = async (e) => {
     e.preventDefault();
-    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) });
-    if (!r.ok) return toast("Wrong password", false);
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) }).catch(() => null);
+    if (!r) return toast("RingFence cannot be reached. Check the connection and try again.", false);
+    if (r.status === 401) return toast("Wrong password", false);
+    if (!r.ok) return toast((await r.json().catch(() => null))?.error?.message || `Log-in failed (${r.status})`, false);
     box.classList.add("hidden");
     box.innerHTML = "";
     boot();
@@ -145,7 +147,8 @@ async function createDrill(e) {
       Object.assign(body, { lat: +m[1], lon: +m[2] });
     }
     $("setup-msg").textContent = "Placing cases and planning: up to ~30 seconds…";
-    const r = await api("/api/drill", { body });
+    let r;
+    try { r = await api("/api/drill", { body }); } catch (e) { $("setup-msg").textContent = ""; throw e; }
     S.codes = r.codes; S.codesFor = r.id;
     $("setup-msg").textContent = `${r.name}: ${r.cases_placed.length} synthetic cases, ${r.teams.length} team(s), plan ${r.plan?.status || "none"}.`;
     toast("Drill created. Print the team cards now: the codes are shown once.");
@@ -217,6 +220,7 @@ async function renderApprove() {
       : '<button class="primary" id="b-req" type="button">Request approval code</button>'}`;
   if ($("b-req")) $("b-req").onclick = () => act($("b-req"), "Requesting", async () => { await api(`/api/plans/${p.id}/request-approval`, { body: {} }); await renderApprove(); });
   if ($("b-appr")) $("b-appr").onclick = () => act($("b-appr"), "Approving", async () => {
+    if ($("i-code").value.trim().length !== 6) throw new Error("type the 6-character code from the approval card");
     await api(`/api/plans/${p.id}/approve`, { body: { code: $("i-code").value.trim().toUpperCase(), channel: "web" } });
     toast("Approved");
     S.drill = await api(`/api/drill/${d.id}`);

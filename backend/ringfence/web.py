@@ -52,6 +52,7 @@ class RequestContext(BaseHTTPMiddleware):
         incoming = request.headers.get("X-Request-ID", "")
         rid = incoming if incoming.isalnum() and len(incoming) <= 64 else uuid.uuid4().hex[:16]
         token = request_id_var.set(rid)
+        request.state.request_id = rid  # still there for the crash handler, which runs outside this one
         t0 = time.perf_counter()
         try:
             response = await call_next(request)
@@ -183,6 +184,6 @@ def current_user(request: Request, db: sqlite3.Connection = Depends(get_db)) -> 
 
 
 def page(limit: int = 50, offset: int = 0) -> dict:
-    if not 1 <= limit <= 500 or offset < 0:
-        raise api_error(422, "bad_pagination", "limit must be 1-500 and offset >= 0")
+    if not 1 <= limit <= 500 or not 0 <= offset <= 1_000_000_000:  # SQLite integers are 64-bit
+        raise api_error(422, "bad_pagination", "limit must be 1-500 and offset 0-1000000000")
     return {"limit": limit, "offset": offset}

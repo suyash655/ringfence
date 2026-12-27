@@ -51,7 +51,7 @@ body { min-height: 100vh; }
 .feed-panel .feed, .teams-panel .teams { max-height: 480px; overflow: auto; }
 
 /* Wall screen: one screen, nothing scrolls but the panels. */
-@media (min-width: 1600px) and (min-height: 860px) {
+@media (min-width: 1800px) and (min-height: 940px) { /* a wall screen; smaller screens scroll */
   body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
   .ops { flex: 1; min-height: 0;
     grid-template-columns: 400px minmax(0, 1fr) 440px;
@@ -325,3 +325,6 @@ body { min-height: 100vh; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .curve .cov { stroke-dashoffset: 0; }
 }
+
+/* phones: the plan comparison scrolls inside its own panel */
+@media (max-width: 520px) { .cmp { display: block; overflow-x: auto; } }

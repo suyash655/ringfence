@@ -48,6 +48,9 @@ async def lifespan(app: FastAPI):
         from ringfence.seed import seed_if_empty
 
         seeded = seed_if_empty(conn)
+    from ringfence.routes.audit import release_held_later
+
+    release_held_later(conn)  # reports saved during a kill-switch pause that a restart cut short
     conn.close()
     if seeded:
         log.info("first start: empty database got the DEMO starting state", extra={"extra_fields": seeded})
@@ -105,6 +108,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.exception_handler(Exception)
 async def unhandled(request: Request, exc: Exception):
+    request_id_var.set(getattr(request.state, "request_id", "-"))
     log.exception("unhandled error")
     try:
         conn = connect(settings.db_path)

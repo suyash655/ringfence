@@ -15,7 +15,7 @@ import json
 import sqlite3
 
 from ringfence import approvals, inbound, planner, services
-from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
+from ringfence.agents.runtime import AgentStop, Run, prompt, start_alone, ungrounded_numbers
 
 MAX_REPAIRS = 3
 AUTO = {"lower_floor", "extend_deadline"}  # rule-only changes; anything else needs a human
@@ -44,18 +44,18 @@ def repair_schema(ids: list[str]) -> dict:
 
 def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer",
                 time_limit_s: float = 20.0, request_approval: bool = True, shape: str = "ring") -> dict:  # fmt: skip
-    other = busy(conn, district_id, "planner")
-    if other:
+    _, pv_r = prompt("repair")
+    _, pv_e = prompt("explain")
+    other, run = start_alone(conn, district_id, "planner", lambda: Run(
+        conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s, "shape": shape}, tools=TOOLS,
+        prompt_version=f"{pv_r},{pv_e}"))  # fmt: skip
+    if run is None:
         return {
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
-            "error": "another planner run is already in progress",
+            "error": "another plan is already being made; wait until it is ready",
         }
-    _, pv_r = prompt("repair")
-    _, pv_e = prompt("explain")
-    run = Run(conn, district_id, "planner", trigger, {"time_limit_s": time_limit_s, "shape": shape}, tools=TOOLS,
-              prompt_version=f"{pv_r},{pv_e}")  # fmt: skip
     try:
         run.step(
             "plan",
@@ -85,12 +85,23 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
                                                   "best_floor_pct", "best_floor_max_pct", "per_ring_best",
                                                   "index_blocked_by", "index_kits_needed", "kits_available")}  # fmt: skip
                 proof["rules"] = dict(snap["rules"])
-            run.step("observe", f"INFEASIBLE under current rules: kits short {diag['kits_short_by']}, "
+            verdict = (
+                "INFEASIBLE under current rules"
+                if cp["solver_status"] == "INFEASIBLE"
+                else "No plan found in time (NOT proven impossible)"
+            )
+            run.step("observe", f"{verdict}: kits short {diag['kits_short_by']}, "
                      f"capacity short {diag['capacity_short_by']} households by day {diag['deadline_day']}", diag)  # fmt: skip
             options = [o for o in solved["repair_options"] if o["id"] in AUTO]
             manual = [o for o in solved["repair_options"] if o["id"] not in AUTO]
             if len(repairs) >= MAX_REPAIRS or not options:
                 why = "repair limit reached" if options else "no rule-only repair exists"
+                if not manual:  # never stop without a next step
+                    manual = [{"id": "more_time", "change": {}, "manual": True, "needs": "about two minutes",
+                               "text": "Plan again with more time: no plan was finished, and none was proven impossible"
+                               if diag.get("proof_status") != "impossible"
+                               else "Ask for more teams or kits: today's cannot meet even the lowered target"}]  # fmt: skip
+                    solved["repair_options"] = [*solved["repair_options"], *manual]
                 run.step(
                     "decide",
                     f"Stop: {why}. Escalate to the officer with the manual options.",
@@ -115,6 +126,8 @@ def run_planner(conn: sqlite3.Connection, district_id: str, *, trigger: str = "o
                             "rationale": choice["rationale"], "proposed_by": "agent"})  # fmt: skip
             run.step("decide", f"Repair {len(repairs)}: {opt['text']}", repairs[-1])
             snap = planner.apply_option(snap, opt)
+            # a lower target: start from the plan the proof step already found for it
+            snap["start"] = solved.get("start") if opt["id"] == "lower_floor" else None
 
         evaluation = run.tool("evaluate", {"runs": "sim"}, lambda: services.evaluate(snap, solved))
         if evaluation["veto"]["vetoed"]:

@@ -153,7 +153,7 @@ def field_login(body: FieldLogin, request: Request, response: Response, db=Depen
         raise api_error(429, "too_many_attempts", "too many wrong codes; wait 10 minutes")
     acc = one(
         db,
-        "SELECT fa.id, t.name FROM field_access fa JOIN teams t ON t.id=fa.team_id"
+        "SELECT fa.id, fa.team_id, t.name FROM field_access fa JOIN teams t ON t.id=fa.team_id"
         " WHERE fa.code_hash=? AND fa.revoked_at IS NULL AND fa.expires_at > ?",
         (code_hash(normalise_code(body.code)), now()),
     )
@@ -164,7 +164,7 @@ def field_login(body: FieldLogin, request: Request, response: Response, db=Depen
     response.set_cookie(
         FIELD_COOKIE, make_session(acc["id"]), httponly=True, samesite="strict", max_age=CODE_DAYS * 86400
     )
-    return {"team": acc["name"]}
+    return {"team": acc["name"], "team_id": acc["team_id"]}
 
 
 @router.post("/field/logout")
@@ -319,6 +319,13 @@ class FieldReport(BaseModel):
     stock_left: int | None = Field(default=None, ge=0, le=10000)
     help: bool = False
     note: str | None = Field(default=None, max_length=300)
+    team_id: str | None = Field(default=None, max_length=64, description="the team that made these reports")
+
+
+def _same_team(team_id: str | None, me: dict) -> None:
+    """A phone can change hands with reports still waiting. They are never stored under another team."""
+    if team_id and team_id != me["team_id"]:
+        raise api_error(409, "wrong_team", "these reports were made by another team; sign in with its code")
 
 
 def report_text(visits: list[Visit], stock_left: int | None, help_: bool) -> str:
@@ -341,6 +348,7 @@ def report_text(visits: list[Visit], stock_left: int | None, help_: bool) -> str
 
 @router.post("/field/report")
 def field_report(body: FieldReport, db=Depends(get_db), me=Depends(field_user)):
+    _same_team(body.team_id, me)
     if not me["leader_id"]:
         # Without a leader the report would be read as an anonymous case report, not visit results.
         raise api_error(409, "no_leader", "this team has no leader; ask the district officer to assign one")
@@ -402,6 +410,7 @@ class FieldCase(BaseModel):
     lon: float | None = Field(default=None, ge=-180, le=180)
     accuracy_m: float | None = Field(default=None, ge=0, le=100000)
     place: str | None = Field(default=None, max_length=200)
+    team_id: str | None = Field(default=None, max_length=64)
 
 
 GPS_MAX_ERROR_M = 50
@@ -412,6 +421,7 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
     """A team leader reports a suspected case they met. Location: a building number from the
     district, or the phone's GPS if it is precise (<= 50 m) and inside the district. Otherwise
     the case 'needs a pin' and the officer places it. The officer always draws the ring."""
+    _same_team(body.team_id, me)
     ext = "fieldcase-" + body.key
     dup = one(db, "SELECT id FROM events WHERE channel='web' AND external_id=?", (ext,))
     if dup:
@@ -433,7 +443,11 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
             (body.building, me["district_id"]),
         )
         if b:
-            lat, lon, where = b["lat"], b["lon"], f"building {body.building}"
+            lat, lon, where = (
+                b["lat"],
+                b["lon"],
+                f"building {body.building}" + (f" · {where}" if where else ""),
+            )
     if lat is None and body.lat is not None and body.lon is not None:
         s, w, n, e = json.loads(
             one(db, "SELECT bbox_json FROM districts WHERE id=?", (me["district_id"],))["bbox_json"]
@@ -450,7 +464,7 @@ def field_case(body: FieldCase, db=Depends(get_db), me=Depends(field_user)):
     )  # fmt: skip
     case = services.create_case(db, me["district_id"], description=f"Field report by {me['team_name']}: {v['text']}",
                                 location_text=where, lat=lat, lon=lon, age_band=None, event_id=eid)  # fmt: skip
-    inbound._store_message(db, me["district_id"], "in", "web", me["leader_name"],
+    inbound._store_message(db, me["district_id"], "in", "web", me["leader_name"] or me["team_name"],
                            f"NEW CASE from field app ({case['label']}, {'located' if lat is not None else 'needs a pin'}): {v['text']}",
                            "received", eid)  # fmt: skip
     return {"label": case["label"], "status": case["status"], "location": where, "flags": v.get("flags", [])}
