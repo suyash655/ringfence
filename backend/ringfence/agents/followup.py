@@ -9,7 +9,7 @@ import sqlite3
 
 from ringfence import guardrails, i18n, inbound, services, visits
 from ringfence.agents.planner_agent import run_planner
-from ringfence.agents.runtime import AgentStop, Run, busy, prompt, ungrounded_numbers
+from ringfence.agents.runtime import AgentStop, Run, busy, prompt, start_alone, ungrounded_numbers
 from ringfence.db import get_setting, new_id, now, one, rows, set_setting
 from ringfence.geo import sop as load_sop
 
@@ -31,19 +31,33 @@ SUMMARY_SCHEMA = {
 
 
 def run_next_day(
-    conn: sqlite3.Connection, district_id: str, *, trigger: str = "officer", time_limit_s: float = 20.0
+    conn: sqlite3.Connection,
+    district_id: str,
+    *,
+    trigger: str = "officer",
+    time_limit_s: float = 20.0,
+    from_day: int | None = None,
 ) -> dict:
-    other = busy(conn, district_id, "followup")
-    if other:
+    if busy(conn, district_id, "planner"):
+        # the day would move on without a new plan
+        return {"run_id": None, "status": "blocked", "llm_mode": None,
+                "error": "a plan is being made right now; try again when it is ready"}  # fmt: skip
+    _, pv = prompt("summary")
+    other, run = start_alone(conn, district_id, "followup", lambda: Run(
+        conn, district_id, "followup", trigger, {}, tools=TOOLS, prompt_version=pv))  # fmt: skip
+    if run is None:
         return {
             "run_id": other,
             "status": "blocked",
             "llm_mode": None,
-            "error": "another followup run is already in progress",
+            "error": "the next day is already being prepared; wait a moment",
         }
-    _, pv = prompt("summary")
-    run = Run(conn, district_id, "followup", trigger, {}, tools=TOOLS, prompt_version=pv)
     try:
+        today = int(get_setting(conn, "clock_day", "0"))
+        if from_day is not None and from_day != today:
+            run.step("decide", f"Asked to leave day {from_day}, but it is already day {today}: nothing done")
+            return run.finish({"action": "already_done", "day_index": today,
+                               "summary": f"It is already day {today}. Nothing was changed."})  # fmt: skip
         run.step("plan", "Advance clock -> remind teams -> update rings -> re-plan if needed -> summary")
         day = run.tool("advance_clock", {}, lambda: _advance(conn))
         watch = run.tool("field_watch", {"day": day}, lambda: _field_watch(conn, district_id, run.id))

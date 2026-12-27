@@ -280,7 +280,7 @@ body.console .pin-item button { border-radius: 999px; padding: 3px 10px; font-si
   body.console .topbar::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
 }
 @media (max-width: 900px) { body.console .topbar #tb-district { flex: 1 1 0; min-width: 0; } }
-body.console .topbar .pill { display: inline-flex; align-items: center; }
+body.console .topbar .pill { display: inline-flex; align-items: center; gap: .3em; }
 
 /* Proof card: what the best plan reaches per ring vs what the rule needs */
 body.console .proof-best { margin: 8px 0; font-size: 14px; }
@@ -329,3 +329,24 @@ body.console .trace-steps { list-style: none; padding: 0; margin: 8px 0; }
 body.console .trace-steps li { display: grid; grid-template-columns: 22px 70px 1fr; gap: 6px; padding: 5px 0; border-bottom: var(--hair); font: 400 12px/1.45 var(--font-data); }
 body.console .trace-steps .k-guardrail, body.console .trace-steps .k-error { color: var(--signal); font-weight: 600; }
 body.console .trace-steps .k-decide { font-weight: 600; }
+
+/* the kill switch and the officer menu must never be cut off: drop what is shown elsewhere (AI mode is
+   in the System menu, the ops room opens from the shape chip), and wrap rather than clip */
+@media (min-width: 901px) { body.console .topbar { height: auto; flex-wrap: wrap; row-gap: 6px; padding-block: 8px; } }
+@media (max-width: 1500px) and (min-width: 901px) { body.console .topbar .ai-chip { display: none; } }
+@media (max-width: 1180px) and (min-width: 901px) {
+  body.console .topbar { gap: 6px 8px; padding-inline: 12px; }
+  body.console .topbar a.ghost-btn { display: none; }
+}
+/* the map area takes the height that is left, whatever the bars above it need */
+@media (min-width: 901px) {
+  body.console { display: flex; flex-direction: column; height: 100vh; }
+  body.console > :is(.topbar, .steps, .cases-pin) { flex: none; }
+  body.console .main { flex: 1 0 520px; height: 0; }
+}
+body.console section.steps > .pop-wrap { margin-left: auto; } /* also on a second row: its list opens to the left */
+/* the progress strip: tighter first, then a second row. The warnings button is never cut off */
+@media (min-width: 901px) {
+  body.console section.steps { height: auto; min-height: 74px; flex-wrap: wrap; row-gap: 8px; padding-block: 8px; }
+}
+@media (max-width: 1500px) and (min-width: 901px) { body.console .steps .arrow { width: 8px; margin: 0 6px; } }

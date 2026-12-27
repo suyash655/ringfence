@@ -601,7 +601,7 @@ function overlayLayers(t) {
       id: "grid-labels", data: cells, getPosition: (c) => [c.polygon[3][0], c.polygon[3][1], 4],
       getText: (c) => `${c.label} · ${c.cases.length} case${c.cases.length === 1 ? "" : "s"}`, getSize: 12,
       getColor: C.paper, background: true, getBackgroundColor: C.watch, backgroundPadding: [4, 2],
-      getTextAnchor: "start", getAlignmentBaseline: "top", fontFamily: "IBM Plex Mono, Consolas, monospace",
+      characterSet: "auto", getTextAnchor: "start", getAlignmentBaseline: "top", fontFamily: "IBM Plex Mono, Consolas, monospace",
     }),
     new deck.ScatterplotLayer({
       id: "ring-sweep", data: replay == null ? live : [], stroked: true, filled: false, radiusUnits: "meters",
@@ -625,7 +625,7 @@ function overlayLayers(t) {
       getFillColor: C.paper, getLineColor: C.ink, stroked: true, lineWidthUnits: "pixels", getLineWidth: 3,
     }),
     new deck.TextLayer({
-      id: "team-labels", data: teams, getPosition: (m) => [m.base_lon, m.base_lat, 2], getText: (m) => m.name,
+      id: "team-labels", data: teams, getPosition: (m) => [m.base_lon, m.base_lat, 2], getText: (m) => m.name, characterSet: "auto",
       getSize: 13, getColor: C.ink, getPixelOffset: [0, -18], fontFamily: "IBM Plex Mono, Consolas, monospace",
     }),
   ];
@@ -712,7 +712,7 @@ $("b-orbit").addEventListener("click", () => setOrbit(!orbit));
 $("b-flat").addEventListener("click", () => {
   if (!deckgl || !view) return;
   setOrbit(false);
-  const flat = view.pitch < 1;
+  const flat = (intro ? intro.to : view).pitch < 1; // where the camera is heading, so a second click mid-turn counts
   intro = { from: { ...view }, to: { ...view, pitch: flat ? 58 : 0, bearing: flat ? -28 : 0 }, start: null };
   if (REDUCED) { view = intro.to; intro = null; }
   $("b-flat").textContent = flat ? "Top view" : "3D view";

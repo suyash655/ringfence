@@ -1,61 +1,14 @@
-"""Field replies -> building status -> ring progress. Deterministic keyword parser (no LLM).
-
-Grammar: clauses split by comma, semicolon or new line. In each clause one keyword applies to
-every building number in it, wherever the keyword sits:  "DONE 14 15, 16 locked, SICK 17".
-English and Portuguese keywords. STOCK n reports kits left. UNDO n resets a building.
-"""
+"""Field replies -> building status -> ring progress. The text itself is read in fieldtext.py."""
 
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 
 from ringfence.db import now, one, rows
+from ringfence.fieldtext import case_words, has_doors, ill, parse, people
 
-KEYWORDS = {
-    "done": "done", "feito": "done",
-    "partial": "partial", "parcial": "partial",
-    "locked": "locked", "fechado": "locked", "closed": "locked",
-    "refused": "refused", "recusou": "refused", "recusado": "refused",
-    "sick": "sick", "doente": "sick",
-    "undo": "undo", "desfazer": "undo",
-    "stock": "stock", "kits": "stock",
-    "help": "help", "ajuda": "help",
-    # French, Spanish, Swahili (with and without accents; RingFence's own word lists, not native-reviewed)
-    "fait": "done", "termine": "done", "terminé": "done", "hecho": "done", "listo": "done",
-    "kamili": "done", "imekamilika": "done", "tayari": "done",
-    "partiel": "partial", "nusu": "partial",
-    "ferme": "locked", "fermé": "locked", "cerrado": "locked", "imefungwa": "locked", "fungwa": "locked",
-    "refuse": "refused", "refusé": "refused", "rechazo": "refused", "rechazó": "refused", "rechazado": "refused",
-    "amekataa": "refused", "kataa": "refused",
-    "malade": "sick", "enfermo": "sick", "enferma": "sick", "mgonjwa": "sick",
-    "annuler": "undo", "deshacer": "undo", "tendua": "undo",
-    "aide": "help", "ayuda": "help", "msaada": "help",
-}  # fmt: skip
-MAX_NUMBERS = 60
-
-
-def parse(text: str) -> dict:
-    out: dict[str, list[int]] = {}
-    stock = None
-    help_ = False
-    unknown: list[str] = []
-    for clause in re.split(r"[,;\n]+", text.lower()):
-        words = re.findall(r"[^\W\d_]+|\d+", clause)  # letters in any language, or numbers
-        kws = [KEYWORDS[w] for w in words if w in KEYWORDS]
-        nums = [int(w) for w in words if w.isdigit()]
-        unknown += [w for w in words if not w.isdigit() and w not in KEYWORDS and len(w) > 2]
-        if not kws:
-            continue
-        kw = kws[0]
-        if kw == "stock":
-            stock = nums[0] if nums else None
-        elif kw == "help":
-            help_ = True
-        else:
-            out.setdefault(kw, []).extend(nums[:MAX_NUMBERS])
-    return {"actions": out, "stock_left": stock, "help": help_, "unrecognised": unknown[:10]}
+__all__ = ["apply_report", "case_words", "has_doors", "ill", "parse", "people", "update_ring_state"]
 
 
 def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
@@ -72,9 +25,24 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
         for a in json.loads(plan["plan_json"])["assignments"]:
             if a["team_id"] == team_id:
                 allowed.update(a["targets"])
+    # Doors from an EARLIER plan this team was sent: a phone without signal can report them after the
+    # officer has sent a new plan. The visit happened, so it counts, unless the door is already done.
+    earlier: set[int] = set()
+    for old in rows(
+        conn,
+        "SELECT plan_json FROM plans WHERE district_id=? AND status='superseded'"
+        " AND id IN (SELECT plan_id FROM ledger WHERE kind='dispatch')",
+        (team["district_id"],),
+    ):
+        for a in json.loads(old["plan_json"])["assignments"]:
+            if a["team_id"] == team_id:
+                earlier.update(a["targets"])
+    earlier -= allowed
+    allowed |= earlier
     applied, rejected, sick_targets = [], [], []
+    undone_sick: list[int] = []  # a SICK taken back: the officer decides about the case
     kit_delta = 0
-    # one query for every building number in the reply (at most MAX_NUMBERS per keyword)
+    # one query for every building number in the reply (parse() caps how many)
     wanted = sorted({n for nums in parsed["actions"].values() for n in nums} & allowed)
     found: dict[int, dict] = {}
     for i in range(0, len(wanted), 500):
@@ -86,6 +54,9 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
             t = found.get(n)
             if t is None or n not in allowed:
                 rejected.append({"building": n, "reason": "not in this team's dispatched list"})
+                continue
+            if n in earlier and t["status"] == "done" and action != "done":
+                rejected.append({"building": n, "reason": "already done under a newer plan"})
                 continue
             if t["status"] != "done" and action == "done":
                 kit_delta += t["households"]  # kits go out once per building, not per report
@@ -107,6 +78,8 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
                 )
             if action == "sick":
                 sick_targets.append(n)
+            elif action == "undo" and t["status"] == "sick":
+                undone_sick.append(n)
             applied.append({"building": n, "status": action})
     if kit_delta:
         conn.execute(
@@ -129,6 +102,7 @@ def apply_report(conn: sqlite3.Connection, team_id: str, text: str) -> dict:
         "applied": applied,
         "rejected": rejected,
         "sick_targets": sick_targets,
+        "undone_sick": undone_sick,
         "kits_used": kit_delta,  # negative when an UNDO returned kits
     }
 

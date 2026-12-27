@@ -15,6 +15,7 @@ import re
 
 from ringfence.agents.schema import to_gemini
 from ringfence.clients import gemini
+from ringfence.fieldtext import without_denials
 from ringfence.privacy import redact
 
 MOCK_MODEL = "MOCK-LLM (rule-based, not an LLM)"
@@ -55,8 +56,8 @@ def complete_json(task: str, system: str, user: str, schema: dict, payload: dict
 
 # Keyword lists in English, Portuguese, French, Spanish and Swahili (RingFence's own, not native-reviewed).
 _SYMPTOMS = {
-    "watery_diarrhoea": r"diarr|diarreia|watery|aguad|loose stool|fezes l[ií]quidas|rice.?water|água de arroz"
-    r"|selles liquides|eau de riz|agua de arroz|kuhara|kuharisha|anaharisha|wanaharisha",
+    "watery_diarrhoea": r"diarr|diarreia|watery|aguad|(?:loose|white|liquid) stool|fezes (?:l[ií]quidas|brancas)|rice.?water|água de arroz"
+    r"|selles liquides|eau de riz|agua de arroz|(?:ku|ana|wana|ame|wame|nina|ali|wali)hara\b|harish|\banaendesha\b",
     "vomiting": r"vomit|v[oó]mit|vomi|kutapika|anatapika|kutapika",
     "dehydration": r"dehydrat|desidrat|d[ée]shydrat|deshidrat|sunken eyes|olhos fundos|yeux enfonc|upungufu wa maji",
     "death": r"\bdied\b|\bdead\b|morreu|[oó]bito|faleceu|d[ée]c[ée]d|\bmort\b|muri[oó]|falleci|amefariki|alifariki|amekufa",
@@ -81,7 +82,7 @@ _LOC = re.compile(
 
 def _mock_intake(p: dict) -> dict:
     t = p["message"]
-    low = t.lower()
+    low = without_denials(t)  # "no diarrhoea here" is not a report
     symptoms = [k for k, rx in _SYMPTOMS.items() if re.search(rx, low)]
     m = re.search(r"(\d{1,3})\s*(?:years?|yrs?|y/?o|anos|ans|años)", low) or re.search(
         r"miaka\s*(\d{1,3})", low

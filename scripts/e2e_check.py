@@ -231,8 +231,55 @@ def main() -> int:
                         raise RuntimeError("signed out after reload")
                     return "signed in, still signed in after reload"
 
+                def phone_offline():
+                    """No signal: ask for help, close the app, open it again, get signal back."""
+                    quiet = len(noise)
+                    ctx.set_offline(True)
+                    ph.click("[data-view=help]")
+                    ph.fill("#h-note", "e2e: need backup")
+                    ph.click("#h-send")
+                    ph.wait_for_selector(".toast-f", timeout=5000)
+                    ph.goto("about:blank")
+                    ph.goto(base + "/field/")
+                    ph.wait_for_selector("#f-tabs button", timeout=15000)
+                    if "1" not in ph.locator("#f-sync").inner_text():
+                        raise RuntimeError("the help request was lost when the app was closed")
+                    ctx.set_offline(False)
+                    ph.wait_for_selector("#f-sync.ok", timeout=30000)
+                    del noise[quiet:]  # failed requests are expected while there is no signal
+                    return "reopened with no signal, help request kept and sent"
+
+                def phone_two_tabs():
+                    """One visit saved in each of two tabs with no signal; both must reach the server."""
+                    quiet = len(noise)
+                    tab2 = ctx.new_page()
+                    tab2.goto(base + "/field/")
+                    tab2.wait_for_selector("ul.doors li", timeout=15000)
+                    doors = ph.evaluate(
+                        "[...document.querySelectorAll('ul.doors li')].slice(-2).map((l) => l.dataset.b)"
+                    )
+                    ctx.set_offline(True)
+                    for tab, door in ((ph, doors[0]), (tab2, doors[1])):
+                        tab.bring_to_front()
+                        tab.click(f"ul.doors li[data-b='{door}']")
+                        tab.click(".choices [data-s=done]")
+                        tab.click("#v-save")
+                        tab.wait_for_selector("ul.doors li")
+                    tab2.close()
+                    ctx.set_offline(False)
+                    ph.bring_to_front()
+                    ph.wait_for_selector("#f-sync.ok", timeout=30000)
+                    today = ph.evaluate("fetch('/api/field/today').then((r) => r.json())")
+                    got = {str(t["building"]): t["status"] for t in today["today"] + today["revisit"]}
+                    del noise[quiet:]  # failed requests are expected while there is no signal
+                    if any(got.get(d) != "done" for d in doors):
+                        raise RuntimeError(f"a visit was lost: {[(d, got.get(d)) for d in doors]}")
+                    return f"buildings {' and '.join(doors)} both done on the server"
+
                 step("phone app: first visit", phone_fresh)
                 step("phone app: sign in with code", phone_today)
+                step("phone app: close and reopen offline", phone_offline)
+                step("phone app: visits saved in two tabs", phone_two_tabs)
                 ctx.close()
 
             # ---- layout: no sideways scrolling ------------------------------------------------------

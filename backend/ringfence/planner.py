@@ -193,7 +193,8 @@ def plan_cpsat(
             plan = _empty_plan(snap, "cpsat")
             plan.update(
                 {
-                    "solver_status": stage1["status"],
+                    # with slack the model is stricter than the real rules, so "infeasible" proves nothing then
+                    "solver_status": "UNKNOWN" if slack else stage1["status"],
                     "solve_s": round(time.perf_counter() - t0, 2),
                     "bound": None,
                 }
@@ -268,8 +269,11 @@ def _stage1(snap: dict, time_limit_s: float, workers: int, hint: dict | None, sl
     m.Maximize(sum(coef(t, d, sop) * x[t["id"], d] for t in targets for d in D))
     if hint:
         tidx = {tm["id"]: k for k, tm in enumerate(teams)}
-        hx = {(tid, a["day"]) for a in hint["assignments"] for tid in a["targets"]}
-        hy = {(tidx[a["team_id"]], a["day"], a["ring_id"]) for a in hint["assignments"]}
+        if "x" in hint:  # the plan the proof step found (see prove)
+            hx, hy = hint["x"], hint["y"]
+        else:
+            hx = {(tid, a["day"]) for a in hint["assignments"] for tid in a["targets"]}
+            hy = {(tidx[a["team_id"]], a["day"], a["ring_id"]) for a in hint["assignments"]}
         for key, var in x.items():
             m.AddHint(var, 1 if key in hx else 0)
         for key, var in y.items():
@@ -409,7 +413,7 @@ def _base_model(snap: dict):
             m.Add(sum(t["households"] * x[t["id"], d] for t in by_ring[r["id"]])
                   <= sum(team_cap(teams[k], r) * y[k, d, r["id"]] for k in T))  # fmt: skip
     m.Add(sum(target_kits(t, sop) * x[t["id"], d] for t in targets for d in D) <= snap["kits"])
-    return m, x, by_ring, D
+    return m, x, y, by_ring, D
 
 
 def prove(snap: dict, time_limit_s: float = 4.0) -> dict:
@@ -440,7 +444,7 @@ def prove(snap: dict, time_limit_s: float = 4.0) -> dict:
 
     # 2. the best target every ring can reach by the deadline
     if rings and any(r["hh_total"] for r in rings):
-        m, x, by_ring, D = _base_model(snap)
+        m, x, y, by_ring, D = _base_model(snap)
         if rules.get("index_day1"):
             for t in snap["targets"]:
                 if t["is_index"]:
@@ -462,6 +466,11 @@ def prove(snap: dict, time_limit_s: float = 4.0) -> dict:
             out["best_floor_pct"] = int(s.Value(p))
             out["best_floor_max_pct"] = int(s.BestObjectiveBound())
             out["best_floor_proven"] = status == "OPTIMAL"
+            # the plan behind that target: the next solve starts from it instead of searching again
+            out["start"] = {
+                "x": {k for k, v in x.items() if s.Value(v)},
+                "y": {k for k, v in y.items() if s.Value(v)},
+            }
             out["per_ring_best"] = [
                 {
                     "ring": r["label"],
@@ -496,7 +505,7 @@ def _core(snap: dict, floor: float, last_day: int, time_limit_s: float) -> tuple
     """Solve with each ring's rules behind its own assumption; on INFEASIBLE return the clashing
     (ring id, rule) pairs. Status None means there was no rule to test."""
     rules, rings = snap["rules"], snap["rings"]
-    m, x, by_ring, D = _base_model(snap)
+    m, x, _, by_ring, D = _base_model(snap)
     lits: dict[int, tuple[str, str]] = {}
     assumed = []
     for r in rings:
@@ -554,6 +563,10 @@ def repair_options(snap: dict, diag: dict) -> list[dict]:
         else:
             new_floor = math.floor(max(0.0, min(floor, by_kits, by_capacity)) * 20) / 20  # round down to 5%
             how = "estimate from kits and team capacity"
+        if new_floor >= floor > 0.05 and diag.get("proof_status") != "impossible":
+            # nothing says the target is out of reach, yet no plan was finished in time: ask for a
+            # little less, never leave the officer without a next step
+            new_floor, how = round(floor - 0.05, 2), "no plan was finished in time at the present target"
         if 0 < new_floor < floor:
             opts.append({"id": "lower_floor", "change": {key: new_floor}, "needs": "officer override of SOP target",
                          "text": f"Lower the day-{deadline} coverage target from {floor:.0%} to {new_floor:.0%} ({how})"})  # fmt: skip

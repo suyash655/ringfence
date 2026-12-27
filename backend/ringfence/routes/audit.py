@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import threading
+
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel
 
-from ringfence import alerts, services
-from ringfence.db import get_setting, ledger_verify, one, rows, set_setting
+from ringfence import alerts, inbound, services
+from ringfence.config import load_settings
+from ringfence.db import connect, get_setting, ledger_verify, one, rows, set_setting
 from ringfence.routes._shared import paged
 from ringfence.web import (
     api_error,
@@ -94,7 +97,7 @@ def get_kill(db=Depends(get_db), user=Depends(current_user)):
 
 
 @router.post("/ops/kill-switch")
-def set_kill(body: KillSwitch, db=Depends(get_db), user=Depends(current_user)):
+def set_kill(body: KillSwitch, background: BackgroundTasks, db=Depends(get_db), user=Depends(current_user)):
     set_setting(db, "kill_switch", "on" if body.on else "off")
     db.execute(
         "INSERT INTO guardrail_events(district_id, rule, action, detail) VALUES (?,?,?,?)",
@@ -105,7 +108,25 @@ def set_kill(body: KillSwitch, db=Depends(get_db), user=Depends(current_user)):
             f"kill switch turned {'ON' if body.on else 'OFF'} by {user['id']}",
         ),
     )
-    return {"on": body.on}
+    if body.on:
+        return {"on": True, "held": 0}
+    held = inbound.held_count(db, user["district_id"])
+    background.add_task(_release_held)  # reading reports can take a while with a live model
+    return {"on": False, "held": held}
+
+
+def release_held_later(conn) -> None:
+    waiting = one(conn, "SELECT 1 FROM events WHERE status='new' AND error=? LIMIT 1", (inbound.HELD,))
+    if waiting and get_setting(conn, "kill_switch", "off") != "on":
+        threading.Thread(target=_release_held, daemon=True).start()
+
+
+def _release_held() -> None:
+    conn = connect(load_settings().db_path)
+    try:
+        inbound.release_held(conn)
+    finally:
+        conn.close()
 
 
 @router.get("/metrics/dashboard")
