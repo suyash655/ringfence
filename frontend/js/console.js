@@ -220,6 +220,7 @@ function kpis(d, rings, plan) {
   kv("k-kits", d.kits_left);
   kv("k-rev", d.revisit);
   $("pt-rings").textContent = open.length || "";
+  S.day = d.day_index;
   $("tb-day").textContent = d.day_index + " · simulated";
   $("btn-kill").textContent = d.kill_switch === "on" ? "KILL SWITCH ON" : "Kill switch";
   $("btn-kill").classList.toggle("on", d.kill_switch === "on");
@@ -440,6 +441,8 @@ function decision(plan) {
   if ($("d-dispatch")) $("d-dispatch").onclick = () => act("Dispatching", async () => {
     const r = await api(`/api/plans/${plan.id}/dispatch`, { method: "POST" });
     const n = r.messages?.length ?? 0;
+    // the team lists are in these messages: "Team A: done" needs them the moment it can be clicked
+    S.msgs = await api("/api/messages?limit=60").then((m) => m.items, () => S.msgs);
     toast(`Teams are out: ${n} message${n === 1 ? "" : "s"} sent (SIMULATED delivery to synthetic teams)`, true);
   });
   if ($("d-plan2")) $("d-plan2").onclick = runPlanner;
@@ -622,8 +625,13 @@ function composer() {
     const [, role, text] = QUICK[+b.dataset.q];
     const who = personFor(role);
     $("persona").value = who;
-    $("msgtext").value = role === "team" ? teamReport(who) || text : text;
+    const known = role === "team" && teamReport(who);
+    $("msgtext").value = known || text;
     $("msgtext").focus();
+    if (role === "team" && !known) api("/api/messages?limit=60").then((m) => { // sent from another screen a moment ago
+      S.msgs = m.items;
+      if ($("msgtext").value === text) $("msgtext").value = teamReport(who) || text;
+    }, () => {});
   }));
   $("composer").onsubmit = (e) => {
     e.preventDefault();
@@ -969,7 +977,7 @@ async function boot() {
     $("btn-coord").onclick = modalCoordinator;
     $("btn-plan").onclick = runPlanner;
     $("btn-next").onclick = () => act("Follow-up agent: next day", async () => {
-      const r = await api("/api/agents/next-day", { method: "POST", body: { time_limit_s: 20 } });
+      const r = await api("/api/agents/next-day", { method: "POST", body: { time_limit_s: 20, from_day: S.day } });
       toast(r.summary || r.error || r.status, r.status === "succeeded");
     });
     $("btn-kill").onclick = () => act("Kill switch", async () => {
