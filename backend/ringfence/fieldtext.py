@@ -99,7 +99,17 @@ _COUNTED = (  # "5 people", "200 m", "3 kits": a number that counts something
 )
 _UNIT_AGE = r"(?:years?|yrs?|yo|y/o|months?|mths?|mos?|anos?|ans?|mes(?:es)?|mois|miezi|miaka)\b"
 _LEFT = r"(?:left|remain\w*|rest[ae]\w*|sobra\w*|queda\w*|zimebaki|imebaki|zilizobaki)"
-_CLEAN = [
+_CLOCK = r"(?:at|around|by|until|till|since|as|a|vers|hacia|saa|alle)"
+
+
+def _dotted(m: re.Match) -> str:
+    """ "9.30" is a time, "27.12" a date, "38.5" a temperature, but "DONE 14.15" is two doors. Only two doors in a
+    row that nothing stands in front of are read as doors; the others are asked about."""
+    before, a, b = m.group(1) or "", int(m.group(2)), int(m.group(3))
+    return f"{before} {a} {b} " if b == a + 1 and not before.strip() else f"{before} {a}<{b} "
+
+
+_CLEAN: list[tuple[str, object]] = [
     # kits left, said in different ways -> "stock n"; kits used or given say nothing about the stock
     (rf"\bstock\W{{0,3}}(\d+)\s*kits?\b(?:\s*{_LEFT}\b)?", r" stock \1 "),
     (rf"\b(?:kits?\s*{_LEFT}|{_LEFT}\s*kits?|{_LEFT})\W{{0,3}}(\d+)(?:\s*kits?\b)?", r" stock \1 "),
@@ -133,8 +143,12 @@ _CLEAN = [
     (r"(\d\s+[^\W\d]+\s+)\d+\s+(?:boys|girls|men|women|babies)\b", r"\1 ~ "),
     # things that are counted
     (rf"\b\d+(?:[.,]\d+)?\s*(?:{_COUNTED}|%)", " ~ "),
+    (rf"((?:\d|\b{_CLOCK})\s+)?(?<![\d.])(\d{{1,3}})\.(\d{{1,3}})(?![.\d])", _dotted),
+    (rf"(\d\s+{_CLOCK}\s+)(\d{{1,2}}) ([0-5]\d)\b(?!\s*\d)", r"\1 \2<\3 "),  # "DONE 8 at 9 30"
+    # "from 14 to 16", but in "DONE 14 from 9 to 11" those are hours
+    (r"([^\W\d_]\s+|^\s*)(?:from|du|del|da|de|desde|depuis|kuanzia|kutoka)\s+(?:la |the )?(?=\d+\s*(?:to|a|al|au|ate|hasta|hadi|mpaka)\b)", r"\1 "),
     # ranges: "14-16", "14 to 16"
-    (r"\b(\d+)\s*(?:-|–|\bto\b|\bate\b|\bhasta\b|\bau\b|\bhadi\b|\bthrough\b|\bal?\b)\s*(?:la |the |casa |house |nyumba )?(\d+)\b", r" \1>\2 "),
+    (r"\b(\d+)\s*(?:-|–|\bto\b|\bate\b|\bhasta\b|\bau\b|\bhadi\b|\bmpaka\b|\bthrough\b|\bal?\b)\s*(?:la |the |casa |house |nyumba )?(\d+)\b(?!<)", r" \1>\2 "),
 ]  # fmt: skip
 _CLEAN_RE = [(re.compile(rx), to) for rx, to in _CLEAN]
 # A question reports nothing: "is 28 done?", "est-ce que 13 est fait", "¿ya está hecha la 12?"

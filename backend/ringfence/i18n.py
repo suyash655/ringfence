@@ -165,6 +165,13 @@ M: dict[str, dict[str, str]] = {
         "es": "{n} fuera de su lista: {ids}",
         "sw": "{n} hayako kwenye orodha yako: {ids}",
     },
+    "sick_where": {
+        "en": "SICK {ids} noted: a case was opened, but this door is not on your list. Tell the officer where it is",
+        "pt": "DOENTE {ids} registado: foi aberto um caso, mas esta porta não está na sua lista. Diga ao responsável onde fica",
+        "fr": "MALADE {ids} noté : un cas a été ouvert, mais cette porte n'est pas sur votre liste. Dites au responsable où elle est",
+        "es": "ENFERMO {ids} anotado: se abrió un caso, pero esta puerta no está en su lista. Diga al responsable dónde está",
+        "sw": "MGONJWA {ids} imepokelewa: kesi imefunguliwa, lakini mlango huu haupo kwenye orodha yako. Mwambie afisa ulipo",
+    },
     "visit_sick": {
         "en": "SICK noted: a new case was logged there and the officer was asked to ring it and re-plan",
         "pt": "DOENTE registado: foi aberto um novo caso nesse local e o responsável foi avisado para criar o anel e replanear",
