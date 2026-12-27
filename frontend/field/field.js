@@ -34,6 +34,7 @@ const T = {
     youAre: (d) => `You are ${d} m from this door`, atDoor: "You are at this door", northUp: "North up", compassUp: "Compass",
     compassBtn: "Use compass", wakeBtn: "Keep screen on", wakeOn: "Screen stays on", wakeNo: "This phone cannot keep the screen on from a web page. Set a longer screen timeout in the phone's settings.",
     offlineSent: (n) => `${n} saved offline, then sent`, nothingWaiting: "Synced · nothing waiting to send",
+    pickHouse: "Not on my list / choose…", needPlace: "Choose the house, or describe the place.",
     noServer: "No connection to the server. Check the signal and try again.",
     tooMany: "Many reports in a short time. Yours are saved and will go by themselves in a few minutes.",
     parked: (n, team) => `${n} unsent report${n === 1 ? "" : "s"} of ${team} stay on this phone. Sign in with ${team}'s code to send them.`,
@@ -76,6 +77,7 @@ const T = {
     youAre: (d) => `Está a ${d} m desta porta`, atDoor: "Está nesta porta", northUp: "Norte em cima", compassUp: "Bússola",
     compassBtn: "Usar bússola", wakeBtn: "Manter ecrã ligado", wakeOn: "Ecrã fica ligado", wakeNo: "Este telefone não consegue manter o ecrã ligado a partir de uma página web. Aumente o tempo de ecrã nas definições.",
     offlineSent: (n) => `${n} guardada${n === 1 ? "" : "s"} sem rede, depois enviada${n === 1 ? "" : "s"}`, nothingWaiting: "Sincronizado · nada por enviar",
+    pickHouse: "Não está na lista / escolher…", needPlace: "Escolha a casa ou descreva o lugar.",
     noServer: "Sem ligação ao servidor. Verifique a rede e tente de novo.",
     tooMany: "Muitos relatos em pouco tempo. Os seus estão guardados e seguem sozinhos dentro de minutos.",
     parked: (n, team) => `${n} relato${n === 1 ? "" : "s"} por enviar de ${team} fica${n === 1 ? "" : "m"} neste telefone. Entre com o código de ${team} para enviar.`,
@@ -461,8 +463,8 @@ function switchTeam({ team_id: id }) {
     if (old && old.id !== id) {
       const n = pendingVisits();
       if (n) {
-        S.parked[old.id] = { queue: [...(S.inflight?.visits || []), ...S.queue], cases: S.cases,
-          extras: [...S.extras, ...(S.inflight && !S.inflight.visits.length ? [{ help: S.inflight.help, note: S.inflight.note, stock_left: S.inflight.stock_left }] : [])] };
+        // the batch being sent keeps its key: if the server already has it, it is not counted twice
+        S.parked[old.id] = { queue: S.queue, inflight: S.inflight, extras: S.extras, cases: S.cases };
         toast(tx("parked", n, old.name), false);
       }
       Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], today: null, msgs: [] });
@@ -470,6 +472,7 @@ function switchTeam({ team_id: id }) {
     }
     const back = S.parked[id];
     if (back) {
+      S.inflight = back.inflight || null; // empty until now: this team has just signed in
       S.queue = [...back.queue, ...S.queue]; S.extras = [...back.extras, ...S.extras]; S.cases = [...back.cases, ...S.cases];
       delete S.parked[id];
     }
@@ -478,8 +481,9 @@ function switchTeam({ team_id: id }) {
 
 async function signIn(code) {
   try {
-    LS.del("logoutDue"); // a new sign-in replaces the old session
+    await logoutDue(); // the old session first: its answer must not arrive later and end the new one
     const who = await api("/api/field/login", { code });
+    LS.del("logoutDue");
     S.signedIn = true;
     switchTeam(who);
     await loadToday();
@@ -720,17 +724,19 @@ function renderCase() {
   const mode = S.caseMode;
   const opts = allTargets().map((t) => `<option value="${t.building}"${t.building === S.caseBuilding ? " selected" : ""}>${esc(L.building(t.building))} · ${esc(t.ring)}</option>`).join("");
   const gpsLine = S.gps ? (S.gps.acc <= 50 ? L.gpsGot(S.gps.acc) : L.gpsBad(S.gps.acc)) : "";
+  // No house is chosen for the leader: the first one on the list would be reported by mistake.
+  const none = `<option value="">${esc(tx("pickHouse"))}</option>`;
   $("f-main").innerHTML = `<div class="screen"><p class="note synth-note">${esc(L.synth)}</p><div class="lbl">${esc(L.caseWhat)}</div>
     <textarea id="c-desc" maxlength="500" placeholder="${esc(L.casePh)}">${esc(S.caseDraft || "")}</textarea>
     <div class="lbl">${esc(L.caseWhere)}</div>
     <div class="seg"><button data-m="list" class="${mode === "list" ? "on" : ""}">${I.home}${esc(L.onList)}</button><button data-m="gps" class="${mode === "gps" ? "on" : ""}">${I.pin}${esc(L.myGps)}</button></div>
-    <div style="margin-top:10px">${mode === "list" ? `<select id="c-b" aria-label="${esc(L.onList)}">${opts}</select>` :
+    <div style="margin-top:10px">${mode === "list" ? `<select id="c-b" aria-label="${esc(L.onList)}">${none}${opts}</select>` :
       `<button class="btn-x" id="c-gps" type="button">${I.pin}${esc(L.gpsGet)}</button><p class="note" id="c-gps-s">${esc(gpsLine)}</p>`}</div>
     <div class="lbl">${esc(L.placeWords)}</div><input type="text" id="c-place" maxlength="200" placeholder="${esc(L.place)}" value="${esc(S.casePlace || "")}">
     <button class="btn-x primary" id="c-send">${I.send}${esc(L.sendCase)}</button></div>`;
   // Every redraw (GPS found, list/GPS switch, the refresh each minute) keeps the place and the building.
   $("c-place").oninput = (e) => { S.casePlace = e.target.value; LS.set("casePlace", S.casePlace); };
-  if ($("c-b")) $("c-b").onchange = (e) => { S.caseBuilding = +e.target.value; };
+  if ($("c-b")) $("c-b").onchange = (e) => { S.caseBuilding = +e.target.value || null; };
   $("c-desc").oninput = (e) => { S.caseDraft = e.target.value; LS.set("caseDraft", S.caseDraft); };
   $("f-main").querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { S.caseMode = b.dataset.m; renderCase(); }));
   if ($("c-gps")) $("c-gps").onclick = () => locate((ok) => { if (!ok) toast(L.gpsNo, false); renderCase(); });
@@ -740,6 +746,7 @@ function renderCase() {
     const c = { key: newKey("c"), description: desc, place: $("c-place").value.trim() || null };
     if (mode === "list" && $("c-b")?.value) c.building = +$("c-b").value;
     if (mode === "gps" && S.gps) Object.assign(c, { lat: S.gps.lat, lon: S.gps.lon, accuracy_m: S.gps.acc });
+    if (!c.building && !c.place && c.lat === undefined) { toast(tx("needPlace"), false); return $("c-place").focus(); }
     change(() => S.cases.push(c)); LS.del("casePlace"); S.caseDraft = S.casePlace = ""; S.caseBuilding = null; LS.del("caseDraft");
     if (!navigator.onLine || !S.online) toast(L.caseQueued);
     go("today");
@@ -773,9 +780,9 @@ function renderHelp() {
     const n = pendingVisits();
     if (n && !confirm(L.signoutWarn(n))) return;
     LS.set("logoutDue", true); // without signal the server is told as soon as there is one
-    logoutDue();
     ["queue", "inflight", "extras", "cases", "caseDraft", "casePlace", "today", "msgs", "lastSent", "lastBuilding", "signedIn", "offlineSynced"].forEach(LS.del);
     Object.assign(S, { queue: [], inflight: null, extras: [], cases: [], caseDraft: "", casePlace: "", caseBuilding: null, helpNote: "", today: null, msgs: [], lastSent: null, signedIn: false });
+    logoutDue();
     render();
   };
 }
@@ -792,9 +799,12 @@ function queueExtra(extra) {
   flush();
 }
 
-async function logoutDue() {
-  if (!LS.get("logoutDue", false)) return;
-  try { await fetch("/api/field/logout", { method: "POST" }); if (!S.signedIn) LS.del("logoutDue"); } catch { /* still no signal */ }
+let leaving = null; // one log-out request at a time
+function logoutDue() {
+  if (!LS.get("logoutDue", false) || S.signedIn) return leaving;
+  return (leaving ||= fetch("/api/field/logout", { method: "POST" })
+    .then((r) => { if (r.ok) LS.del("logoutDue"); }, () => {}) // no signal: the next try is in 15 s
+    .finally(() => { leaving = null; }));
 }
 
 // ---------- boot -------------------------------------------------------------------------------------
@@ -810,6 +820,8 @@ addEventListener("storage", (e) => {
   if (!e.key?.startsWith("rf.")) return;
   reread();
   const team = S.today?.team.id, was = S.signedIn;
+  if (e.key === "rf.lastSent" || e.key === "rf.today") S.online = true; // the other tab reached the server
+  if (e.key === "rf.lastSent") S.lastSent = LS.get("lastSent", null);
   if (e.key === "rf.today" || e.key === "rf.signedIn") { S.today = LS.get("today", null); S.signedIn = LS.get("signedIn", false); }
   if (S.signedIn !== was || S.today?.team.id !== team) render(); else renderSync();
 });
