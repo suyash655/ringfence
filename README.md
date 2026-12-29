@@ -270,3 +270,11 @@ co-authors; the other commits carry a `Co-Authored-By: Claude` line.
 - Seeded, mocked or simulated data is labelled where it appears.
 - Every number in the pitch comes from a source or a committed run output.
 - Spike results: `spikes/SOLVER_SPIKE.md`. CP-SAT beats first-come-first-served by a median of +50% and an equal split by +6%, but a smart greedy plan by only +0.3%. So the solver is not there for extra coverage. It is there because it always meets the rules, it **proves** when they cannot be met and which rings clash, and it gives the best target that can be reached. A greedy plan can do none of these. If the solver runs out of time, RingFence falls back to the greedy plan, but only if the checker passes it.
+
+## Licence
+
+RingFence's own code and docs are under the [MIT licence](LICENSE). Some things in this repository are not ours to license:
+
+- **Map data** is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL 1.0: the building and clinic files in `data/cache/`, the saved place searches in `data/recordings/nominatim/`, and the files made from them in `frontend/data/`.
+- **`frontend/vendor/qrcode-generator-1.4.4.js`** is © 2009 Kazuhiko Arase, under the MIT licence next to it.
+- **Published outbreak figures** in `data/incidents/` belong to the sources named in each file.

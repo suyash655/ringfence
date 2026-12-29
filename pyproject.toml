@@ -3,6 +3,8 @@ name = "ringfence"
 version = "0.1.0"
 description = "Verified cholera ring-vaccination planning (hackathon build, synthetic data only)"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "fastapi",
     "uvicorn",
