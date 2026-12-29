@@ -2,19 +2,18 @@
 // SECURITY: every string from the API that can contain outside text (messages, case notes,
 // agent output) goes through esc() before it touches innerHTML.
 import { SAT_CREDIT, SurveyMap, basemapToggle, esc, scaleBar } from "./map.js";
+import { officerFetch, openSession } from "./session.js";
 
 const $ = (id) => document.getElementById(id);
 const S = { district: null, map: null, picking: null, plan: null, people: [], busy: false };
 
 // ---------- API ---------------------------------------------------------------------------------
 async function api(path, opts = {}) {
-  const r = await fetch(path, {
-    credentials: "same-origin",
+  const r = await officerFetch(path, {
     headers: opts.body ? { "Content-Type": "application/json" } : {},
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  if (r.status === 401) { showLogin(); throw new Error("login needed"); }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) {
     const e = data?.error || {};
@@ -39,7 +38,7 @@ async function act(label, fn) {
   const btns = [...document.querySelectorAll("button")];
   btns.forEach((b) => (b.dataset.was = b.disabled, b.disabled = true));
   toast(label + "…", true);
-  try { await fn(); } catch (e) { if (e.message !== "login needed") toast(label + " failed: " + e.message); }
+  try { await fn(); } catch (e) { toast(label + " failed: " + e.message); }
   finally {
     btns.forEach((b) => (b.disabled = b.dataset.was === "true"));
     S.busy = false;
@@ -53,30 +52,6 @@ async function act(label, fn) {
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 const SYNTH = "Synthetic demo. Do not type real names or health data.";
 const state = (node, text, err = false) => (node.innerHTML = `<div class="state${err ? " err" : ""}">${esc(text)}</div>`);
-
-// ---------- login ---------------------------------------------------------------------------------
-function showLogin() {
-  const o = $("overlay");
-  if (!o.classList.contains("hidden")) return;
-  o.innerHTML = `<form class="modal" id="login">
-    <h2>Officer log-in</h2>
-    <p class="muted">${S.defaultPw
-      ? 'Demo build. Default password: <span class="mono">ringfence-demo</span> (set <span class="mono">RINGFENCE_DEMO_PASSWORD</span> for any shared deployment).'
-      : "Demo build. The password is given with the RingFence submission."}</p>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="password" style="width:100%" required>
-    <div class="row"><button class="primary" type="submit">Log in</button></div></form>`;
-  o.classList.remove("hidden");
-  $("pw").focus();
-  $("login").onsubmit = async (e) => {
-    e.preventDefault();
-    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) }).catch(() => null);
-    if (!r) return toast("RingFence cannot be reached. Check the connection and try again.");
-    if (r.status === 401) return toast("Wrong password");
-    if (!r.ok) return toast((await r.json().catch(() => null))?.error?.message || `Log-in failed (${r.status})`);
-    o.classList.add("hidden");
-    boot();
-  };
-}
 
 // ---------- map -----------------------------------------------------------------------------------
 async function loadMap() {
@@ -295,7 +270,7 @@ function teamsTable(teams, plan) {
 
 // Run a dialog button; if it fails, say so in the dialog (instead of a button that does nothing).
 async function tryShow(id, fn) {
-  try { await fn(); } catch (e) { if (e.message !== "login needed" && $(id)) state($(id), "Did not work: " + e.message, true); }
+  try { await fn(); } catch (e) { if ($(id)) state($(id), "Did not work: " + e.message, true); }
 }
 
 // Field app access: a one-time code for a team leader's phone. Shown once; only its hash is stored.
@@ -698,7 +673,6 @@ async function refreshOnce() {
     $("net").classList.add("hidden");
   } catch (e) {
     // one bar that stays until the next good refresh, not a new pop-up every 6 seconds: old numbers must not look live
-    if (e.message === "login needed") return;
     $("net").innerHTML = `<b class="signal">Not updating.</b> Showing ${S.freshAt ? "the data from " + esc(hhmm(S.freshAt)) : "no data yet"}. RingFence keeps trying. <span class="muted">${esc(e.message)}</span>`;
     $("net").classList.remove("hidden");
   }
@@ -915,8 +889,8 @@ function layout() {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     closePops();
-    const o = $("overlay"); // every dialog closes with Escape, except the log-in
-    if (!o.classList.contains("hidden") && !o.querySelector("#login")) o.classList.add("hidden");
+    const o = $("overlay"); // every dialog closes with Escape
+    o.classList.add("hidden");
   });
   document.querySelectorAll("[data-pane]").forEach((b) => (b.onclick = () => showPane(b.dataset.pane)));
   document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => {
@@ -931,10 +905,7 @@ function layout() {
 
 async function boot() {
   try {
-    // Ask first (always 200), so a signed-out visit shows the form without failed calls in the console.
-    const sess = await fetch("/api/session", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({ signed_in: true }));
-    S.defaultPw = !!sess.default_password;
-    if (!sess.signed_in) return showLogin();
+    if (!(await openSession())) throw new Error("no officer session. Check the connection and reload. A server in live mode has no officer access yet.");
     const [d, health, ag, people] = await Promise.all([api("/api/district"), fetch("/health").then((r) => r.json()), api("/api/agents/status"), api("/api/people")]);
     S.district = d;
     S.people = people.items;
@@ -987,17 +958,12 @@ async function boot() {
       if (r.on) toast("Kill switch ON: agents are paused. New reports are saved and read when you switch it off.");
       else toast(r.held ? `Kill switch off. Reading ${r.held} report${r.held === 1 ? "" : "s"} that arrived meanwhile.` : "Kill switch off", true);
     });
-    $("btn-logout").onclick = async () => {
-      const r = await fetch("/api/logout", { method: "POST" }).catch(() => null);
-      if (!r?.ok) return toast("Not logged out: RingFence cannot be reached. Try again.");
-      location.href = "/";
-    };
     await loadMap().catch((e) => state($("map-state"), "Map failed to load: " + e.message, true));
     await refresh();
     clearInterval(S.timer);
     S.timer = setInterval(() => { if (!S.busy && !S.refreshing && document.visibilityState === "visible") refresh(); }, 6000);
   } catch (e) {
-    if (e.message !== "login needed") state($("decision"), "Console failed to start: " + e.message, true);
+    state($("decision"), "Console failed to start: " + e.message, true);
   }
 }
 
@@ -1356,7 +1322,7 @@ boot();
 
 // Response shape chip (ring / cluster / grid, from the three lights). Details: /ops.html
 async function refreshShape() {
-  if (!S.district || document.getElementById("login")?.offsetParent) return; // nobody is signed in
+  if (!S.district) return; // the console has not started
   try {
     const r = await fetch("/api/strategy", { credentials: "same-origin" });
     if (!r.ok) return;
@@ -1367,4 +1333,4 @@ async function refreshShape() {
     chip.title = `${a.reason} Supply: ${a.supply?.homes_without_kits ?? 0} reachable homes have no kit. Open the operations room for details.`;
   } catch { /* chip is optional */ }
 }
-setInterval(refreshShape, 15000); // the first call is in boot(), after sign-in
+setInterval(refreshShape, 15000); // the first call is in boot()

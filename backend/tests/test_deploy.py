@@ -15,12 +15,10 @@ def test_public_deploy_refuses_demo_secrets(monkeypatch):
     monkeypatch.setenv("RINGFENCE_PUBLIC_DEPLOY", "1")
     monkeypatch.setenv("RINGFENCE_APPROVAL_SECRET", "demo-approval-secret")
     monkeypatch.setenv("RINGFENCE_SESSION_SECRET", "short")
-    monkeypatch.delenv("RINGFENCE_DEMO_PASSWORD", raising=False)
     monkeypatch.setenv("RINGFENCE_HASH_SALT", "a-long-random-salt-value")
     assert set(public_deploy_problems()) == {
         "RINGFENCE_APPROVAL_SECRET",
         "RINGFENCE_SESSION_SECRET",
-        "RINGFENCE_DEMO_PASSWORD",
     }
 
 

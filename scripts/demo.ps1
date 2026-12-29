@@ -22,5 +22,5 @@ if (-not $NoReset) {
 }
 $env:RINGFENCE_HOST = "127.0.0.1"
 $env:PORT = "$Port"
-Write-Host "`nOpen http://127.0.0.1:$Port/console.html  (password: ringfence-demo unless RINGFENCE_DEMO_PASSWORD is set)`n"
+Write-Host "`nOpen http://127.0.0.1:$Port/console.html`n"
 uv run --no-sync python scripts/start.py

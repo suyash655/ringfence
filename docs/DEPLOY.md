@@ -74,13 +74,12 @@ open http://127.0.0.1:8000
    PNG icons; if a `git push` is used instead, PNGs may need Git LFS/Xet.)*
 4. **Settings → Variables and secrets.** Add as **secrets** (generate each with
    `python -c "import secrets; print(secrets.token_urlsafe(32))"`):
-   `RINGFENCE_APPROVAL_SECRET`, `RINGFENCE_SESSION_SECRET`, `RINGFENCE_HASH_SALT`, and
-   `RINGFENCE_DEMO_PASSWORD` (choose one you will give the judges). Add as **variables**:
+   `RINGFENCE_APPROVAL_SECRET`, `RINGFENCE_SESSION_SECRET` and `RINGFENCE_HASH_SALT`. Add as **variables**:
    `RINGFENCE_PUBLIC_DEPLOY=1`, `RINGFENCE_MODE=demo`, `RINGFENCE_TELEGRAM_POLL=0`.
    Optional: `GEMINI_API_KEY` as a secret, to show the live model. Judges then spend your free-tier
    quota; the per-district daily call cap limits it, and an empty key falls back to MOCK-LLM.
 5. **Wait for the build** (a few minutes), then open the Space URL, `/health.html` and `/console.html`.
-   Put the URL and the console password in the submission.
+   Put the URL in the submission. The console has no log-in.
 6. Free Spaces have **no persistent disk** and sleep when idle *(verify)*: the demo database is
    rebuilt from the seed on each start. That is fine for synthetic demo data, not for real use.
 
@@ -93,7 +92,6 @@ Set `RINGFENCE_PUBLIC_DEPLOY=1` on any deployment other people can reach. The se
 to start** while any of these is unset, still a demo default, or shorter than 12 characters:
 - `RINGFENCE_APPROVAL_SECRET`
 - `RINGFENCE_SESSION_SECRET`
-- `RINGFENCE_DEMO_PASSWORD`
 - `RINGFENCE_HASH_SALT`
 
 ✅ Verified: with demo values it exits and names only the variables, never their values. Covered by

@@ -2,8 +2,7 @@
 
   uv run python scripts/time_solver.py                 -> table + docs/results/solver_timing.json
   uv run python scripts/time_solver.py --runs 1        -> quicker
-  uv run python scripts/time_solver.py --url https://HOST   -> time a running server's POST /api/plans
-                                                              (password from RINGFENCE_DEMO_PASSWORD)
+  uv run python scripts/time_solver.py --url https://HOST   -> time a running demo server's POST /api/plans
 
 Local mode times what the app does when the officer asks for a plan (services.snapshot +
 services.solve, the same call POST /api/plans makes) on the demo scenario: real Munhava OSM
@@ -129,16 +128,13 @@ def local(runs: int, worker_list: list[int], scenarios: dict) -> dict:
 def remote(url: str, runs: int) -> dict:
     import httpx2 as httpx  # the project's HTTP client package
 
-    pw = os.getenv("RINGFENCE_DEMO_PASSWORD", "")
-    if not pw:
-        raise SystemExit("set RINGFENCE_DEMO_PASSWORD in the environment (never on the command line)")
     base = url.rstrip("/")
     out = []
     with httpx.Client(base_url=base, timeout=120) as c:
         health = c.get("/health").json()
-        r = c.post("/api/login", json={"password": pw})
-        if r.status_code != 200:
-            raise SystemExit(f"login failed: HTTP {r.status_code}")
+        r = c.get("/api/session")
+        if r.status_code != 200 or not r.json()["signed_in"]:
+            raise SystemExit("no officer session: the server must run in demo mode")
         for i in range(runs):
             t0 = time.perf_counter()
             r = c.post("/api/plans", json={})

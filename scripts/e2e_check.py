@@ -102,11 +102,10 @@ def main() -> int:
 
             def sign_in():
                 page.goto(base + "/console.html")
-                page.wait_for_selector("#pw", timeout=15000)
-                page.fill("#pw", os.getenv("RINGFENCE_DEMO_PASSWORD", "ringfence-demo"))
-                page.click("#login button[type=submit]")
                 page.wait_for_selector("text=R2", timeout=30000)
-                return "two DEMO rings shown"
+                if page.locator("input[type=password]").count():
+                    raise AssertionError("a password box is still shown")
+                return "no log-in, two DEMO rings shown"
 
             def vague_report():
                 page.get_by_role("button", name="Clinic: case, vague place").click()

@@ -36,7 +36,7 @@ keeps the data, and never sleeps.
    - `RINGFENCE_DOMAIN`: your domain, or with no domain the static IP through sslip.io, written
      with dashes or dots, e.g. `13.250.10.20.sslip.io`. If you use your own domain, first add a DNS
      `A` record pointing to the static IP.
-   - `RINGFENCE_APPROVAL_SECRET`, `RINGFENCE_SESSION_SECRET`, `RINGFENCE_DEMO_PASSWORD`,
+   - `RINGFENCE_APPROVAL_SECRET`, `RINGFENCE_SESSION_SECRET`,
      `RINGFENCE_HASH_SALT`: new random values, at least 12 characters each:
      `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. The server refuses to start
      with demo values (`RINGFENCE_PUBLIC_DEPLOY=1` is set by the compose file).
@@ -49,7 +49,7 @@ keeps the data, and never sleeps.
    ```
    The first build takes about 5-10 minutes on 1 GB. Caddy fetches the certificate within a minute.
 6. **Check:** `https://<RINGFENCE_DOMAIN>/health` shows `"status":"ok"` and the commit you built.
-   Open `/console.html`, log in with your new password, then open `/field/` on a phone: with HTTPS
+   Open `/console.html` (no log-in), then open `/field/` on a phone: with HTTPS
    the phone gets offline mode and GPS.
 
 ## Moving the data from Render (optional)
