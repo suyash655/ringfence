@@ -50,5 +50,5 @@ def test_reset_is_demo_only_officer_only_and_not_mid_scenario(client, monkeypatc
     monkeypatch.setitem(scenario.STATE, "running", True)
     assert client.post("/api/demo/reset").status_code == 409
     monkeypatch.setitem(scenario.STATE, "running", False)
-    client.post("/api/logout")
+    client.cookies.clear()
     assert client.post("/api/demo/reset").status_code == 401

@@ -20,7 +20,8 @@ const STATUS_COL = {
 };
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, { credentials: "same-origin", ...opts });
+  const { officerFetch } = await import("./session.js");
+  const r = await officerFetch(path, opts);
   if (r.status === 401) throw Object.assign(new Error("signin"), { signin: true });
   if (!r.ok) {
     const msg = (await r.json().catch(() => ({})))?.error?.message;
@@ -772,6 +773,7 @@ async function refresh(district) {
 async function main() {
   let district;
   try {
+    await (await import("./session.js")).openSession(); // first, so no call fails for want of a session
     district = await api("/api/district");
   } catch (err) {
     if (err.signin) { $("signin").classList.remove("hidden"); return; }

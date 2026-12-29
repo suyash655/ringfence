@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from ringfence.config import load_settings
-from ringfence.db import connect, get_setting, one, set_setting
+from ringfence.db import connect, one
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 log = logging.getLogger("ringfence")
@@ -98,8 +98,10 @@ def get_db() -> Iterator[sqlite3.Connection]:
 
 
 # ---- auth (demo-grade, swappable) --------------------------------------------------------------
-# One officer account for the demo. Swap `current_user` for real auth (OIDC, etc.) without
-# touching routes: every protected route depends only on this function.
+# No officer log-in: in demo mode GET /api/session hands any visitor a signed officer session.
+# It is still a signed SameSite=strict cookie, so another website cannot act through a visitor's browser.
+# Before real use, swap `current_user` for real auth (OIDC, etc.) without touching routes: every
+# protected route depends only on this function.
 
 COOKIE = "rf_session"
 
@@ -109,7 +111,6 @@ def _secret() -> bytes:
 
 
 OFFICER_SESSION_S = 12 * 3600
-LOGOUT_KEY = "officer_logged_out_ms"  # officer tokens issued before this moment stop working
 
 
 def _sign(payload: str) -> str:
@@ -135,49 +136,19 @@ def read_session(value: str | None, max_age_s: int = OFFICER_SESSION_S, not_befo
     return user_id
 
 
-def officer_logout(conn: sqlite3.Connection) -> None:
-    """One officer account: logging out ends every officer session issued so far (all browsers)."""
-    set_setting(conn, LOGOUT_KEY, str(int(time.time() * 1000)))
-
-
-# Officer log-in attempts: wrong passwords per client address (in-process, single worker).
-LOGIN_FAILS: dict[str, list[float]] = {}
-MAX_LOGIN_FAILS, LOGIN_FAIL_WINDOW_S = 10, 600
-
-
-def login_allowed(ip: str) -> bool:
-    t = time.monotonic()
-    LOGIN_FAILS[ip] = [f for f in LOGIN_FAILS.get(ip, []) if t - f < LOGIN_FAIL_WINDOW_S]
-    if not LOGIN_FAILS[ip]:
-        del LOGIN_FAILS[ip]  # keep the table small
-        return True
-    return len(LOGIN_FAILS[ip]) < MAX_LOGIN_FAILS
-
-
-def login_failed(ip: str) -> None:
-    LOGIN_FAILS.setdefault(ip, []).append(time.monotonic())
-
-
-def check_password(password: str) -> bool:
-    expected = os.getenv("RINGFENCE_DEMO_PASSWORD", "ringfence-demo")
-    return hmac.compare_digest(password.encode(), expected.encode())
-
-
 def current_user(request: Request, db: sqlite3.Connection = Depends(get_db)) -> dict:
     token = request.cookies.get(COOKIE)
     auth = request.headers.get("Authorization", "")
     if auth.startswith("Bearer "):
         token = auth[7:]
-    uid = (
-        read_session(token, OFFICER_SESSION_S, int(get_setting(db, LOGOUT_KEY, "0") or 0)) if token else None
-    )
+    uid = read_session(token, OFFICER_SESSION_S) if token else None
     user = (
         one(db, "SELECT id, name, role, district_id FROM people WHERE id=? AND deleted_at IS NULL", (uid,))
         if uid
         else None
     )
     if user is None:
-        raise api_error(401, "unauthenticated", "log in first on /console.html")
+        raise api_error(401, "unauthenticated", "no session yet: open /console.html")
     if user["role"] != "officer":  # console and API are officer-only; teams use the field app
         raise api_error(403, "forbidden", "this needs the district officer")
     return user

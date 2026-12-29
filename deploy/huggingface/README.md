@@ -17,6 +17,6 @@ solver-checked team plan that an officer approves with a code bound to the exact
 **DEMO: all cases, teams and phones are synthetic.** Buildings are real OpenStreetMap data
 (© OpenStreetMap contributors, ODbL). The database resets when this Space restarts.
 
-- Landing page: `/` · Operations console: `/console.html` (password given in the submission)
+- Landing page: `/` · Operations console: `/console.html` (no log-in)
 - What is configured and what runs in mock mode: `/health.html`
 - Source code, results and limitations: see the project repository.

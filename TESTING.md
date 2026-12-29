@@ -7,7 +7,7 @@
 .\scripts\run.ps1        # http://127.0.0.1:8000
 ```
 
-Console: `/console.html` (local password `ringfence-demo`). Demo day: `scripts/demo.ps1` (resets to the
+Console: `/console.html` (no log-in). Demo day: `scripts/demo.ps1` (resets to the
 demo start, backing up first). Details in `README.md` and `docs/DEMO.md`.
 
 ## Automated tests
@@ -30,7 +30,7 @@ python scripts/e2e_check.py --project-python <python of the RingFence env>
 ```
 
 It uses the installed Microsoft Edge and starts its own server on a throwaway database, so your
-demo database is never touched. It walks: landing → console log-in → vague clinic report (asks for a
+demo database is never touched. It walks: landing → console → vague clinic report (asks for a
 pin) → pin → ring → solver plan → approve with the code → dispatch → team reply → injection attempt →
 phone sign-in code → daily report → health page → phone app (first visit, sign in, reload, reopen
 with no signal, visits saved in two tabs). It then
@@ -46,12 +46,12 @@ project's dependencies so the app itself stays small.
 
 ## 10-minute manual checklist
 
-Start from a reset demo (`scripts/demo.ps1`), open `/console.html`, log in.
+Start from a reset demo (`scripts/demo.ps1`), open `/console.html`.
 
 | # | Do this | You should see |
 |---|---|---|
 | 1 | Open `/` | Headline, WHO case count with its source link, map of real buildings |
-| 2 | Open `/console.html`, log in | Rings R1 and R2 on the map; "DEMO DATA" label on the map |
+| 2 | Open `/console.html` | Rings R1 and R2 on the map; "DEMO DATA" label on the map |
 | 3 | Inbox (judge mode): **Clinic: case, vague place** → Send | New case marked "Needs an exact pin"; no ring guessed |
 | 4 | **Place pin**, click the map near the other rings | Ring R3 drawn on real buildings |
 | 5 | **Plan (agent)** (up to ~20 s) | "Plan ready"; proof the default target is impossible, with the repair shown |

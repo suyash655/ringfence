@@ -74,8 +74,7 @@ def client(dbpath):
     from ringfence.app import app
 
     c = TestClient(app)
-    r = c.post("/api/login", json={"password": "ringfence-demo"})
-    assert r.status_code == 200
+    assert c.get("/api/session").json() == {"signed_in": True}
     return c
 
 

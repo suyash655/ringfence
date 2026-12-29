@@ -56,7 +56,7 @@ Backups (`scripts/backup_db.py`) keep 14 copies, unencrypted. Data retention and
 
 ## Product gaps
 - **Field app not tried on a real phone.** It was tested in headless Edge at phone size, including a real offline reload. Offline mode and GPS need HTTPS, except on localhost. See `docs/FIELD_APP.md`.
-- **One officer account, demo-grade login** (team leaders have per-team phone codes, hashed and revocable). Auth sits behind one swappable dependency (`current_user`), but real auth is not built.
+- **No officer log-in.** In demo mode every visitor plays the same officer and shares the same data: anyone can approve and send a plan, reset the demo or use up the day's AI calls. Only synthetic data belongs there. In live mode nobody gets officer access, because real sign-in is not built; it would sit behind one swappable dependency (`current_user`). Team leaders do have per-team phone codes, hashed and revocable.
 - **Judge mode lets anyone in the console "send as" any persona.** That is how the demo works. Real channels need verified webhooks.
 - **Names are redacted only on the way to the model, and only by pattern.** `privacy.py` replaces names after phrases like "my name is" or titles like "Dona", and phone numbers, before any model call. A name written without such a phrase can get through, and the stored message text keeps names. The free Gemini tier is for synthetic demo data only.
 - **Idempotency keys only on field-app reports and field cases** (and on channel messages, by external id). A retried officer POST can still repeat an action. Agent runs are one at a time per district, which limits the damage.
