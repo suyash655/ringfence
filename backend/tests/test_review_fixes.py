@@ -3,9 +3,11 @@
 import json
 
 from conftest import CENTER
+from fastapi.testclient import TestClient
 from test_telegram import bot, upd  # noqa: F401  (fixture)
 
 from ringfence import alerts, channels, inbound, reports, services, telegram_bot
+from ringfence.app import app
 from ringfence.db import one
 
 
@@ -104,17 +106,33 @@ def test_blocked_messages_are_stored_redacted(conn, monkeypatch):
     assert "123 4567" not in bodies and "765 4321" not in bodies
 
 
-def test_session_probe_is_always_200(client, monkeypatch):
-    """The console and health page ask /api/session first, so a signed-out visit logs no failed call."""
-    assert client.get("/api/session").json() == {"signed_in": True, "default_password": True}
-    client.post("/api/logout")
-    client.cookies.clear()
-    r = client.get("/api/session")
-    assert r.status_code == 200 and r.json() == {"signed_in": False, "default_password": True}
-    assert client.get("/api/metrics/system").status_code == 401  # the probe opens nothing
-    # a deployment with its own password must not advertise the demo one on the log-in form
-    monkeypatch.setenv("RINGFENCE_DEMO_PASSWORD", "a-real-shared-password")
-    assert client.get("/api/session").json()["default_password"] is False
+def test_a_visitor_gets_the_officer_session_without_a_log_in(dbpath):
+    c = TestClient(app)
+    assert c.get("/api/metrics/system").status_code == 401  # nothing is open before the session exists
+    r = c.get("/api/session")
+    assert r.status_code == 200 and r.json() == {"signed_in": True}
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie  # another website cannot use it
+    assert c.get("/api/me").json()["role"] == "officer"
+    assert "set-cookie" not in c.get("/api/session").headers  # a working session is kept
+    assert c.post("/api/login", json={"password": "x"}).status_code in (404, 405)
+    assert c.post("/api/logout").status_code in (404, 405)
+
+
+def test_live_mode_never_hands_out_an_officer_session(dbpath, monkeypatch):
+    """Real case data must not be open to every visitor; real officer sign-in is not built."""
+    monkeypatch.setenv("RINGFENCE_MODE", "live")
+    c = TestClient(app)
+    r = c.get("/api/session")
+    assert r.status_code == 200 and r.json() == {"signed_in": False} and not c.cookies
+    assert c.get("/api/cases").status_code == 401
+
+
+def test_a_team_phone_session_is_not_an_officer(client, dbpath):
+    code = client.post("/api/teams/team_a/field-code").json()["code"]
+    phone = TestClient(app)
+    assert phone.post("/api/field/login", json={"code": code}).status_code == 200
+    assert phone.get("/api/cases").status_code == 401
 
 
 def test_favicon_served(client):

@@ -60,5 +60,5 @@ def test_trace_is_scoped_and_needs_login(client, conn):
         " VALUES ('run_other','other','intake','web','succeeded','mock','m','{}')"
     )
     assert client.get("/api/agents/runs/run_other/trace").status_code == 404
-    client.post("/api/logout")
+    client.cookies.clear()
     assert client.get("/api/agents/runs").status_code == 401

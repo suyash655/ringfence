@@ -33,8 +33,7 @@ only on the laptop itself, not for a phone.
 
 ### A. The live HTTPS site on Render (preferred)
 
-- Open `https://ringfence.onrender.com/drill.html` and log in with the site's officer password (the
-  Render `RINGFENCE_DEMO_PASSWORD`, not the local demo one).
+- Open `https://ringfence.onrender.com/drill.html` (no log-in).
 - **The drill kit exists there only after this branch is merged and deployed.** Check that
   `/drill.html` opens before you go out.
 - The free plan sleeps after 15 idle minutes and **loses its database on restart**. While the drill
@@ -64,8 +63,8 @@ Be honest with yourself about what plain http gives:
     `https://….trycloudflare.com` address.
   - ngrok: `ngrok http 8000` (needs a free account) prints an `https://…` address.
 - A tunnel makes the laptop reachable from the whole internet while it runs. Before starting the
-  server, set `RINGFENCE_PUBLIC_DEPLOY=1` and the four secrets from `docs/DEPLOY.md` §4 (a strong
-  `RINGFENCE_DEMO_PASSWORD`); the server refuses to start otherwise. Stop the tunnel after the drill.
+  server, set `RINGFENCE_PUBLIC_DEPLOY=1` and the three secrets from `docs/DEPLOY.md` §4; the server refuses to start otherwise. Anyone with the
+  link can act as the officer, so stop the tunnel after the drill.
 - On the drill page, put the tunnel's https address in **Address phones open** before printing, so
   the QR codes point to it. (If you open the drill page through the tunnel address, it is filled in.)
 - Phones then need mobile data or Wi-Fi with internet, since the tunnel goes out through the internet.
@@ -165,7 +164,7 @@ Privacy: the phone's position is stored with each visit (`field_visits`), only w
 it, and the debrief shows only medians. Testers should know their walk is recorded. Ending a drill
 does not delete it.
 
-## API (officer login required)
+## API (officer session required)
 
 | Method | Path | Does |
 |---|---|---|

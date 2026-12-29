@@ -106,9 +106,6 @@ def main() -> int:
                 "rings hard to draw in metres, and overlaps. RingFence: report → ring → checked plan → approved dispatch.", 6)  # fmt: skip
             # 2. console
             page.goto(base + "/console.html")
-            page.wait_for_selector("#pw", timeout=15000)
-            page.fill("#pw", os.getenv("RINGFENCE_DEMO_PASSWORD", "ringfence-demo"))
-            page.click("#login button[type=submit]")
             page.wait_for_selector("text=R2", timeout=30000)
             page.wait_for_timeout(2500)
             cap("Operations console. Two DEMO cases are already ringed on real buildings in Munhava, Beira: "

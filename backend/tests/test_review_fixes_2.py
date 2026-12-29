@@ -1,13 +1,10 @@
 """Regression tests for the second whole-codebase review (2026-12-05, evening)."""
 
 import pytest
-from fastapi.testclient import TestClient
 from tests.test_api import _approved_plan
 from tests.test_field import _dispatched, _phone
 
 from ringfence import approvals, inbound, web
-from ringfence.app import app
-from ringfence.web import COOKIE
 
 
 def _other_district(conn):
@@ -78,27 +75,6 @@ def test_field_case_ignores_another_districts_building(client, conn):
     phone, _ = _phone(client, "team_b")
     r = phone.post("/api/field/case", json={"key": "case-9001-abcd", "description": "adult vomiting", "building": t}).json()  # fmt: skip
     assert r["status"] == "needs_pin"
-
-
-def test_officer_login_is_rate_limited(dbpath):
-    web.LOGIN_FAILS.clear()
-    c = TestClient(app)
-    for _ in range(web.MAX_LOGIN_FAILS):
-        assert c.post("/api/login", json={"password": "wrong"}).status_code == 401
-    assert c.post("/api/login", json={"password": "ringfence-demo"}).status_code == 429
-    web.LOGIN_FAILS.clear()
-
-
-def test_logout_revokes_a_copied_session(client):
-    stolen = client.cookies.get(COOKIE)
-    assert client.get("/api/me").status_code == 200
-    client.post("/api/logout")
-    thief = TestClient(app)
-    thief.cookies.set(COOKIE, stolen)
-    assert thief.get("/api/me").status_code == 401
-    # a fresh sign-in works again, and each sign-in gets a different token
-    assert client.post("/api/login", json={"password": "ringfence-demo"}).status_code == 200
-    assert client.cookies.get(COOKIE) != stolen and client.get("/api/me").status_code == 200
 
 
 def test_expired_session_is_refused():

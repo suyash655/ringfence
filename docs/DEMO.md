@@ -19,7 +19,7 @@ uv run python scripts/demo_reset.py --stage    # backs up the old DB, rebuilds, 
 uv run python scripts/start.py                 # or scripts/run.ps1 / run.sh
 ```
 
-- Open `http://127.0.0.1:8000/` in one tab. Open `/console.html` in a second tab and log in (password: `RINGFENCE_DEMO_PASSWORD`).
+- Open `http://127.0.0.1:8000/` in one tab. Open `/console.html` in a second tab (no log-in).
 - Open `/health.html` in a third tab.
 - Browser zoom 100%, window about 1440 wide. Close other tabs and turn off notifications.
 - The top bar must show **Mock AI** (or **Gemini · live**, if a key is set); its **▾ System** menu shows the exact label (**MOCK-LLM**) and the channels. Say which one out loud.
@@ -85,7 +85,7 @@ case `rt-18` and the API test `test_edit_after_approval_blocks_dispatch`. Run
 | Symptom | Do |
 |---|---|
 | The toast says "Planner did not run" | Either a previous run is still going (wait 20 s, click once, don't double-click) or the kill switch is on (check the top-right button). |
-| The page shows a login box | Log in again. The session lasts 12 hours. |
+| The console says it has no officer session | Reload the page. The session renews itself. |
 | Anything else | Switch to the fallback video (below). Don't debug live. |
 
 ## Rehearsal checklist

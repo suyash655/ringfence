@@ -97,7 +97,7 @@ graph LR
 
 | Part | Where | Job |
 |---|---|---|
-| Web and API | `backend/ringfence/app.py`, `routes/` (one file per area), `web.py` | Routes, log-in, static pages |
+| Web and API | `backend/ringfence/app.py`, `routes/` (one file per area), `web.py` | Routes, sessions, static pages |
 | Use cases | `services.py`, `approvals.py`, `visits.py`, `reports.py`, `scenario.py` | Report a case, plan, approve, dispatch, replay |
 | Core rules | `planner.py` (CP-SAT), `checker.py`, `policy.py`, `geo.py`, `guardrails.py` | The maths and the rules; no web code |
 | AI agents | `agents/` (prompts in `agents/prompts/*.md`) | Read messages into cases, explain checked numbers, coordinator |
@@ -146,14 +146,14 @@ macOS / Linux / Git Bash:
 ./scripts/run.sh
 ```
 
-On first start, an empty database gets the labelled DEMO starting state on its own (real buildings, synthetic teams, rings R1 and R2), so the console works right away. Then open <http://127.0.0.1:8000> (landing page) and `/console.html` (operations console; password `ringfence-demo`, change it with `RINGFENCE_DEMO_PASSWORD`). `/health.html` shows what is configured, what runs in mock mode, and live metrics. `/field/` is the team leader's phone app: the officer creates its sign-in code in the console (Teams → Phone app). The console also has a **Daily report** (printable situation report and an anonymised CSV), response **warnings** from an editable limits file (`config/response_limits.json`), a **case curve**, **treatment points** from OpenStreetMap that the officer can correct, and **Scenarios**: a **replay of the real Beira 2019 cholera outbreak** (real dates and case counts with their sources, simulated homes; see `data/incidents/`) or a scripted 7-day DEMO outbreak, both through the real code paths. The map has a **Map / Satellite** switch. Other organisations' agents reach RingFence over the A2A protocol: agent card at `/.well-known/agent-card.json`, endpoint `POST /a2a` (console: Partners · A2A).
+On first start, an empty database gets the labelled DEMO starting state on its own (real buildings, synthetic teams, rings R1 and R2), so the console works right away. Then open <http://127.0.0.1:8000> (landing page) and `/console.html` (operations console; no log-in, because this is a demo with made-up data). `/health.html` shows what is configured, what runs in mock mode, and live metrics. `/field/` is the team leader's phone app: the officer creates its sign-in code in the console (Teams → Phone app). The console also has a **Daily report** (printable situation report and an anonymised CSV), response **warnings** from an editable limits file (`config/response_limits.json`), a **case curve**, **treatment points** from OpenStreetMap that the officer can correct, and **Scenarios**: a **replay of the real Beira 2019 cholera outbreak** (real dates and case counts with their sources, simulated homes; see `data/incidents/`) or a scripted 7-day DEMO outbreak, both through the real code paths. The map has a **Map / Satellite** switch. Other organisations' agents reach RingFence over the A2A protocol: agent card at `/.well-known/agent-card.json`, endpoint `POST /a2a` (console: Partners · A2A).
 
 ## How to use it (8-minute tour)
 
 Start from a fresh demo (`scripts/demo.ps1`, or `uv run python scripts/demo_reset.py --stage` with the server stopped).
 
 1. **Landing page `/`.** The problem in one screen, on real building footprints in Munhava, Beira. (The **Map / Satellite** switch is on the console map.)
-2. **Console `/console.html`** (password `ringfence-demo`). Rings R1 and R2, the seven-step progress bar (report → pin → ring → plan → approve → teams out → homes reached), and the **⚠ warnings** chip the app raises on its own.
+2. **Console `/console.html`** (opens straight away, no log-in). Rings R1 and R2, the seven-step progress bar (report → pin → ring → plan → approve → teams out → homes reached), and the **⚠ warnings** chip the app raises on its own.
 3. **A vague report.** Inbox (judge mode): **Clinic: case, vague place** → Send. The app asks for an exact pin instead of guessing. **Place pin**, then click the map: ring R3 appears.
 4. **Plan (agent).** The solver plans door by door, **proves** the default target cannot be met, and shows the repair; the checker re-verifies it.
 5. **Approve.** Copy the 6-letter code from the officer's simulated phone into **Approval code** → **Approve exact plan** → **Dispatch to teams**. The code is valid only for that exact plan.
@@ -209,9 +209,8 @@ Setup copies `.env.example` to `.env`. Every key can stay empty; that integratio
 |---|---|---|
 | `RINGFENCE_MODE` | `demo` (synthetic data, labelled mocks) or `live` | No (default `demo`) |
 | `RINGFENCE_DB_PATH` / `RINGFENCE_PORT` | Database file and port | No (`data/ringfence.db`, `8000`) |
-| `RINGFENCE_DEMO_PASSWORD` | Console password | No locally; **yes** on a public deploy |
-| `RINGFENCE_APPROVAL_SECRET` / `RINGFENCE_SESSION_SECRET` / `RINGFENCE_HASH_SALT` | Signs approval codes and log-ins; salts phone-number hashes | No locally; **yes** on a public deploy |
-| `RINGFENCE_PUBLIC_DEPLOY` | `1` = refuse to start while any of the four above is a demo default or too short | Set `1` on any public deploy |
+| `RINGFENCE_APPROVAL_SECRET` / `RINGFENCE_SESSION_SECRET` / `RINGFENCE_HASH_SALT` | Signs approval codes and sessions; salts phone-number hashes | No locally; **yes** on a public deploy |
+| `RINGFENCE_PUBLIC_DEPLOY` | `1` = refuse to start while any of the three above is a demo default or too short | Set `1` on any public deploy |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | Live LLM intake; empty = labelled MOCK-LLM | No |
 | `RINGFENCE_MAX_TOKENS_PER_RUN` / `RINGFENCE_MAX_LLM_CALLS_PER_DAY` | Hard spend limits for agent runs | No |
 | `TELEGRAM_BOT_TOKEN` / `RINGFENCE_TELEGRAM_POLL` | Real phones through a Telegram bot; poll on one server only | No |
