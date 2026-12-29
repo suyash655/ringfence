@@ -263,7 +263,8 @@ and the messages panel (Aditya and Mayank).
 
 **We used Claude (Anthropic) as a coding assistant throughout.** Commits where Claude wrote most of
 the code are authored by Claude, with the team members who directed and checked the work as
-co-authors; the other commits carry a `Co-Authored-By: Claude` line.
+co-authors. Up to 19 December 2026 the other commits carry a `Co-Authored-By: Claude` line. Later commits
+were also made with Claude's help, but do not carry that line.
 
 ## Honesty rules
 
