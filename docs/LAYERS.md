@@ -94,7 +94,7 @@
   - request IDs (`X-Request-ID`) and JSON logs;
   - one error format, `{"error":{code,message,request_id}}`;
   - pagination (limit 1–500 plus offset), filtering and CORS;
-  - demo login (HttpOnly cookie, or bearer). Every route depends on one function, `current_user`, so real auth can be swapped in.
+  - demo officer session without a log-in (signed HttpOnly, SameSite=strict cookie, or bearer; demo mode only). Every route depends on one function, `current_user`, so real auth can be swapped in.
 
   Endpoints cover cases, rings, buildings (GeoJSON), teams, stock, plans, approval, dispatch, inbound judge messages, messages, people, ledger and verify, runs, guardrails, the kill switch and dashboard metrics.
 - **Real data:** `data/cache/munhava_osm_buildings.json` holds **4,015 OpenStreetMap buildings**, 4,010 loaded after removing slivers.
@@ -245,7 +245,7 @@
 **Built:** plain HTML, CSS and JS, with no build step and no tile server. Fonts come from Google Fonts with system fallbacks.
 - `index.html`: the landing page, following `docs/design/hero.png`. The map shows the **4,010 real OSM footprints** (public endpoint `/api/public/area`); its rings are labelled *illustrative*. Each of the three headline numbers links to its source: WHO WER 101(39), PLOS NTD, and PLOS Medicine plus the LSHTM protocol. Every channel is labelled built, simulated or design-only.
 - `console.html` + `js/console.js`: the operations console, following `docs/design/console.png`.
-  - **Top bar:** district, simulated day, Next day, an AI chip (**Mock AI** when there is no key) whose System menu holds the model label, channels, language and SOP, Daily report, Phones, the kill switch and the officer menu (log out).
+  - **Top bar:** district, simulated day, Next day, an AI chip (**Mock AI** when there is no key) whose System menu holds the model label, channels, language and SOP, Daily report, Phones, the kill switch and the officer menu.
   - **Steps bar:** the response as seven steps (reports, pinned, rings, plan, approved, teams out, homes reached), each marked done / needs you / blocked; all real values, from `/api/metrics/dashboard`. Warnings open from a chip at its right.
   - **Map:** my own SVG survey map in metres, with an exact scale bar and north arrow. Buildings are coloured by status; rings, pins, pan and zoom; labels stay a constant size on screen.
   - **Pins:** click to place a pin on a vague case, which then draws its ring.
@@ -253,7 +253,7 @@
   - **Side panel:** the Next step card, then tabs Inbox / Rings / Teams / Activity (agent log merged with the ledger, runs, guardrails, approvals, A2A); click a log row for the run timeline (every step and tool call). A left rail holds Scenarios, Coordinator, Clinics, Reports; on a phone it becomes a bottom tab bar.
   - **Tabs:** run history, guardrails (active rules and events), and the approval ledger with a chain check.
   - **Inbox:** judge mode, where you "send as" any persona, with quick scenarios including an injection attempt. Guardrail flags show on inbound messages.
-  - **States:** loading, empty and error for every panel, plus a login overlay. Error toasts carry the request id.
+  - **States:** loading, empty and error for every panel. Error toasts carry the request id.
 - `health.html`: the earlier system-check page, now the system status page.
 - **Security:** everything from the API that can contain outside text is HTML-escaped (`esc()`).
 
@@ -265,7 +265,7 @@
 - Located case → "Draw 150 m ring" → R4. Nearer pending buildings moved over; doors already dispatched stayed with their team.
 - **Injection quick-message:** flagged in the inbox and guardrails tab; the case was still logged, the sender was asked for a pin, and nothing was approved.
 - **Next day:** 4 team reminders, a new draft plan with its approval card, and a number-checked summary.
-- Browser console: no errors apart from the expected 401s before login.
+- Browser console: no errors.
 - `pytest`: **71 passed**.
 
 **Problems found while clicking through, all fixed:**

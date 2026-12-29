@@ -103,7 +103,6 @@ def load_settings() -> Settings:
 DEMO_DEFAULTS = {
     "RINGFENCE_APPROVAL_SECRET": "demo-approval-secret",
     "RINGFENCE_SESSION_SECRET": "demo-session-secret",
-    "RINGFENCE_DEMO_PASSWORD": "ringfence-demo",
     "RINGFENCE_HASH_SALT": "demo-salt-change-me",
 }
 

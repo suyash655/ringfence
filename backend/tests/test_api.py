@@ -42,7 +42,6 @@ def test_auth_required_and_error_format(dbpath):
     assert r.status_code == 401
     body = r.json()["error"]
     assert body["code"] == "unauthenticated" and body["request_id"] == r.headers["X-Request-ID"]
-    assert c.post("/api/login", json={"password": "wrong"}).status_code == 401
 
 
 def test_validation_and_pagination_errors(client):

@@ -157,9 +157,7 @@ def api_load(tmp: Path, concurrency=16, total=800, burst=60) -> dict:
             except httpx.HTTPError:
                 time.sleep(0.2)
         cl = httpx.Client(base_url=base, timeout=30)
-        cl.post(
-            "/api/login", json={"password": os.getenv("RINGFENCE_DEMO_PASSWORD", "ringfence-demo")}
-        ).raise_for_status()
+        cl.get("/api/session").raise_for_status()
         cookies = dict(cl.cookies)
         bb = cl.get("/api/district").json().get("bbox")
         # exactly what one open console asks for every 6 s (frontend/js/console.js refresh())

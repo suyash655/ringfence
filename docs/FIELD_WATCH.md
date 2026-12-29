@@ -84,7 +84,7 @@ The field watch **never approves, dispatches, sends a message to a team, or edit
 
 ## API
 
-Login is required for both endpoints (the officer session).
+Both endpoints need the officer session.
 
 - `GET /api/agents/fieldwatch` returns the latest finished run, or an empty shape if it has never
   run. Reading it changes nothing.

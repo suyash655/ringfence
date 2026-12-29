@@ -9,7 +9,7 @@ them here would add moving parts without making the response safer.
 |---|---|---|
 | Load balancing | Not needed: one process serves one district. | - |
 | Reverse proxies | Only in the hosted demo (Hugging Face's proxy in front). Locally, none. | `deploy/huggingface` |
-| API gateways | No separate gateway; the app checks sign-in, district scope and login rate limits itself. | `web.py`, `api.py` |
+| API gateways | No separate gateway; the app checks the session, district scope and phone sign-in rate limits itself. | `web.py`, `api.py` |
 | CI/CD | **CI**: lint and the full test suite on every push (runs once the code is on GitHub). No automatic deploy (deploys are manual on purpose). | `.github/workflows/ci.yml` |
 | Docker | Yes. | `Dockerfile`, `docker-compose.yml` |
 | Kubernetes | Not needed. | - |
@@ -45,6 +45,6 @@ them here would add moving parts without making the response safer.
 
 ## Known gaps a real deployment would need (not built)
 
-- Separate officer accounts. Today there is one shared password, and logging out signs out every officer.
-- The login lockout is kept in memory and resets when the server restarts.
+- Real officer accounts. The demo has no officer log-in: any visitor plays the officer. Live mode gives nobody officer access until real sign-in is built.
+- The phone sign-in lockout is kept in memory and resets when the server restarts.
 - Automatic, scheduled, off-machine backups.

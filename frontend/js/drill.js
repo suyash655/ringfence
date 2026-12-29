@@ -2,18 +2,17 @@
 // SECURITY: text from the API goes through esc() before innerHTML. Phone sign-in codes live only in
 // this page's memory (S.codes): never written to storage, never logged.
 import { SurveyMap, esc, scaleBar } from "./map.js";
+import { officerFetch, openSession } from "./session.js";
 
 const $ = (id) => document.getElementById(id);
 const S = { district: null, drills: [], drill: null, codes: null, codesFor: null, map: null, timer: null, busy: false };
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, {
-    credentials: "same-origin",
+  const r = await officerFetch(path, {
     method: opts.method || (opts.body !== undefined ? "POST" : "GET"),
     headers: opts.body !== undefined ? { "Content-Type": "application/json" } : {},
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
-  if (r.status === 401) { showLogin(); throw new Error("login needed"); }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error(data?.error?.message || r.statusText), { code: data?.error?.code });
   return data;
@@ -32,33 +31,12 @@ async function act(btn, label, fn) {
   S.busy = true;
   const was = btn?.textContent;
   if (btn) { btn.disabled = true; btn.textContent = label + "…"; }
-  try { await fn(); } catch (e) { if (e.message !== "login needed") toast(label + " failed: " + e.message, false); }
+  try { await fn(); } catch (e) { toast(label + " failed: " + e.message, false); }
   finally { S.busy = false; if (btn) { btn.disabled = false; btn.textContent = was; } }
 }
 
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–");
 const num = (v, unit = "") => (v === null || v === undefined ? '<span class="na">not yet</span>' : `<span class="num">${esc(v)}</span>${unit}`);
-
-// ---------- login ------------------------------------------------------------------------------------
-function showLogin() {
-  const box = $("login");
-  if (!box.classList.contains("hidden")) return;
-  box.innerHTML = `<form id="lf" class="login"><div class="label">Officer log-in</div>
-    <p class="note">The drill kit is for the district officer. Use the console password.</p>
-    <div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="password" required aria-label="Password">
-    <button class="primary" type="submit">Log in</button></div></form>`;
-  box.classList.remove("hidden");
-  $("lf").onsubmit = async (e) => {
-    e.preventDefault();
-    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) }).catch(() => null);
-    if (!r) return toast("RingFence cannot be reached. Check the connection and try again.", false);
-    if (r.status === 401) return toast("Wrong password", false);
-    if (!r.ok) return toast((await r.json().catch(() => null))?.error?.message || `Log-in failed (${r.status})`, false);
-    box.classList.add("hidden");
-    box.innerHTML = "";
-    boot();
-  };
-}
 
 // ---------- 1 · area ---------------------------------------------------------------------------------
 function renderArea() {
@@ -341,7 +319,10 @@ async function loadAll(pick) {
 }
 
 async function boot() {
-  try { await loadAll(); } catch (e) { if (e.message !== "login needed") toast(e.message, false); }
+  try {
+    if (!(await openSession())) throw new Error("No officer session. Check the connection and reload the page.");
+    await loadAll();
+  } catch (e) { toast(e.message, false); }
 }
 
 $("b-search").onclick = search;

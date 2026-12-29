@@ -61,12 +61,12 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const mrows = document.getElementById("mrows");
   async function metrics() {
-    // Ask first (always 200), so a signed-out visit does not log a failed call in the console.
+    // Always 200. Opens the demo officer session.
     const sess = await fetch("/api/session", { credentials: "same-origin" }).then((x) => x.json()).catch(() => null);
     const r = sess?.signed_in ? await fetch("/api/metrics/system", { credentials: "same-origin" }).catch(() => null)
       : sess ? { status: 401 } : null;
     if (!r) { mrows.innerHTML = row("Metrics", "API not reachable", "bad"); return; }
-    if (r.status === 401) { mrows.innerHTML = row("Metrics", 'Log in on the <a href="/console.html">console</a> to see these', "warn"); return; }
+    if (r.status === 401) { mrows.innerHTML = row("Metrics", 'Not available: this server runs in live mode', "warn"); return; }
     const m = await r.json();
     const q = m.requests;
     let h = row("Requests (in-process window)", `${q.api_requests} · p50 ${q.latency_ms_p50 ?? "–"} ms · p95 ${q.latency_ms_p95 ?? "–"} ms`);

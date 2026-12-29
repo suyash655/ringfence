@@ -78,8 +78,6 @@ label > input, label > select, label .row { text-transform: none; letter-spacing
 .ledger thead th { font: 600 16px var(--font-display); border-bottom: 2px solid var(--ink); }
 .ledger tbody th { font: 500 11px var(--font-data); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); width: 230px; }
 
-.login { border-top: 3px solid var(--ink); border-bottom: var(--hair); padding: 14px 0; margin: 10px 0; }
-
 /* printable team cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 18px; margin: 12px 0; }
 .tcard { border: 1px dashed var(--ink); padding: 14px 16px; background: #fff; break-inside: avoid; page-break-inside: avoid; }

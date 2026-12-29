@@ -1,57 +1,22 @@
-"""Sign-in, sign-out, session check, and the public (no login) building map for the landing page."""
+"""The demo officer session (no log-in) and the public (no login) building map for the landing page."""
 
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field
 
-from ringfence.config import DEMO_DEFAULTS
+from ringfence.config import load_settings
 from ringfence.db import one, rows
-from ringfence.web import (
-    COOKIE,
-    api_error,
-    check_password,
-    current_user,
-    get_db,
-    login_allowed,
-    login_failed,
-    make_session,
-    officer_logout,
-)
+from ringfence.web import COOKIE, OFFICER_SESSION_S, api_error, current_user, get_db, make_session
 
 router = APIRouter(prefix="/api")
 
+DEMO_OFFICER = "p_officer"
+
 
 # ---- session -----------------------------------------------------------------------------------
-
-
-class Login(BaseModel):
-    password: str = Field(min_length=1, max_length=200)
-
-
-@router.post("/login")
-def login(body: Login, request: Request, response: Response):
-    ip = request.client.host if request.client else "?"
-    if not login_allowed(ip):
-        raise api_error(429, "too_many_attempts", "too many wrong passwords; wait 10 minutes")
-    if not check_password(body.password):
-        login_failed(ip)
-        raise api_error(401, "bad_password", "wrong password")
-    response.set_cookie(
-        COOKIE, make_session("p_officer"), httponly=True, samesite="strict", max_age=12 * 3600
-    )
-    return {"user": "p_officer"}
-
-
-@router.post("/logout")
-def logout(response: Response, db: sqlite3.Connection = Depends(get_db)):
-    officer_logout(db)  # the old cookie value stops working even if someone copied it
-    response.delete_cookie(COOKIE)
-    return {"ok": True}
 
 
 @router.get("/me")
@@ -60,15 +25,24 @@ def me(user: dict = Depends(current_user)):
 
 
 @router.get("/session")
-def session(request: Request, db: sqlite3.Connection = Depends(get_db)):
-    """Always 200: lets the console show its log-in form without first failing a protected call."""
-    # Lets the log-in form show the demo password hint only while that default is really in use.
-    default_pw = os.getenv("RINGFENCE_DEMO_PASSWORD", "") in ("", DEMO_DEFAULTS["RINGFENCE_DEMO_PASSWORD"])
+def session(request: Request, response: Response, db: sqlite3.Connection = Depends(get_db)):
+    """Opens the officer session with no log-in, in demo mode only. Always 200, so a page can call it first.
+
+    Demo data is synthetic, so any visitor may play the officer. In live mode nobody gets in this way:
+    real officer sign-in is not built, and real case data must not be open to every visitor.
+    """
     try:
         current_user(request, db)
+        return {"signed_in": True}
     except HTTPException:
-        return {"signed_in": False, "default_password": default_pw}
-    return {"signed_in": True, "default_password": default_pw}
+        pass
+    officer = one(db, "SELECT role FROM people WHERE id=? AND deleted_at IS NULL", (DEMO_OFFICER,))
+    if load_settings().mode != "demo" or officer is None or officer["role"] != "officer":
+        return {"signed_in": False}
+    response.set_cookie(
+        COOKIE, make_session(DEMO_OFFICER), httponly=True, samesite="strict", max_age=OFFICER_SESSION_S
+    )
+    return {"signed_in": True}
 
 
 # ---- public (no login): building footprints for the landing-page map ----------------------------

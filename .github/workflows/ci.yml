@@ -70,7 +70,7 @@ jobs:
           {
             echo RINGFENCE_DOMAIN=localhost
             echo RINGFENCE_TELEGRAM_POLL=0
-            for k in RINGFENCE_APPROVAL_SECRET RINGFENCE_SESSION_SECRET RINGFENCE_DEMO_PASSWORD RINGFENCE_HASH_SALT; do
+            for k in RINGFENCE_APPROVAL_SECRET RINGFENCE_SESSION_SECRET RINGFENCE_HASH_SALT; do
               echo "$k=$(openssl rand -hex 16)"
             done
           } > .env
