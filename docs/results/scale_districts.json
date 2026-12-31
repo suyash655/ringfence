@@ -1,0 +1,20 @@
+{
+ "date": "2026-12-31",
+ "districts": 20,
+ "planned_at_once": 3,
+ "buildings": 64120,
+ "plans_ready_and_checked": 20,
+ "approved_with_own_code": 20,
+ "neighbour_officer_refused": 20,
+ "leaks_between_districts": 0,
+ "ledger_intact": true,
+ "all_plans_s": 48.8,
+ "median_plan_s": 7.33,
+ "slowest_plan_s": 15.38,
+ "screen_read_ms_median": 0.9,
+ "screen_read_ms_p95": 242.3,
+ "database_mb": 25.7,
+ "computer": "8 logical processors",
+ "errors": [],
+ "note": "synthetic cases; rule-based reader (MOCK-LLM); one process and one SQLite file on a laptop"
+}
