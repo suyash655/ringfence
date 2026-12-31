@@ -30,7 +30,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ringfence import approvals, channels, geo, inbound, services
+from ringfence import approvals, channels, districts, geo, inbound, services
 from ringfence.config import REPO_ROOT, load_settings
 from ringfence.db import connect, now, one, rows
 from ringfence.web import api_error, current_user, get_db, log
@@ -91,6 +91,7 @@ REPLAY_NEAR = ["perto do mercado", "junto à escola", "atrás da igreja", "perto
 # rotates over those DEMO personas. One sender alone would trip the 20-per-10-minutes clinic rate limit,
 # because the replay squeezes 8 days into a few minutes.
 REPLAY_SENDERS = ["p_clinic", "p_clinic_chingussura", "p_clinic_macurungo"]
+MAP_CACHE = REPO_ROOT / "data" / "cache"  # saved OSM buildings, so a replay on another map needs no network
 
 STATE: dict = {"running": False, "stop": False, "day": None, "step": "", "log": [], "started_at": None,
                "finished_at": None, "error": None, "script": "demo", "incident": None, "day_info": None}  # fmt: skip
@@ -116,6 +117,12 @@ def load_incident(incident_id: str) -> dict:
     for key in ("id", "title", "place", "map_district", "sources", "timeline", "replay"):
         if key not in inc:
             raise ValueError(f"incident file is missing '{key}'")
+    if "map" in inc:
+        m = inc["map"]
+        if any(k not in m for k in ("name", "lat", "lon", "buildings")):
+            raise ValueError("incident 'map' needs name, lat, lon and buildings")
+        if Path(m["buildings"]).name != m["buildings"]:
+            raise ValueError("incident 'map.buildings' must be a plain file name in data/cache")
     src = inc["sources"]
     for t in inc["timeline"]:
         if t.get("source") not in src:
@@ -130,12 +137,47 @@ def load_incident(incident_id: str) -> dict:
     return inc
 
 
+def map_of(conn, inc: dict) -> str | None:
+    """The district this outbreak is replayed in, or None if its map has not been set up yet."""
+    if "map" in inc:
+        d = districts.find_near(conn, inc["map"]["lat"], inc["map"]["lon"])
+    else:
+        d = one(conn, "SELECT id FROM districts WHERE id=? AND deleted_at IS NULL", (inc["map_district"],))
+    return d["id"] if d else None
+
+
+def use_map(conn, inc: dict, officer_id: str) -> str:
+    """Move the officer to the outbreak's own map, setting it up from saved OSM buildings the first time."""
+    did = map_of(conn, inc)
+    if did is None:
+        if "map" not in inc:
+            raise ValueError(f"unknown map district {inc['map_district']!r}")
+        m = inc["map"]
+        blds = json.loads((MAP_CACHE / m["buildings"]).read_text(encoding="utf-8"))
+        did = districts.create_district(conn, m, blds, actor_id=officer_id, demo_cases=False)["id"]
+    if one(conn, "SELECT district_id FROM people WHERE id=?", (officer_id,))["district_id"] != did:
+        districts.activate(conn, did, officer_id)
+    return did
+
+
+def _senders(conn, district_id: str) -> list[str]:
+    """Three reporting clinics, like Beira has (see REPLAY_SENDERS); added where a district has only one."""
+    if district_id == "munhava":
+        return REPLAY_SENDERS
+    ids = [f"{district_id}:clinic", f"{district_id}:clinic_b", f"{district_id}:clinic_c"]
+    for i in ids:
+        conn.execute("INSERT OR IGNORE INTO people(id, district_id, name, role, phone_hash, channel) VALUES (?,?,?,?,?,?)",
+                     (i, district_id, "Clinic nurse (SYNTHETIC)", "clinic", None, "judge"))  # fmt: skip
+    return ids
+
+
 def _replay_days(conn, inc: dict, district_id: str, centre: tuple[float, float]) -> list[list[Report]]:
     """Turn the file's per-day counts into reports at SIMULATED homes (real buildings, fixed seed)."""
     rng = random.Random(inc["replay"].get("seed", 2019))  # noqa: S311 (repeatable demo placement, not security)
     blds = rows(conn, "SELECT lat, lon FROM buildings WHERE district_id=? ORDER BY id", (district_id,))
     min_gap = float(inc["replay"].get("min_gap_m", 120))
     picked: list[tuple[float, float]] = []
+    senders = _senders(conn, district_id)
 
     def far_enough(lat, lon):
         kx = 111320 * math.cos(math.radians(lat))
@@ -163,7 +205,7 @@ def _replay_days(conn, inc: dict, district_id: str, centre: tuple[float, float])
                     text,
                     b["lat"] - centre[0],
                     b["lon"] - centre[1],
-                    sender=REPLAY_SENDERS[n % len(REPLAY_SENDERS)],
+                    sender=senders[n % len(senders)],
                     text_en=text_en,
                 )
             )
@@ -368,9 +410,10 @@ def status(user=Depends(current_user)):
 
 
 @router.get("/incidents/{incident_id}")
-def incident(incident_id: str, user=Depends(current_user)):
+def incident(incident_id: str, db=Depends(get_db), user=Depends(current_user)):
     try:
-        return load_incident(incident_id)
+        inc = load_incident(incident_id)
+        return {**inc, "map_id": map_of(db, inc)}
     except FileNotFoundError:
         raise api_error(404, "not_found", "no such incident file") from None
     except ValueError as e:
@@ -405,7 +448,15 @@ def start(incident: str | None = None, db=Depends(get_db), user=Depends(current_
             incident=inc,
             day_info=None,
         )
-    threading.Thread(target=run, args=(dict(user), inc), daemon=True, name="scenario").start()
+    user = dict(user)
+    if inc:
+        try:
+            user["district_id"] = use_map(db, inc, user["id"])
+        except Exception as e:
+            STATE.update(running=False, finished_at=now(), error=f"{type(e).__name__}: {e}")
+            log.exception("replay map could not be set up")
+            raise api_error(422, "bad_incident_map", "this replay's map could not be set up") from e
+    threading.Thread(target=run, args=(user, inc), daemon=True, name="scenario").start()
     return status(user)
 
 

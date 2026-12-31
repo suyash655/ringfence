@@ -1,0 +1,44 @@
+{
+  "id": "harare-2018",
+  "title": "Harare 2018 (Glen View)",
+  "place": "Harare",
+  "country": "Zimbabwe",
+  "map_district": "Glen View, Harare",
+  "map": {"name": "Glen View, Harare, Zimbabwe", "lat": -17.9094411, "lon": 30.9433615, "country_code": "ZW", "country": "Zimbabwe",
+          "context": "Harare, Zimbabwe", "buildings": "glen_view_osm_buildings.json"},
+  "declared": "2018-09-06",
+  "summary": "On 5 September 2018, 25 patients with cholera symptoms were admitted to a hospital in Harare. Cholera was declared the next day. WHO reported a peak of 473 suspected cases on 9 September and 3,621 suspected cases and 32 deaths by 15 September, mostly in the capital, with cases rising fastest in the Glen View and Budiriro suburbs. Vaccination started on 3 October, when 8,535 cases and 50 deaths had been reported.",
+  "honesty": "Dates and counts are REAL and sourced below. Patients' homes are NOT public, so replayed cases sit on random real buildings around Glen View (SIMULATED homes). The clinic message wording is made up. WHO's news pages give a daily count for only 2 of the 8 replayed days. RingFence was not used in Harare; the replay shows what it would have planned, not what would have happened.",
+  "compiled": "2026-12-31",
+  "sources": {
+    "don20sep": {"short": "WHO, 20 Sep 2018", "title": "Cholera - Zimbabwe, Disease Outbreak News", "url": "https://www.who.int/emergencies/disease-outbreak-news/item/20-september-2018-cholera-zimbabwe-en", "published": "2018-09-20"},
+    "don5oct": {"short": "WHO, 5 Oct 2018", "title": "Cholera - Zimbabwe, Disease Outbreak News", "url": "https://www.who.int/emergencies/disease-outbreak-news/item/05-october-2018-cholera-zimbabwe-en", "published": "2018-10-05"},
+    "afro": {"short": "WHO AFRO, Sep 2018", "title": "WHO is scaling up response to a fast-moving cholera outbreak in Zimbabwe's capital", "url": "https://www.afro.who.int/fr/node/10418", "published": "2018-09"},
+    "finger2018": {"short": "Finger et al., PLOS Medicine 2018", "title": "The potential impact of case-area targeted interventions in response to cholera outbreaks: a modeling study", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5828347/", "published": "2018-02-27"}
+  },
+  "timeline": [
+    {"date": "2018-09-05", "event": "25 patients admitted to a Harare hospital with typical cholera symptoms", "number": 25, "source": "don20sep"},
+    {"date": "2018-09-06", "event": "Cholera outbreak declared", "source": "don20sep"},
+    {"date": "2018-09-09", "event": "Peak in WHO's first report: 473 suspected cases notified in one day", "number": 473, "source": "don20sep"},
+    {"date": "2018-09-11", "event": "Nearly 2,000 suspected cases, 24 deaths", "number": 2000, "source": "afro"},
+    {"date": "2018-09-15", "event": "3,621 suspected cases, 32 deaths", "number": 3621, "source": "don20sep"},
+    {"date": "2018-10-03", "event": "Oral cholera vaccination starts; 8,535 cases, 50 deaths", "number": 8535, "source": "don5oct"}
+  ],
+  "replay": {
+    "seed": 2018,
+    "min_gap_m": 120,
+    "place_words": "Glen View",
+    "vaccination_began": "2018-10-03",
+    "note": "The first 8 days, from the first 25 hospital admissions.",
+    "days": [
+      {"date": "2018-09-05", "real_new_cases": 25, "scope": "Harare hospital admissions", "source": "don20sep", "replayed": 2},
+      {"date": "2018-09-06", "real_new_cases": null, "replayed": 3, "note": "outbreak declared; no daily count found"},
+      {"date": "2018-09-07", "real_new_cases": null, "replayed": 4, "note": "no daily count found"},
+      {"date": "2018-09-08", "real_new_cases": null, "replayed": 4, "note": "no daily count found"},
+      {"date": "2018-09-09", "real_new_cases": 473, "scope": "Suspected cases notified", "source": "don20sep", "replayed": 4, "note": "peak in WHO's first report"},
+      {"date": "2018-09-10", "real_new_cases": null, "replayed": 4, "note": "no daily count found"},
+      {"date": "2018-09-11", "real_new_cases": null, "replayed": 4, "note": "nearly 2,000 suspected cases in total (WHO)"},
+      {"date": "2018-09-12", "real_new_cases": null, "replayed": 4, "note": "no daily count found"}
+    ]
+  }
+}

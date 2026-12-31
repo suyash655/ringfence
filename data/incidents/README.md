@@ -19,6 +19,9 @@ Adding or swapping an outbreak needs no code change: drop in a file in this form
   "title": "Beira 2019 (after Cyclone Idai)",
   "place": "Beira", "country": "Mozambique",
   "map_district": "munhava",          // the RingFence district whose real buildings are used
+  "declared": "2019-03-27", "ended": "2019-06-17",  // REAL; leave "ended" out if no source gives it
+  "map": {"name": "Glen View, Harare, Zimbabwe", "lat": -17.9, "lon": 30.9, "country_code": "ZW",
+          "buildings": "glen_view_osm_buildings.json"},  // optional: its own map, from a file in data/cache
   "summary": "…plain-language summary, every number also in the timeline…",
   "honesty": "…what is real and what is simulated…",
   "sources": {
@@ -49,3 +52,9 @@ file). Spot-checked by hand: the vaccine doses (884,953), the request date (21 M
 at the Munhava health centre (UNICEF), the peak date (inferred), and Beira's final total of 4,745 (read from a PDF
 table that was not re-checked). No daily case series was ever published, so only the days with a published
 count have one.
+
+## Harare 2018: where the numbers come from
+
+Compiled 2026-12-31 from two WHO Disease Outbreak News pages (20 Sep and 5 Oct 2018) and a WHO AFRO page, all linked in the
+file. They give a daily count for only 2 of the 8 replayed days (25 on 5 September, 473 on 9 September). The other days say so.
+Cases rose fastest in Glen View and Budiriro, so the replay uses Glen View's real OpenStreetMap buildings.

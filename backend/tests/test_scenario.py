@@ -92,3 +92,47 @@ def test_incident_file_rules(tmp_path, monkeypatch, client):
     (tmp_path / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
     assert client.get("/api/scenario/incidents/bad").status_code == 422
     assert client.get("/api/scenario").json()["incidents"] == []  # broken files are never offered
+
+
+def test_harare_replay_moves_to_its_own_map(client, conn, monkeypatch):
+    """The second outbreak runs on Glen View's saved buildings, and Beira's replay goes back to Munhava."""
+    monkeypatch.setenv("RINGFENCE_SCENARIO_PAUSE", "0")
+    monkeypatch.setattr(scenario, "PLAN_TIME_S", 5.0)
+    assert client.get("/api/scenario/incidents/harare-2018").json()["map_id"] is None  # not set up yet
+    inc = scenario.load_incident("harare-2018")
+    did = scenario.use_map(conn, inc, "p_officer")
+    assert did != "munhava" and scenario.use_map(conn, inc, "p_officer") == did  # set up once, then reused
+    assert client.get("/api/district").json()["id"] == did
+    user = {"id": "p_officer", "name": "officer", "role": "officer", "district_id": did}
+    short = {**inc, "replay": {**inc["replay"], "days": inc["replay"]["days"][:2]}}
+    scenario.STATE.update(
+        running=True, stop=False, day=0, log=[], error=None, script="replay", incident=short
+    )
+    try:
+        scenario.run(user, short)
+        s = client.get("/api/scenario").json()
+    finally:
+        scenario.STATE.update(script="demo", incident=None, day_info=None)
+    assert s["error"] is None and "replay finished" in s["step"], s["log"][-5:]
+    q = lambda sql: conn.execute(sql, (did,)).fetchone()[0]  # noqa: E731
+    replayed = sum(d["replayed"] for d in short["replay"]["days"])
+    assert q("SELECT count(*) FROM cases WHERE district_id=?") == replayed
+    assert q("SELECT count(*) FROM rings WHERE district_id=?") == replayed
+    assert q("SELECT count(*) FROM ledger WHERE kind='approved' AND district_id=?") >= 1
+    assert any("(REAL, WHO, 20 Sep 2018)" in line for line in s["log"])
+    assert client.get("/api/scenario/incidents/harare-2018").json()["map_id"] == did
+    assert scenario.use_map(conn, scenario.load_incident("beira-2019"), "p_officer") == "munhava"
+    assert client.get("/api/district").json()["id"] == "munhava"
+
+
+def test_incident_map_file_cannot_leave_the_cache_folder(tmp_path, monkeypatch):
+    import json
+
+    import pytest
+
+    bad = {**scenario.load_incident("harare-2018"), "id": "bad"}
+    bad["map"] = {**bad["map"], "buildings": "../../.env"}
+    (tmp_path / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
+    monkeypatch.setattr(scenario, "INCIDENT_DIR", tmp_path)
+    with pytest.raises(ValueError, match="plain file name"):
+        scenario.load_incident("bad")

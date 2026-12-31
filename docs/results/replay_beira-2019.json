@@ -1,0 +1,54 @@
+{
+ "incident": "beira-2019",
+ "date": "2026-12-31",
+ "error": null,
+ "days": 8,
+ "days_with_a_published_count": 5,
+ "cases_replayed": 29,
+ "cases_created": 29,
+ "rings_built": 29,
+ "messages_blocked": 0,
+ "plans_approved": 5,
+ "days_with_an_approved_plan": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "plan_statuses_by_day": {
+  "0": [
+   "superseded"
+  ],
+  "1": [
+   "superseded",
+   "superseded"
+  ],
+  "2": [
+   "superseded",
+   "superseded"
+  ],
+  "3": [
+   "superseded",
+   "superseded"
+  ],
+  "4": [
+   "superseded",
+   "dispatched"
+  ],
+  "5": [
+   "superseded",
+   "superseded"
+  ],
+  "6": [
+   "superseded",
+   "superseded"
+  ],
+  "7": [
+   "superseded",
+   "infeasible"
+  ]
+ },
+ "simulated": "homes, message wording, officer's choices, team replies; rule-based reader (MOCK-LLM)",
+ "wall_s": 386
+}
