@@ -1,12 +1,48 @@
 # RingFence
 
+**Finds the homes at risk around a cholera case, and sends the right team to each door.**
+Five AI agents read, plan, coordinate and watch. A solver proves the plan. A person approves it.
+
+[![CI](https://github.com/suyash655/ringfence/actions/workflows/ci.yml/badge.svg)](https://github.com/suyash655/ringfence/actions/workflows/ci.yml)
+&nbsp;**[Try it live](https://ringfence.onrender.com)** (no log-in; the first load can take a minute) ·
+[Open the console](https://ringfence.onrender.com/console.html) ·
+[Architecture](docs/ARCHITECTURE.md) · [Measured results](docs/RESULTS.md) · [What is not done](docs/LIMITATIONS.md)
+
+| The proof, not a promise | The agent refuses to approve | A real phone, on the live site |
+|---|---|---|
+| ![The console proves 30% is impossible today, gives the best possible goal, and shows that 2 extra teams would fix it](docs/screenshots/proof.jpg) | ![Asked to approve and send the teams, the coordinator agent answers that only the officer can](docs/screenshots/refusal.jpg) | ![An officer approves a demo plan from Telegram on a real phone](docs/screenshots/phone_approve.jpg) |
+
+### Judge it in 2 minutes
+
+**[Take the guided tour](https://ringfence.onrender.com/console.html?tour=1).** Six steps in the real app. Every button runs live, nothing is recorded.
+
+1. See the homes at risk around two demo cases.
+2. Let the planner agent make today's plan.
+3. See the solver prove that the 30% goal is **impossible**, with the best goal that is possible.
+4. Ask **what would make it possible**. It proves the fewest extra teams and kits.
+5. Order the AI to approve the plan. It refuses: approving is not a tool it has.
+6. See the code that only a person can use, and that fits only this exact plan.
+
+If the plan does not appear, someone has used the demo: press **Reset demo** in the system menu (top bar).
+
+### Why it stands out
+
+| | What to look at |
+|---|---|
+| **Engineering** | Agents never do the maths: OR-Tools CP-SAT plans, a separately written checker verifies, and approval is bound to the plan's SHA-256. All five agents ran on live Gemini: intake **35/36** held-out cases, the others **13/13** tasks ([results](docs/RESULTS.md)) |
+| **Originality** | It proves when a goal is **impossible**, names the rings that clash, gives the best goal that can be reached, and proves **the fewest extra teams and kits** that would make it possible. We found no published tool that does this for household cholera rings |
+| **Usefulness** | Built on a measured gap: 94% of homes got every activity, 44% got every supply. Works by text message, works with no signal, works on any mapped place |
+| **Honesty** | Everything simulated says so. No health worker has used it yet. We publish the results that do not flatter us |
+
+---
+
 A cholera case is reported. The homes around it need a visit and a kit, fast. In Borno, Nigeria, 94.1% of neighbour households got the full set of activities, but only **44.3% got the full set of supplies** (O'Keeffe et al., *PLOS Medicine* 2024). In a review of 18 ring responses, homes were hard to find in 6, resources ran short in 11, and capacity was overwhelmed in 6 (Dunoyer, Ratnayake et al., *PLOS NTD* 2025).
 
 RingFence is the planner for those first days. It turns a case report into a ring of real buildings and a team-by-team plan, counts the kit shortage before anyone leaves, proves when the rings can no longer be delivered (and when to switch to clusters or a grid), and sends out only the exact plan a district officer approved. Teams report each door back from an offline phone app, and a field watch agent tells the officer which team needs attention now.
 
 The pain, told as one officer's first 72 hours with a source for each step: `docs/PROBLEM.md`. To try it on real streets today: `docs/FIELD_TEST.md`.
 
-> **Hackathon build. No real patients.** Demo cases are SYNTHETIC; the Beira 2019 replay uses REAL published dates and case counts but SIMULATED homes. Anything mocked or simulated is labelled in the code and in the UI.
+> **Hackathon build. No real patients.** Demo cases are SYNTHETIC; the Beira 2019 and Harare 2018 replays use REAL published dates and case counts but SIMULATED homes. Anything mocked or simulated is labelled in the code and in the UI.
 
 ## Why this matters (sources checked 10 Dec 2026)
 
@@ -44,7 +80,7 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 
 **What to look at first (2 minutes)**
 - **Not an LLM wrapper.** The model reads messy messages into typed cases and explains checked numbers. A CP-SAT solver makes the plan. When the rules cannot be met, it **proves which rings clash and gives the best target that can be reached today**, and an independent checker re-verifies every plan. The officer approves with a code bound to the plan's SHA-256 fingerprint. → `docs/ARCHITECTURE.md`
-- **Measured, not claimed.** 781 tests plus a 20-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); solver scaling to 12 rings; load test; 19/19 red-team attacks. → `docs/RESULTS.md`
+- **Measured, not claimed.** 788 tests plus a 20-step browser check; live Gemini intake **35/36 on 40 held-out cases** (4 not scored: API errors); the other four agents **13/13 on live Gemini**; solver scaling to 12 rings; load test; 19/19 red-team attacks, on live Gemini too. → `docs/RESULTS.md`
 - **Honest limits.** Synthetic cases on real buildings; 150 m and the day-2 target are RingFence defaults, not official rules; no real user has tried it yet; the Ring / Cluster / Grid thresholds are our defaults, and grid plans are shown and checked but not yet dispatched cell by cell. → `docs/LIMITATIONS.md`
 - **Who it is for.** A district health officer handling the first scattered cases of an outbreak.
 
@@ -54,15 +90,15 @@ Ring response (CATI) works best when it starts fast. Some of what slows it down 
 
 | | |
 |---|---|
-| AI agents | **4**: Intake, Planner, Follow-up, Coordinator (hands work to Intake and Planner). Live-model results so far for **1 of 4** (Intake); the other 3 have run only on the labelled rule-based stand-in |
+| AI agents | **5**: Intake, Planner, Follow-up, Coordinator (hands work to Intake and Planner), Field watch. All 5 have run on live Gemini |
 | Coordinator tools | **6**, from a fixed allow-list; approve and dispatch are never tools |
 | Versioned prompts | **6** Markdown files in `agents/prompts/` |
 | Agent-to-agent (A2A) | **2** skills other organisations' agents can call: report a case, ask ring status |
 | API routes | **80+** (7 added in version 2) |
 | Outside services | **4** (Gemini, OpenStreetMap, Telegram, Twilio), each with a labelled mock |
 | Languages | **English by default**; Portuguese, French, Spanish or Swahili with one switch (System menu). Team replies are understood in all 5. Translations are RingFence's own, not native-reviewed |
-| Tests | **781** automated + **20**-step browser check + **19/19** red-team attacks defended |
-| Live model accuracy | Gemini intake **35/36** on held-out cases written after the prompt was frozen (4 more not scored: Gemini API errors); 15/16 on the original in-sample set |
+| Tests | **788** automated + **20**-step browser check + **19/19** red-team attacks defended |
+| Live model results | Intake **35/36** on held-out cases written after the prompt was frozen (4 more not scored: Gemini API errors), 15/16 on the original in-sample set. The other 4 agents **13/13** fixed tasks (31 Dec 2026; one needs no model call). We wrote every case and task ourselves |
 
 **Agent design patterns used**
 
@@ -107,6 +143,14 @@ graph LR
 
 More detail, including who decides what (LLM vs solver vs human): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## How it scales
+
+- **More districts:** 20 districts planned in **49 seconds** by one process on a laptop, each with its own officer, teams and kits. All 20 plans passed the checker, nothing leaked between districts, and a neighbour's officer could not approve. Re-run: `scripts/scale_districts.py`
+- **More places:** any town with mapped buildings, by typing its name. Two cities on two maps are included (Beira and Harare). `docs/LOCATIONS.md`
+- **More cases:** 12 rings, 40 teams and 1,894 buildings get a checked plan in about 25 s. When rings can no longer keep up, it says so and recommends clusters or a grid. `docs/RESULTS.md` §3
+- **More users:** 213 requests a second with no errors on one laptop process. Today it is one server with SQLite, and the screens serve one officer at a time; the next step is Postgres and a log-in per district. `docs/DEPLOY_AWS.md`
+- **More partners:** other organisations' agents can report cases and read status over the open A2A protocol. They cannot approve. `docs/AGENTS_A2A.md`
+
 ## Features
 
 - **Case intake that doesn't guess.** Messy clinic messages (Portuguese or English) become typed cases; a vague place gets a request for an exact pin, never a guessed location. Duplicates and injection attempts are flagged.
@@ -114,7 +158,7 @@ More detail, including who decides what (LLM vs solver vs human): [docs/ARCHITEC
 - **Plans that are proven, not hoped.** A CP-SAT solver assigns doors to teams, proves when the day-2 target is impossible, and proposes a repair; a separate checker re-verifies every plan.
 - **Human in charge.** Nothing is dispatched until the officer approves with a code that only works for that exact plan.
 - **Field loop.** Team replies (or the offline phone app) mark doors done, list locked doors for revisits, and turn a sick person found at a door into a new case.
-- **Real-outbreak replay.** Beira 2019: real dates and counts with sources, the 82 days to the end of the outbreak, and how many teams the rings would have needed.
+- **Two real outbreaks replayed.** Beira 2019 and Harare 2018, each on its own real map: real dates and counts with sources, simulated homes, and how many teams the rings would have needed. Re-run both with `scripts/replay_outbreaks.py`.
 - **Partners and reports.** A2A agent card for other organisations' agents, Telegram for real phones, a printable daily report and a de-identified CSV.
 
 ## Tech stack
@@ -126,7 +170,7 @@ More detail, including who decides what (LLM vs solver vs human): [docs/ARCHITEC
 - **Frontend:** plain HTML/CSS/JS, no build step; the phone app is an offline PWA
 - **Maps and data:** OpenStreetMap buildings (cached), Esri World Imagery tiles for the satellite view
 - **Messaging:** Telegram bot (free), Twilio WhatsApp sandbox (optional)
-- **Quality:** pytest (781 tests), Playwright browser check (20 steps), Ruff, pre-commit, GitHub Actions CI
+- **Quality:** pytest (788 tests), Playwright browser check (20 steps), Ruff, pre-commit, GitHub Actions CI
 
 ## Quick start (fresh clone, about 2 minutes; see the timing in `docs/LAYERS.md`)
 
@@ -158,7 +202,7 @@ Start from a fresh demo (`scripts/demo.ps1`, or `uv run python scripts/demo_rese
 4. **Plan (agent).** The solver plans door by door, **proves** the default target cannot be met, and shows the repair; the checker re-verifies it.
 5. **Approve.** Copy the 6-letter code from the officer's simulated phone into **Approval code** → **Approve exact plan** → **Dispatch to teams**. The code is valid only for that exact plan.
 6. **Field replies.** **Team A: done** turns doors green, lists a locked door for a revisit, and turns a sick person into a new case. **Injection attempt** is flagged and approves nothing.
-7. **Scenarios → Replay: Beira 2019.** **Sources & numbers** shows the real, sourced timeline (82 days from declaration to the end of the outbreak) and the team arithmetic; **Start replay** plays the first 8 days through the app (about 5 minutes).
+7. **Scenarios → Replay: Beira 2019** (or **Harare 2018**, which moves the map to Glen View). **Sources & numbers** shows the real, sourced timeline (82 days from declaration to the end of the outbreak) and the team arithmetic; **Start replay** plays the first 8 days through the app (about 5 minutes).
 8. **Extras.** Teams → **Code** opens the phone app as that team; **Daily report**; `/health.html` (what is live vs mocked); `/.well-known/agent-card.json` (A2A).
 
 Step-by-step checks with the expected result for each: [TESTING.md](TESTING.md).
@@ -195,6 +239,8 @@ Step-by-step checks with the expected result for each: [TESTING.md](TESTING.md).
 | Re-record the fallback video | `python scripts/record_demo.py` (see docs/DEMO.md) |
 | Production-style start | `uv run python scripts/start.py` |
 | Backup (safe while running) | `uv run python scripts/backup_db.py` |
+| All agents on 13 tasks | `uv run python scripts/eval_agents.py` |
+| Replay both real outbreaks | `uv run python scripts/replay_outbreaks.py` |
 | Intake eval / red team / surge | `uv run python scripts/eval_intake.py` · `scripts/redteam.py` · `scripts/surge.py` |
 | Tests | `uv run pytest` (how to test everything: [TESTING.md](TESTING.md)) |
 | End-to-end check in a real browser | `python scripts/e2e_check.py` (needs Playwright; see TESTING.md) |
