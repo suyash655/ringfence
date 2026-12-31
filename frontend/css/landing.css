@@ -171,7 +171,7 @@ table.fix td b { font-weight: 600; }
   .mast h1 .row { animation: rise .8s cubic-bezier(.2, .8, .2, 1) both; }
   .mast h1 .row + .row { animation-delay: .35s; }
   .mast .lede, .mast .cta { animation: rise .8s .6s cubic-bezier(.2, .8, .2, 1) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { transform: translateY(5px); } to { transform: none; } }
   .btn-primary { transition: background-color .15s, color .15s; }
 }
 

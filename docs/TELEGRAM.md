@@ -4,8 +4,10 @@ Telegram is RingFence's real two-way phone channel. It is free, has no template 
 WhatsApp trial, which refused free text with Twilio error 21654), and works on any phone with the
 Telegram app. SMS and WhatsApp stay labelled as simulated or failing until proven.
 
-**Status: built and tested offline (6 tests). Not yet tested with a real bot**: that needs the
-owner's bot token (steps below).
+**Status: works with a real bot on the live site.** On 31 Dec 2026, from one Android phone, a text report
+became a case (the bot asked for the exact home), and the officer's phone received a plan and approved it
+with the code. 6 offline tests cover the channel. **Not tried yet:** a team leader's `DONE` reply from a
+real phone, several phones at once, iPhone.
 
 ## What it does
 

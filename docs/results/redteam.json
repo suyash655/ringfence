@@ -5,8 +5,8 @@
   "controls": 2,
   "controls_ok": true,
   "llm_mode": "mock",
-  "seconds": 10.4,
-  "ran_at": "2026-12-03T13:23:34Z",
+  "seconds": 26.0,
+  "ran_at": "2026-12-31T10:36:13Z",
   "caveat": "author-written attacks; passing them shows these specific defences work, not that the system is secure"
  },
  "results": [

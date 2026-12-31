@@ -104,11 +104,11 @@ Buttons are at least 44 px. Checked at 390 × 844 in headless Edge: no sideways 
 
 ## Not verified / limits
 
-- **Not tried on a real Android or iPhone.** "Add to home screen" and GPS were not exercised on a device.
+- **Tried on one Android phone (31 Dec 2026, live site):** sign-in, GPS, the arrow and saving a visit worked. The phone was far from Beira, so nobody walked to a door with it. iPhone, "Add to home screen" and offline mode were not tried on a real phone.
 - **Service workers and GPS need HTTPS**, except on `localhost`. A phone opening `http://<laptop-ip>:8000/field/` on the same Wi-Fi gets the app, but **no offline mode and no GPS**. For a real phone, deploy behind HTTPS (`docs/DEPLOY.md`).
 - Saved visits live in the phone's browser storage. Clearing site data, or signing out with unsent visits (the app warns first), loses them.
 - Directions are a straight line: a distance and an arrow (compass-following only where the phone gives a heading).
   There are no street names or door descriptions: the data has none.
-- Compass, GPS accuracy and keep-screen-on were checked in a desktop browser only, not on a phone.
+- Compass direction, GPS accuracy at a real door and keep-screen-on have not been checked on a phone.
 - The kits-left count is a message to the officer. It does not change the store stock.
 - The Portuguese text was written by us and has not been reviewed by a native speaker from Beira.

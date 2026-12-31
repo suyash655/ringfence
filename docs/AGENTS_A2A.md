@@ -1,12 +1,13 @@
 # Coordinator agent and A2A (agent-to-agent)
 
-RingFence has five agents. Four work inside RingFence:
+RingFence has five agents of its own, and one outside partner agent talks to it. Inside RingFence:
 - **Coordinator**: new; takes the officer's plain-language requests;
 - **Intake**: turns reports into cases;
 - **Planner**: makes plans, with Repair;
-- **Follow-up**: runs the next day.
+- **Follow-up**: runs the next day;
+- **Field watch**: warns about problems while teams are out (`docs/FIELD_WATCH.md`).
 
-The fifth sits outside and talks to RingFence over the **A2A protocol**: a simulated partner organisation's agent.
+The partner agent sits outside and talks to RingFence over the **A2A protocol**: a simulated partner organisation's agent.
 
 ```
  partner agent (other org)          RingFence
@@ -120,7 +121,7 @@ content**. It does four things:
 
 ## Not verified / limits
 
-- **Only the intake agent has run on a real model.** Intake ran live on Gemini on 4 and 6 Dec 2026 (`docs/RESULTS.md`). The coordinator, planner and follow-up agents have only run on the labelled MOCK-LLM policy; they use the same JSON client, so the call path is the one intake exercised, but their prompts have no live results yet.
+- **Live-model evidence is small.** Intake has a 40-case held-out test (`docs/RESULTS.md` §6). The Coordinator, Planner, Follow-up and Field watch agents passed 13 of 13 fixed tasks on Gemini on 31 Dec 2026 (§9), 12 of them with model calls. We wrote the tasks ourselves.
 - **A2A interop was tested with the official Python SDK only.** It was not tried with other A2A clients, such as a JS or Go SDK, Google ADK agents or the A2A Inspector.
 - **Not built:**
   - streaming (SSE);

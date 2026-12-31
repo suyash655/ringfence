@@ -185,9 +185,9 @@ restores teams; new codes; auth; input checks) and
 
 ## Limits and what is not verified
 
-- **Not tried on a real phone or on real streets in this build.** The GPS bar, arrow, compass and
-  wake lock were written against the browser APIs but not exercised on a device. Compass headings
-  vary between phones and may need calibrating.
+- **Not tried on real streets.** The field app was opened on one Android phone on 31 Dec 2026 (sign-in, GPS, arrow and
+  one saved visit worked), but far from the demo district. The wake lock and walking to a door are untested.
+  Compass headings vary between phones and may need calibrating.
 - Not run on Render yet (the branch must be deployed first). Planning time there is unmeasured.
 - The laptop's own location ("Use this computer's location") is usually Wi-Fi based and can be off
   by 50 m or more: prefer the search or coordinates read from a phone map.

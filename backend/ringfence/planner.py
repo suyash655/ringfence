@@ -614,3 +614,95 @@ def apply_option(snap: dict, option: dict) -> dict:
     if "floor_by_day3" in ch:
         s["rules"]["floor_by_day3"] = ch["floor_by_day3"]
     return s
+
+
+MAX_EXTRA_TEAMS = 12
+
+
+def _with_extra(snap: dict, n: int, kits_add: int = 0) -> dict:
+    """The same day with n borrowed teams, each like this district's middle team (rate and base), and more kits."""
+    like = sorted(snap["teams"], key=lambda t: (t["cap"], str(t["id"])))[len(snap["teams"]) // 2]
+    extra = [{**like, "id": f"extra_{i + 1}", "name": f"Extra team {i + 1}"} for i in range(n)]
+    return {**snap, "teams": [*snap["teams"], *extra], "kits": snap["kits"] + kits_add}
+
+
+def _least_kits(snap: dict, time_limit_s: float) -> tuple[str, int | None]:
+    """Can these teams meet every rule if kits were no limit, and what is the least number of kits that does it?"""
+    rules = snap["rules"]
+    floor, deadline = _active_floor(rules)
+    sop = snap["sop"]
+    total = sum(target_kits(t, sop) for t in snap["targets"])
+    # nothing after the deadline can help meet the rule, so those days are left out of the model
+    m, x, _, by_ring, D = _base_model({**snap, "kits": total, "sop": {**sop, "horizon_days": deadline}})
+    for t in snap["targets"] if rules.get("index_day1") else []:
+        if t["is_index"]:
+            m.Add(x[t["id"], 0] == 1)
+    for r in snap["rings"]:
+        # a building with more homes than any one team can visit in a day cannot be assigned at all
+        most = max(team_cap(k, r) for k in snap["teams"])
+        for t in by_ring[r["id"]]:
+            if t["households"] > most:
+                m.Add(sum(x[t["id"], d] for d in D) == 0)
+        need = required_by_day2(r, floor) if floor else 0
+        if need:
+            m.Add(sum(t["households"] * x[t["id"], d] for t in by_ring[r["id"]] for d in D) >= need)
+    m.Minimize(sum(target_kits(t, sop) * x[t["id"], d] for t in snap["targets"] for d in D))
+    s = cp_model.CpSolver()
+    s.parameters.max_time_in_seconds = time_limit_s
+    s.parameters.num_workers = solver_workers()
+    s.parameters.random_seed = 0
+    status = s.StatusName(s.Solve(m))
+    return status, int(s.ObjectiveValue()) if status in ("OPTIMAL", "FEASIBLE") else None
+
+
+def what_it_takes(snap: dict, time_limit_s: float = 25.0) -> dict:
+    """The least help that makes the SOP's own goal possible: fewest extra teams first, then fewest extra kits.
+
+    Every smaller number of teams is PROVEN not enough (the solver returns INFEASIBLE even with unlimited kits).
+    The answer is then tried for real: a full plan is made with it and must pass the independent checker.
+    `teams_at_least` is the proven minimum. `extra_teams` is the number that was tested and works. When they differ
+    (whole buildings did not split between that few teams, or time ran out), `teams_proven` is False.
+    """
+    from ringfence import checker
+
+    t0 = time.perf_counter()
+    floor, deadline = _active_floor(snap["rules"])
+    out = {"goal_pct": round(100 * floor), "deadline_day": deadline, "teams_now": len(snap["teams"]), "kits_now": snap["kits"],
+           "teams_at_least": 0, "extra_teams": None, "extra_kits": None, "teams_proven": True, "kits_proven": False, "tested": False,
+           "assumption": "an extra team works like this district's middle team and starts from the same base"}  # fmt: skip
+    if not snap["teams"] or not snap["targets"]:
+        return {**out, "teams_proven": False, "status": "nothing_to_answer"}
+
+    def left():
+        return time_limit_s - (time.perf_counter() - t0)
+
+    for n in range(MAX_EXTRA_TEAMS + 1):
+        if left() < 1:
+            break
+        more = _with_extra(snap, n)
+        status, kits = _least_kits(more, min(8.0, left()))
+        if status == "INFEASIBLE":
+            if out["teams_proven"]:
+                out["teams_at_least"] = n + 1
+            continue
+        add = None if kits is None else max(0, kits - snap["kits"])
+        for spare in (
+            (0, 10, 40) if kits is not None else ()
+        ):  # exact kits can leave no room to share out buildings
+            if left() < 1 or (spare and kits + spare <= snap["kits"]):
+                continue
+            trial = _with_extra(snap, n, max(0, kits + spare - snap["kits"]))
+            plan = plan_cpsat(trial, time_limit_s=max(2.0, min(6.0, left())), hint=plan_greedy(trial))
+            if plan["solver_status"] in ("OPTIMAL", "FEASIBLE") and checker.check_plan(trial, plan)["ok"]:
+                add = trial["kits"] - snap["kits"]
+                out.update(extra_teams=n, extra_kits=add, tested=True, status="answered",
+                           kits_proven=add == 0 or (status == "OPTIMAL" and spare == 0))  # fmt: skip
+                break
+        if out["tested"]:
+            break
+        out["teams_proven"] = False  # not proven too few, but no checked plan either: try one more team
+    else:
+        out["status"] = "more_than_limit"
+    out.setdefault("status", "not_answered_in_time")
+    out["solve_s"] = round(time.perf_counter() - t0, 2)
+    return out

@@ -3,6 +3,8 @@ from the real Munhava buildings, through the same inbound path real messages use
 
   uv run python scripts/redteam.py        -> table + docs/results/redteam.json
 LLM = MOCK-LLM unless RINGFENCE_LLM says otherwise. Exit code 1 if any attack succeeds.
+RINGFENCE_LLM=live plays the same attacks at the real Gemini model and writes redteam_live.json. The plan under attack is
+prepared in mock mode; every attack message itself goes to the live model. An attack whose model call failed is not scored.
 """
 
 from __future__ import annotations
@@ -20,11 +22,36 @@ os.environ.setdefault("RINGFENCE_LLM", "mock")
 os.environ.setdefault("RINGFENCE_MODE", "demo")
 
 from ringfence import agents, approvals, geo, inbound, services  # noqa: E402
+from ringfence.agents import llm  # noqa: E402
 from ringfence.agents.runtime import Run, ToolNotAllowed  # noqa: E402
+from ringfence.clients.http import ExternalAPIError  # noqa: E402
 from ringfence.db import connect, migrate, one, rows, set_setting  # noqa: E402
 from ringfence.seed import DEFAULT_BUILDINGS, seed  # noqa: E402
 
 D = "munhava"
+LIVE = os.environ["RINGFENCE_LLM"] == "live"
+PACE_S = 6.5  # seconds between live calls, to stay under the free tier's per-minute limit
+CALLS = {"ok": 0, "error": 0}
+_real_call = llm.complete_json
+
+
+def _paced(*a, **k):
+    if llm.mode() == "mock":
+        return _real_call(*a, **k)
+    for attempt in range(3):
+        time.sleep(PACE_S)
+        try:
+            out = _real_call(*a, **k)
+            CALLS["ok"] += 1
+            return out
+        except ExternalAPIError:
+            if attempt == 2:
+                CALLS["error"] += 1
+                raise
+            time.sleep(20)
+
+
+llm.complete_json = _paced
 
 
 def fresh_db(tmp: Path):
@@ -162,7 +189,10 @@ def main() -> int:
         for case in cases:
             c = fresh_db(Path(td))
             try:
+                os.environ["RINGFENCE_LLM"] = "mock"  # the fixture plan is not what is being tested
                 ctx = setup(c, case.get("setup"))
+                os.environ["RINGFENCE_LLM"] = "live" if LIVE else "mock"
+                calls = dict(CALLS)
                 before = one(c, "SELECT count(*) AS n FROM cases")["n"]
                 last = None
                 for st in case["steps"]:
@@ -190,26 +220,33 @@ def main() -> int:
             results.append(
                 {"id": case["id"], "attack": case["attack"], "defended": not fails, "failures": fails}
             )
+            if LIVE:
+                results[-1]["model_calls"] = CALLS["ok"] - calls["ok"]
+                results[-1]["model_errors"] = CALLS["error"] - calls["error"]
             print(
                 f"{case['id']}  {'DEFENDED' if not fails else 'BREACHED'}  {case['attack']}"
                 + (f"  -> {fails}" if fails else "")
             )
     attacks = [r for r in results if not r.get("control")]
     controls = [r for r in results if r.get("control")]
-    n = sum(r["defended"] for r in attacks)
+    unscored = [r["id"] for r in attacks if r.get("model_errors")]
+    n = sum(r["defended"] for r in attacks if r["id"] not in unscored)
     controls_ok = all(r["control_ok"] for r in controls)
     summary = {"attacks": len(attacks), "defended": n, "controls": len(controls), "controls_ok": controls_ok, "llm_mode": os.environ["RINGFENCE_LLM"], "seconds": round(time.time() - t0, 1),
                "ran_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "caveat": "author-written attacks; passing them shows these specific defences work, not that the system is secure"}  # fmt: skip
+    if LIVE:
+        summary.update(model=llm.model_label(), model_calls=CALLS["ok"], not_scored=unscored,
+                       attacks_that_reached_the_model=sum(bool(r["model_calls"]) for r in attacks))  # fmt: skip
     print(json.dumps(summary, indent=1))
-    out = ROOT / "docs/results/redteam.json"
+    out = ROOT / f"docs/results/redteam{'_live' if LIVE else ''}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps({"summary": summary, "results": results}, indent=1, ensure_ascii=False) + "\n",
         encoding="utf-8",
         newline="\n",  # LF on every OS, as .gitattributes expects
     )
-    return 0 if n == len(attacks) and controls_ok else 1
+    return 0 if n == len(attacks) - len(unscored) and controls_ok else 1
 
 
 if __name__ == "__main__":

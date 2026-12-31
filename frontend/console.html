@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css?v=20261226a">
 <link rel="stylesheet" href="css/motion.css">
-<link rel="stylesheet" href="css/console.css?v=20261227b">
+<link rel="stylesheet" href="css/console.css?v=20261231a">
 <script src="js/motion.js"></script>
 </head>
 <body class="console">
@@ -93,6 +93,7 @@
       <button id="btn-report">+ Report</button>
       <button id="btn-import" title="Import many cases at once from a CSV line list (each row gets the same checks as a typed case)">Import line list</button>
       <button id="btn-plan" class="primary">Plan (agent)</button>
+      <button id="btn-tour" title="Six short steps through the real app">Tour</button>
     </div>
     <div class="map-zoom float"><button id="z-in" aria-label="Zoom in">+</button><button id="z-out" aria-label="Zoom out">−</button><button id="z-fit" title="Show the whole district" aria-label="Show the whole district">⤢</button></div>
     <div class="map-foot float">
@@ -175,6 +176,7 @@
 
 <div id="drawer" class="drawer hidden" role="dialog" aria-label="Run detail"></div>
 <div id="overlay" class="overlay hidden"></div>
-<script type="module" src="js/console.js?v=20261229a"></script>
+<script type="module" src="js/console.js?v=20261231a"></script>
+<script src="js/tour.js?v=20261231a" defer></script>
 </body>
 </html>

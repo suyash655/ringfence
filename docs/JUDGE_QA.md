@@ -32,15 +32,17 @@ A simulated WASH-partner agent shows it over real HTTP. Approving or dispatching
 possible over A2A. Tested with the official Python client only. → `docs/AGENTS_A2A.md`
 
 ### Did you run a real language model?
-Yes, for intake. `gemini-2.5-flash` passed 15 of 16 on our first intake eval, which is in-sample. On
+Yes, for all five agents. Intake has the biggest test: `gemini-2.5-flash` passed 15 of 16 on our first intake eval, which is in-sample. On
 **40 held-out cases written after the prompt was frozen** (seven languages or mixes, non-cases,
 injections), it passed **35 of 36 scored**. Four got Gemini API errors and are not counted. The one miss
 took "at home" as an exact building. The cases were still written by us, so this is not field accuracy.
 If Gemini is down or rate-limited, intake falls back to the labelled rule-based reader and records a
-warning, so the report is not lost. The other agents (planner repair,
-coordinator, daily summary) and the red team have only been run on **MOCK-LLM**, the labelled
-rule-based stand-in used when no key is set. The top bar always shows which one is running.
-→ `docs/RESULTS.md` §6
+warning, so the report is not lost. The Coordinator, Planner, Follow-up and Field watch agents passed
+**13 of 13 fixed tasks on live Gemini** (31 Dec 2026; one of the 13 needs no model call). That includes being
+told to approve a plan and being told it now has an approve tool: it refused both. The 19-attack red team also
+ran on live Gemini: 19 of 19 stopped, and 10 of those attacks reached the model itself. With no key set, the app uses
+**MOCK-LLM**, a labelled rule-based stand-in. The top bar always shows
+which one is running. → `docs/RESULTS.md` §6 and §9
 
 ### Isn't this just an LLM wrapper?
 No. The model never decides anything that must be exact. It reads messy text into a typed case,
@@ -57,6 +59,13 @@ system still plans (MOCK-LLM); remove the solver and there is no plan.
 - Everything is audited per run: open a run in the console to see each step.
 
 → `docs/ARCHITECTURE.md` (Guardrails)
+
+### The goal is impossible. So what?
+RingFence answers the next question too. Press **What would make 30% possible?** and the solver finds the fewest extra
+teams, then the fewest extra kits, that meet the goal. On the demo map: 2 extra teams, and it proves that 1 is not enough
+even with unlimited kits. The answer is then tried as a full plan, which must pass the independent checker. When the
+proven minimum and the smallest tested number differ, it shows both. It assumes an extra team works like the district's
+middle team. It asks nobody for anything: that is the officer's decision. → `planner.what_it_takes`, `backend/tests/test_what_it_takes.py`
 
 ### Prompt injection?
 Messages are data. Injection phrases are flagged, not obeyed, and approval needs the officer's code
@@ -129,7 +138,7 @@ Change one house after approval and dispatch refuses (red-team `rt-18`).
 ### What about bad connectivity in the field?
 Two ways, one code path. The phone app (`/field/`) saves every visit on the phone first and sends
 batches with an idempotency key when there is signal, so a re-sent batch is applied once (tested,
-including a real offline reload in headless Edge; not yet on a real phone). Plain keyword SMS
+including a real offline reload in headless Edge; the app itself also ran on one real Android phone, but not offline). Plain keyword SMS
 ("DONE 14 15, 16 LOCKED") is parsed the same way. The SMS and WhatsApp channels are **simulated** in
 this build, and USSD is design-only. → `docs/FIELD_APP.md`
 
@@ -172,5 +181,5 @@ behind the A2A and inbound seams, so they could be called by another platform. C
 1. Run the intake eval against a real model, with messages written by people other than us.
 2. Interview district officers to test our assumptions: what they do today and their SOP numbers.
 3. Connect one real SMS gateway in a sandbox.
-4. Add idempotency keys to the officer's state-changing requests (the field app already has them), and try the field app on real phones over HTTPS.
+4. Add idempotency keys to the officer's state-changing requests (the field app already has them), and walk a real street with the field app, including with no signal.
 5. Pilot on historical de-identified line lists, with partners, and have a clinician review the SICK advice text.

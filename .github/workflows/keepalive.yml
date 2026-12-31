@@ -10,26 +10,45 @@
 # e.g. https://your-app.onrender.com, with no trailing slash. Without it every run is skipped.
 # GitHub may delay scheduled runs by several minutes under load, and pauses schedules in repositories
 # with no activity for 60 days.
+#
+# GitHub started almost none of the every-10-minutes runs (0 in 5 hours on 31 Dec 2026), so one run now keeps
+# pinging for 5.5 hours. Runs that arrive meanwhile wait in line, and the next one starts when this one ends.
+# It stops by itself after LAST_DAY.
 name: keepalive
 
 on:
   schedule:
-    - cron: "*/10 * * * *" # every 10 minutes (UTC)
+    - cron: "7,37 * * * *" # any of these that GitHub does start is enough to hand over
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 345
     if: ${{ vars.RINGFENCE_URL != '' }}
     steps:
-      - name: GET /health
+      - name: GET /health every 10 minutes
         env:
           URL: ${{ vars.RINGFENCE_URL }}
+          LAST_DAY: "20270110"
         run: |
-          # a cold start can take up to a minute, so allow 90 s before calling it a failure
-          curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
-            "${URL%/}/health" -o health.json
-          echo "health: $(head -c 300 health.json)"
+          end=$((SECONDS + 330 * 60))
+          failed=0
+          while [ "$SECONDS" -lt "$end" ] && [ "$(date -u +%Y%m%d)" -le "$LAST_DAY" ]; do
+            # a cold start can take up to a minute, so allow 90 s before calling it a failure
+            if curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
+              "${URL%/}/health" -o health.json; then
+              echo "$(date -u +%H:%M) ok"
+            else
+              failed=$((failed + 1))
+              echo "$(date -u +%H:%M) no answer"
+            fi
+            sleep 600
+          done
+          [ "$failed" -lt 6 ]

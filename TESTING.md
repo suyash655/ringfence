@@ -12,7 +12,7 @@ demo start, backing up first). Details in `README.md` and `docs/DEMO.md`.
 
 ## Automated tests
 
-**1. Unit and API tests (781, about 4-9 minutes):**
+**1. Unit and API tests (788, about 4-9 minutes):**
 
 ```powershell
 uv run pytest

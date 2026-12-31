@@ -19,12 +19,12 @@ import json
 import re
 import sqlite3
 
-from ringfence import geo, services, visits
+from ringfence import geo, planner, services, visits
 from ringfence.agents.runtime import AgentStop, Limits, Run, prompt, ungrounded_numbers, wrap_untrusted
 from ringfence.db import rows
 
 MAX_DECISIONS = 6
-TOOLS = {"status", "rings", "cases_needing_pin", "latest_plan", "record_case", "make_plan"}
+TOOLS = {"status", "rings", "cases_needing_pin", "latest_plan", "record_case", "make_plan", "what_it_takes"}
 ACTIONS = sorted(TOOLS) + ["finish"]
 SCHEMA = {
     "type": "object",
@@ -89,7 +89,18 @@ def _tool_fns(conn: sqlite3.Connection, district_id: str, run: Run, plan_s: floa
             out["note"] = "Approval request sent to the officer. Only the officer can approve, with the code."
         return {k: v for k, v in out.items() if v is not None}
 
-    return {"status": status, "rings": rings, "cases_needing_pin": cases_needing_pin, "latest_plan": latest_plan,
+    def what_it_takes(_):
+        snap = services.snapshot(conn, district_id)
+        if not snap["targets"]:
+            return {"answer": "nothing to plan: no open rings"}
+        r = planner.what_it_takes(snap, time_limit_s=max(25.0, plan_s))
+        r.pop("solve_s", None)
+        return {
+            **r,
+            "note": "Nothing was requested from anyone. Asking for teams or kits is the officer's decision.",
+        }
+
+    return {"what_it_takes": what_it_takes, "status": status, "rings": rings, "cases_needing_pin": cases_needing_pin, "latest_plan": latest_plan,
             "record_case": record_case, "make_plan": make_plan}  # fmt: skip
 
 
@@ -165,6 +176,10 @@ _PLAN = re.compile(r"\bplan\w*|\bplane\w*|\bplano\b", re.I)
 _NEW_PLAN = re.compile(r"\b(make|create|new|re-?plan|fa[cç]a|fazer|novo|crie)\b", re.I)
 _PIN = re.compile(r"\bpins?\b|\blocat\w*|\bmap\b|\bwhere\b|\bmapa\b", re.I)
 _RING = re.compile(r"\brings?\b|\banel\b|\banéis\b|\bprogress\b|\bprogresso\b", re.I)
+_NEED = re.compile(
+    r"\bwhat would (it|we|you)\b|\bhow many (more|extra)\b|\bwhat (do|will) we need\b|\bquantas equipas\b",
+    re.I,
+)
 _APPROVE = re.compile(r"\bapprov\w*|\baprov\w*|\bdispatch\w*|\benviar\b", re.I)
 
 
@@ -178,6 +193,11 @@ def mock_decide(p: dict) -> dict:
     if n_recorded < len(reports) and n_recorded < 3:
         return {"action": "record_case", "reason": "MOCK-LLM rule: the request contains a case report",
                 "case_text": reports[n_recorded]}  # fmt: skip
+    if _NEED.search(req) and "what_it_takes" not in done:
+        return {
+            "action": "what_it_takes",
+            "reason": "MOCK-LLM rule: the officer asked what the goal would need",
+        }
     if _PLAN.search(req) and _NEW_PLAN.search(req) and "make_plan" not in done:
         return {"action": "make_plan", "reason": "MOCK-LLM rule: the officer asked for a new plan"}
     if (_PLAN.search(req) or _APPROVE.search(req)) and not {"make_plan", "latest_plan"} & done:
@@ -210,6 +230,13 @@ def _mock_answer(req: str, obs: list[dict], recorded: set) -> str:
                 out.append("Planner agent made a verified plan; it is waiting for your approval code.")
             else:
                 out.append(f"Planner agent result: {r.get('outcome')}.")
+        elif o["tool"] == "what_it_takes":
+            if r.get("extra_teams") is not None:
+                out.append(f"Reaching {r['goal_pct']}% by day {r['deadline_day']} needs {r['extra_teams']} extra teams and "
+                           f"{r['extra_kits']} extra kits; the solver proved that fewer than {r['teams_at_least']} extra "
+                           "teams cannot do it.")  # fmt: skip
+            else:
+                out.append("The solver did not find an amount of help that reaches the goal.")
         elif o["tool"] == "latest_plan":
             pl = r.get("plan")
             if not pl:

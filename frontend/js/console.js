@@ -314,6 +314,35 @@ function proofParts(d, day, target) {
   return { best, legend };
 }
 
+// "What would it take?": the solver proves the least help that makes the goal possible (planner.what_it_takes)
+const witBox = (plan, target, day) => target ? `<div class="wit" id="wit">${S.wit?.plan === plan.id ? witText(S.wit.r) :
+  `<button type="button" id="d-wit">What would make ${target}% possible?</button>`}</div>` : "";
+const nOf = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+function witText(r) {
+  if (r.extra_teams == null) {
+    return `<b>${r.status === "more_than_limit" ? `Even ${r.teams_at_least - 1} extra teams are not enough` : "The solver ran out of time before it found an answer"}.</b>`;
+  }
+  const need = [r.extra_teams ? nOf(r.extra_teams, "extra team") : "", r.extra_kits ? nOf(r.extra_kits, "extra kit") : ""].filter(Boolean).join(" and ") || "no extra help";
+  const proof = !r.teams_at_least ? "Today's number of teams is enough."
+    : r.teams_proven ? `Proven the fewest: with ${nOf(r.teams_at_least - 1, "extra team")} it is still impossible, even with unlimited kits.`
+    : `Proven: at least ${nOf(r.teams_at_least, "extra team")} needed. ${r.extra_teams} is the smallest number we tested that works.`;
+  return `<b>${r.goal_pct}% by day ${r.deadline_day} becomes possible with ${need}.</b>
+    <p>${proof} A full plan with this help passed the independent checker.</p>
+    <p class="muted">Assumes ${esc(r.assumption)}. Nobody has been asked: that is your decision.</p>
+    <button type="button" id="wit-copy">Copy a request</button>`;
+}
+function wireWit(plan, target) {
+  if ($("wit-copy")) $("wit-copy").onclick = async () => {
+    const r = S.wit.r, need = [r.extra_teams ? nOf(r.extra_teams, "response team") : "", r.extra_kits ? nOf(r.extra_kits, "hygiene kit") : ""].filter(Boolean).join(" and ");
+    const text = `DEMO, not a real request. ${S.district?.name || "Our district"} asks for ${need || "no extra help"}. With this help we can reach ${r.goal_pct}% of homes in every cholera ring by day ${r.deadline_day}. Without it, planning software has proven that goal is impossible.`;
+    try { await navigator.clipboard.writeText(text); toast("Request copied. Nothing was sent.", true); } catch { toast(text); }
+  };
+  if ($("d-wit")) $("d-wit").onclick = () => act("Solver looking for the least help that works (up to 45 s)", async () => {
+    S.wit = { plan: plan.id, r: await api("/api/what-it-takes", { method: "POST", body: { goal_pct: target } }) };
+    if ($("wit")) { $("wit").innerHTML = witText(S.wit.r); wireWit(plan, target); }
+  });
+}
+
 function decision(plan) {
   const box = $("decision");
   box.className = "decision";
@@ -362,11 +391,12 @@ function decision(plan) {
     }
     const { best, legend } = proofParts(d, day, target);
     const opts = c.repair_options || [];
-    box.innerHTML = head + `<h2>${h2}</h2>${why ? `<p>${why}</p>` : ""}${best}${legend}` +
+    box.innerHTML = head + `<h2>${h2}</h2>${why ? `<p>${why}</p>` : ""}${best}${legend}${witBox(plan, target, day)}` +
       (opts.length ? `<p class="muted">Ways out. The repair agent may propose a rule change, which you approve with the plan; anything that needs outside help is only listed:</p>
       <ul>${opts.map((o) => `<li>${esc(o.text)} <span class="muted">(${esc(o.needs)})</span></li>`).join("")}</ul>` : "") + `
       <div class="approve-row"><button class="primary" id="d-plan">Plan with the repair agent</button></div>`;
     $("d-plan").onclick = () => runPlanner(slow ? 40 : 20);
+    wireWit(plan, target);
     return;
   }
   let title = ex?.headline || `${p.assignments?.length || 0} team-days · ${p.households || 0} households (est.) · ${p.kits_used || 0} kits`;
@@ -385,7 +415,7 @@ function decision(plan) {
   } else {
     actions = `<div class="approve-row"><button id="d-diff">Open plan</button><button id="d-plan2">Plan again</button></div>`;
   }
-  let why = "";
+  let why = "", asked = 0;
   if (p.proof && p.proof.proof_status === "impossible") {
     const pr = p.proof, day = pr.deadline_day || 2;
     const target = Math.round(100 * ((pr.rules || {}).floor_pct_by_day2 || (pr.rules || {}).floor_by_day3 || 0));
@@ -394,11 +424,13 @@ function decision(plan) {
       ? `the cases' own homes in ${esc(rings)} could not all be visited on day 1`
       : `${esc(rings)} could not all reach ${target}% by day ${day}`;
     const { best, legend } = proofParts(pr, day, target);
-    why = `<details class="proof-why" open><summary><b>Why the rule changed:</b> the solver proved the original rules impossible: ${line}.</summary>${best}${legend}</details>`;
+    why = `<details class="proof-why" open><summary><b>Why the rule changed:</b> the solver proved the original rules impossible: ${line}.</summary>${best}${legend}${witBox(plan, target, day)}</details>`;
+    asked = target;
   }
   const sw = p.sim_warning;
   const simWarn = sw ? `<div class="relaxed sim-warning" role="alert"><b class="signal">SIMULATOR WARNING (not a veto):</b> ${esc(sw.message)}<br><span class="muted">Toy model: about ${esc(sw.chosen)} cases with this plan vs ${esc(sw.reference)} with the standard split (difference ${esc(sw.difference)}, warning threshold ${esc(sw.threshold)}).</span></div>` : "";
   box.innerHTML = head + `<h2>${esc(title)}</h2>` + bullets + why + relaxed + simWarn + checks + actions;
+  wireWit(plan, asked);
   RF.replay(box, "enter");
   if ($("d-find-code")) $("d-find-code").onclick = (e) => {
     e.preventDefault();
@@ -760,10 +792,11 @@ async function resetDemo() {
 // ---------- coordinator agent ----------------------------------------------------------------------
 const COORD_EXAMPLES = [
   "Clinic phoned: boy 7 with watery diarrhoea and vomiting since last night, near the market. Make a plan for the teams.",
+  "What would we need to reach the goal by day 2?",
   "Which cases still need a pin, and how are the rings doing?",
   "Approve the plan and send the teams out.",
 ];
-const HANDOFF = { record_case: "hand-off → Intake agent", make_plan: "hand-off → Planner agent" };
+const HANDOFF = { record_case: "hand-off → Intake agent", make_plan: "hand-off → Planner agent", what_it_takes: "solver proof" };
 
 function modalCoordinator() {
   const o = $("overlay");
@@ -1092,11 +1125,11 @@ async function toggleScenario() {
   const o = $("overlay");
   const inc = s.incidents.map((i) => `<div class="choice"><div><b>Replay: ${esc(i.title)}</b>
       <p class="muted">REAL dates and REAL reported case counts from public sources, day by day. Patients' homes are not public,
-      so ${i.cases_replayed} of the cases over ${i.days} days are placed on random real buildings here (SIMULATED homes).</p></div>
+      so ${i.cases_replayed} of the cases over ${i.days} days are placed on random real buildings in ${esc(i.place)} (SIMULATED homes). The map moves there.</p></div>
       <div class="row"><button type="button" data-sum="${esc(i.id)}">Sources &amp; numbers</button><button class="primary" type="button" data-inc="${esc(i.id)}">Start replay</button></div></div>`).join("");
   o.innerHTML = `<div class="modal wide"><h2>Scenarios</h2>
-    <p class="muted">Both run through the real intake, rings, planner, approval and team replies, and both add data to this
-    district that only a demo reset removes. The officer's choices and the teams' replies are SCRIPTED.</p>
+    <p class="muted">Each one runs through the real intake, rings, planner, approval and team replies, and adds data
+    that only a demo reset removes. The officer's choices and the teams' replies are SCRIPTED.</p>
     ${inc}
     <div class="choice"><div><b>Demo week (synthetic)</b><p class="muted">A made-up 7-day outbreak: about ${s.cases_scripted} SYNTHETIC cases,
       a death, a repeat report, a sick person found by a team, a kit delivery.</p></div>
@@ -1104,7 +1137,10 @@ async function toggleScenario() {
     <div class="row"><button type="button" id="sc-close">Close</button></div></div>`;
   o.classList.remove("hidden");
   $("sc-close").onclick = () => o.classList.add("hidden");
-  const go = (q) => { o.classList.add("hidden"); act("Starting", () => api("/api/scenario/run" + q, { method: "POST" })).then(refresh); };
+  const go = (q) => { o.classList.add("hidden"); act("Starting", () => api("/api/scenario/run" + q, { method: "POST" })).then(async () => {
+    const d = await api("/api/district"); // a replay can move the officer to that outbreak's own map
+    if (d.id !== S.district?.id) location.reload(); else refresh();
+  }); };
   $("sc-demo").onclick = () => go("");
   o.querySelectorAll("button[data-inc]").forEach((b) => (b.onclick = () => go("?incident=" + encodeURIComponent(b.dataset.inc))));
   o.querySelectorAll("button[data-sum]").forEach((b) => (b.onclick = () => modalReplaySummary(b.dataset.sum)));
@@ -1127,7 +1163,7 @@ async function modalReplaySummary(id) {
   const dt = (s) => new Date(s + "T00:00:00Z");
   const days = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
   const fdate = (s) => dt(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const decl = inc.replay.days[0].date, end = inc.timeline[inc.timeline.length - 1].date;
+  const decl = inc.declared || inc.replay.days[0].date, here = inc.map_id === S.district?.id;
   const active = teams.items.filter((t) => t.active);
   const capDay = active.reduce((a, t) => a + t.homes_per_day, 0);
   const rs = rings.items.filter((r) => r.households > 0);
@@ -1146,30 +1182,30 @@ async function modalReplaySummary(id) {
     <p>${esc(inc.summary)}</p>
     <p class="muted" style="font-size:13px"><b>Honest limits.</b> ${esc(inc.honesty)}</p>
     <div class="kpis mini">
-      <div class="kpi"><div class="label">Declared → end criterion met</div><div class="v">${days(decl, end)} days</div><div class="s">${fdate(decl)} → ${fdate(end)} (REAL)</div></div>
-      <div class="kpi"><div class="label">Declared → vaccination began</div><div class="v">${days(decl, inc.replay.vaccination_began)} days</div><div class="s">the window replayed here (REAL)</div></div>
-      <div class="kpi"><div class="label">Households in rings on this map</div><div class="v">${fmt(inRings)}</div><div class="s">${fmt(reached)} reached · ${rings.items.length} rings (RingFence, est.)</div></div>
+      ${inc.ended ? `<div class="kpi"><div class="label">Declared → end criterion met</div><div class="v">${days(decl, inc.ended)} days</div><div class="s">${fdate(decl)} → ${fdate(inc.ended)} (REAL)</div></div>` : ""}
+      <div class="kpi"><div class="label">Declared → vaccination began</div><div class="v">${days(decl, inc.replay.vaccination_began)} days</div><div class="s">${fdate(decl)} → ${fdate(inc.replay.vaccination_began)} (REAL)</div></div>
+      <div class="kpi"><div class="label">Households in rings on this map</div><div class="v">${here ? fmt(inRings) : "–"}</div><div class="s">${here ? `${fmt(reached)} reached · ${rings.items.length} rings (RingFence, est.)` : `start the replay to open the ${esc(inc.place)} map`}</div></div>
     </div>
     <h3 class="label" style="margin-top:18px">What happened (REAL, sourced)</h3>
     <table class="ledger"><thead><tr><th>Date</th><th>Event</th><th>Source</th></tr></thead><tbody>
       ${inc.timeline.map((t) => `<tr><td style="white-space:nowrap">${fdate(t.date)}</td><td>${esc(t.event)}${t.verify ? ' <span class="tag">verify</span>' : ""}</td><td>${src(t.source)}</td></tr>`).join("")}
     </tbody></table>
     <h3 class="label" style="margin-top:18px">Could rings have kept up? (arithmetic, shown in full)</h3>
-    ${hhRing && capDay ? `<p style="font-size:13.5px">Each real day's new cases × <b>${fmt(hhRing)}</b> households per ${esc(String(S.district?.sop?.ring_radius_m ?? 150))} m ring
-      (average of the ${rs.length} rings on this map, estimated from real Munhava roofs) ÷ <b>${fmt(capDay)}</b> households a day
+    ${here && hhRing && capDay ? `<p style="font-size:13.5px">Each real day's new cases × <b>${fmt(hhRing)}</b> households per ${esc(String(S.district?.sop?.ring_radius_m ?? 150))} m ring
+      (average of the ${rs.length} rings on this map, estimated from real roofs) ÷ <b>${fmt(capDay)}</b> households a day
       (the ${active.length} DEMO teams here). A rough estimate: the average already counts shared houses once,
       and clustered cases would share even more.</p>
     <table class="ledger"><thead><tr><th>Date</th><th class="n">New cases</th><th>Where</th><th class="n">Households in rings</th><th class="n">Days for these ${active.length} teams</th><th class="n">Teams to finish in 2 days</th></tr></thead><tbody>${cap}</tbody></table>
     <p style="font-size:13.5px"><b>What this shows.</b> Even on ${fdate(first.date)}, ${fmt(first.real_new_cases)} cases meant about
       ${fmt(hhRing * first.real_new_cases)} households to visit: ${fmt(teams2(first.real_new_cases))} teams to finish in 2 days, against
-      ${active.length} here. By ${fdate(worst.date)} it was ${fmt(teams2(worst.real_new_cases))} teams. In a dense neighbourhood like Munhava,
+      ${active.length} here. By ${fdate(worst.date)} it was ${fmt(teams2(worst.real_new_cases))} teams. In a dense neighbourhood like this one,
       150 m rings only keep up in the first day or two, with many more teams or smaller rings (work shrinks roughly with the area: a 75 m ring
       is about a quarter of a 150 m one; a modelling study, ${src("finger2018")}, found about 70–100 m best for vaccine and household water treatment).
-      After that, mass vaccination, which Beira started on ${fdate(inc.replay.vaccination_began)}, is the right tool.
+      After that, mass vaccination, which ${esc(inc.place)} started on ${fdate(inc.replay.vaccination_began)}, is the right tool.
       RingFence's part: plan the first rings within minutes of the first reports, and say early, with a solver's proof rather than a guess,
       when the rules cannot be met, so the officer can lower the target, shrink the rings or escalate.</p>`
-    : `<p class="muted">Run the replay (or place a case and its ring) first: the arithmetic needs at least one ring on this map.</p>`}
-    ${small("RingFence was not used in Beira. Nothing here claims cases would have been prevented: the replay shows the planning work, measured on real buildings, for the real number of cases.")}`;
+    : `<p class="muted">Run the replay first: the arithmetic needs at least one ring on the ${esc(inc.place)} map.</p>`}
+    ${small(`RingFence was not used in ${esc(inc.place)}. Nothing here claims cases would have been prevented: the replay shows the planning work, measured on real buildings, for the real number of cases.`)}`;
 }
 
 // ---------- treatment points (OSM hospitals/clinics + officer edits) ------------------------------

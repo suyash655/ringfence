@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from ringfence import approvals, geo, inbound, services
+from ringfence import approvals, geo, inbound, planner, services
 from ringfence.db import now, one, rows
 from ringfence.routes._shared import paged
 from ringfence.web import (
@@ -18,6 +19,7 @@ from ringfence.web import (
 )
 
 router = APIRouter(prefix="/api")
+_help_lock = threading.Lock()  # one what-it-takes proof at a time: it uses the whole processor
 
 
 # ---- rings, teams, stock --------------------------------------------------------------------------
@@ -132,6 +134,30 @@ def create_plan(body: PlanRequest, db=Depends(get_db), user=Depends(current_user
     solved = services.solve(snap, time_limit_s=body.time_limit_s)
     evaluation = services.evaluate(snap, solved) if solved["feasible"] else None
     return services.save_plan(db, snap, solved, evaluation, run_id=None)
+
+
+class HelpRequest(BaseModel):
+    goal_pct: int | None = Field(default=None, ge=1, le=100)
+    time_limit_s: float = Field(default=45.0, ge=2, le=90)
+
+
+@router.post("/what-it-takes")
+def what_it_takes(body: HelpRequest, db=Depends(get_db), user=Depends(current_user)):
+    """The fewest extra teams and kits that make the coverage goal possible, proven by the solver (no LLM, saves nothing)."""
+    rules = {"floor_pct_by_day2": body.goal_pct / 100} if body.goal_pct else None
+    snap = services.snapshot(db, user["district_id"], rules)
+    if not snap["targets"]:
+        raise api_error(
+            409, "nothing_to_plan", "no open targets: add a located case and build its ring first"
+        )
+    if not _help_lock.acquire(blocking=False):
+        raise api_error(
+            409, "busy", "the solver is already answering this question; try again in a few seconds"
+        )
+    try:
+        return planner.what_it_takes(snap, time_limit_s=body.time_limit_s)
+    finally:
+        _help_lock.release()
 
 
 @router.get("/plans/{plan_id}")
