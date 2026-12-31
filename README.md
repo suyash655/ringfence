@@ -261,10 +261,10 @@ Built together: the Beira replay, district search and languages (all three); tre
 guardrails, Docker and CI (Suyash and Aditya); evaluations (Suyash and Mayank); the CP-SAT planner
 and the messages panel (Aditya and Mayank).
 
-**We used Claude (Anthropic) as a coding assistant throughout.** Commits where Claude wrote most of
-the code are authored by Claude, with the team members who directed and checked the work as
-co-authors. Up to 19 December 2026 the other commits carry a `Co-Authored-By: Claude` line. Later commits
-were also made with Claude's help, but do not carry that line.
+**We used Claude (Anthropic) as a coding assistant throughout.** It wrote much of the code, including the
+core engine, the agents and the API. The team directed and checked the work. Only some commits, mostly
+frontend and small changes, carry a `Co-Authored-By: Claude` line. A commit without that line may still
+have been made with Claude's help.
 
 ## Honesty rules
 
