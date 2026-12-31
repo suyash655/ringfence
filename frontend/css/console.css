@@ -350,3 +350,18 @@ body.console section.steps > .pop-wrap { margin-left: auto; } /* also on a secon
   body.console section.steps { height: auto; min-height: 74px; flex-wrap: wrap; row-gap: 8px; padding-block: 8px; }
 }
 @media (max-width: 1500px) and (min-width: 901px) { body.console .steps .arrow { width: 8px; margin: 0 6px; } }
+
+/* "What would it take?" and the guided tour */
+.wit { margin: 10px 0 2px; }
+.wit p { margin: 4px 0; }
+.wit:has(#wit-copy) { padding: 10px 12px; border-left: 3px solid #2f6f4f; background: #eef5f0; border-radius: 6px; }
+.tour-hot { outline: 3px solid var(--signal, #E4570B); outline-offset: 2px; }
+#tour { position: fixed; left: 92px; bottom: 74px; z-index: 1000; width: min(400px, calc(100vw - 24px)); padding: 16px 18px; background: #15171A; color: #fff; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+#tour h2 { margin: 4px 0 6px; font-size: 19px; color: #fff; }
+#tour p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+#tour .label { color: #c9c5ba; }
+#tour .tour-note { color: #ffb37f; }
+#tour .row { display: flex; gap: 8px; justify-content: flex-end; }
+#tour button:not(.primary) { background: transparent; color: #fff; border: 1px solid #6b6e73; }
+body:has(#overlay:not(.hidden)) #tour { left: 12px; bottom: 12px; width: min(340px, calc(100vw - 24px)); }
+@media (max-width: 860px) { #btn-tour { display: none; } #tour { left: 12px; right: 12px; width: auto; } }
